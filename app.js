@@ -370,7 +370,7 @@ function boot() {
   document.getElementById('title').textContent = APP_TITLE; document.title = APP_TITLE;
   document.getElementById('today').textContent = new Intl.DateTimeFormat('ar-EG', { dateStyle: 'full', timeZone: TIMEZONE }).format(new Date());
   achEl = document.getElementById('ach'); renderAch();
-  const nav = document.getElementById('nav'), root = document.getElementById('sections');
+  const nav = document.getElementById('nav'), root = document.getElementById('sections'); root.textContent = '';
   for (const id of SECTIONS) {
     const c = CUSTOM.find(x => x.id === id);
     let el;
