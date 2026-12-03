@@ -47,6 +47,10 @@ function renderAch() {
     h('p', { class: 'big' }, fmt(p) + '٪'),
     h('div', { class: 'bar', role: 'img', 'aria-label': 'الإنجاز ' + p + ' في المية' }, h('span', { style: 'width:' + p + '%' })),
     h('p', { class: 'note' }, 'النهاردة: ' + fmt(todayN) + ' مهمة. كل مهمة بتتحسب مرة في اليوم، ولو شلت العلامة النقطة بتتشال.'));
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    const b = achEl.querySelector('.big'); if (b) b.animate([{ transform: 'scale(1.22)', opacity: .3 }, { transform: 'scale(1)', opacity: 1 }], { duration: 550, easing: 'cubic-bezier(.2,.9,.3,1.15)' });
+    const sp = achEl.querySelector('.bar > span'); if (sp) sp.animate([{ width: '0%' }, { width: sp.style.width }], { duration: 900, easing: 'cubic-bezier(.25,.8,.3,1)' });
+  }
 }
 
 // ---------- widgets ----------
