@@ -177,6 +177,257 @@ function gameMath() {
   return wrap;
 }
 
+
+// ===== ٥) الثعبان =====
+function gameSnake() {
+  const wrap = h('div', {});
+  const N = 13;
+  let snake = [{ x: 6, y: 6 }], dir = { x: 0, y: 0 }, food = { x: 3, y: 3 }, timer = null, score = 0, alive = true;
+  const board = h('div', { class: 'snakegrid', style: 'grid-template-columns:repeat(' + N + ',minmax(0,1fr))' });
+  const head = h('p', { class: 'note' }, 'النقاط: ٠');
+  const place = () => { let guard = 0; do { food = { x: Math.floor(Math.random() * N), y: Math.floor(Math.random() * N) }; guard++; } while (guard < 200 && snake.some(s => s.x === food.x && s.y === food.y)); };
+  const draw = () => {
+    const cells = [];
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+      const isHead = snake[0].x === x && snake[0].y === y;
+      const isBody = snake.some((s, i) => i > 0 && s.x === x && s.y === y);
+      cells.push(h('div', { class: 'scell' + (isHead ? ' h' : isBody ? ' b' : '') + (food.x === x && food.y === y ? ' f' : '') }));
+    }
+    board.replaceChildren(...cells);
+    head.textContent = 'النقاط: ' + fmt(score);
+  };
+  const stop = () => { if (timer) { clearInterval(timer); timer = null; } };
+  const step = () => {
+    if (!alive) { stop(); return; }
+    if (!dir.x && !dir.y) { draw(); return; }
+    const nx = snake[0].x + dir.x, ny = snake[0].y + dir.y;
+    if (nx < 0 || ny < 0 || nx >= N || ny >= N || snake.some(s => s.x === nx && s.y === ny)) {
+      alive = false; stop(); setBest('snake', 'snake', score);
+      head.textContent = 'خلصت — نقاطك ' + fmt(score) + '. دوس "من الأول".';
+      return;
+    }
+    snake.unshift({ x: nx, y: ny });
+    if (nx === food.x && ny === food.y) { score += 10; place(); try { navigator.vibrate && navigator.vibrate(12); } catch (e) {} }
+    else snake.pop();
+    draw();
+  };
+  const turn = d => {
+    const m = { u: { x: 0, y: -1 }, d: { x: 0, y: 1 }, l: { x: -1, y: 0 }, r: { x: 1, y: 0 } }[d];
+    if (!m) return;
+    if ((dir.x || dir.y) && m.x === -dir.x && m.y === -dir.y) return;
+    dir = m;
+    if (!timer && alive) timer = setInterval(step, 165);
+  };
+  let sx = 0, sy = 0;
+  board.addEventListener('touchstart', e => { sx = e.touches[0].clientX; sy = e.touches[0].clientY; }, { passive: true });
+  board.addEventListener('touchend', e => {
+    const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy;
+    if (Math.abs(dx) < 20 && Math.abs(dy) < 20) return;
+    turn(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'r' : 'l') : (dy > 0 ? 'd' : 'u'));
+  }, { passive: true });
+  const dpad = h('div', { class: 'dpad' },
+    h('button', { type: 'button', class: 'btn', onclick: () => turn('u') }, '▲'),
+    h('div', { class: 'cnt' },
+      h('button', { type: 'button', class: 'btn', onclick: () => turn('l') }, '◀'),
+      h('button', { type: 'button', class: 'btn', onclick: () => turn('d') }, '▼'),
+      h('button', { type: 'button', class: 'btn', onclick: () => turn('r') }, '▶')));
+  const reset = h('button', { type: 'button', class: 'btn', onclick: () => { stop(); snake = [{ x: 6, y: 6 }]; dir = { x: 0, y: 0 }; score = 0; alive = true; place(); draw(); } }, 'من الأول');
+  place(); draw();
+  wrap.append(head, board, dpad, reset);
+  return wrap;
+}
+
+// ===== ٦) فكك الكلمة =====
+function gameWord() {
+  const WORDS = [
+    ['كتاب', 'بتقرا فيه'], ['شمس', 'بتطلع النهار'], ['قمر', 'بيبان بالليل'], ['بحر', 'مية مالحة واسعة'],
+    ['جبل', 'أعلى من الأرض'], ['مدرسة', 'بتتعلم فيها'], ['طبيب', 'بيعالج المرضى'], ['قلم', 'بتكتب بيه'],
+    ['باب', 'بتدخل منه'], ['نور', 'بيشيل الضلمة'], ['سماء', 'فوقنا'], ['نهر', 'مية عذبة بتمشي'],
+    ['عصفور', 'طير صغير بيطير'], ['وردة', 'نبتة بزهرة'], ['مدينة', 'مكان كبير فيه ناس كتير'],
+    ['ساعة', 'بتقيس الوقت'], ['ملعقة', 'بتاكل بيها'], ['نافذة', 'بتشوف منها بره'], ['سيارة', 'بتنقلك'],
+    ['تفاحة', 'فاكهة حمرا'], ['مفتاح', 'بتفتح بيه'], ['شجرة', 'نبتة كبيرة'],
+  ];
+  const wrap = h('div', {});
+  let idx = 0, ans = [], letters = [], score = 0, done = false;
+  const prompt = h('p', { class: 'note' }, '');
+  const slot = h('div', { class: 'wordslot' });
+  const bank = h('div', { class: 'wordtiles' });
+  const st = h('p', { class: 'note' }, '');
+  const load = () => {
+    const [w, clue] = WORDS[idx % WORDS.length];
+    ans = []; done = false;
+    letters = w.split('').map((ch, i) => ({ ch, i, used: false })).sort(() => Math.random() - .5);
+    prompt.textContent = 'الكلمة: ' + clue + ' (' + fmt(w.length) + ' حروف)';
+    draw();
+  };
+  const draw = () => {
+    slot.replaceChildren(...Array.from({ length: WORDS[idx % WORDS.length][0].length }, (_, i) => h('button', {
+      type: 'button', class: 'letter slotl' + (ans[i] ? ' filled' : ''),
+      onclick: () => { if (ans[i]) { const l = ans[i]; l.used = false; ans.splice(i, 1); draw(); } },
+    }, ans[i] ? ans[i].ch : '')));
+    bank.replaceChildren(...letters.map(l => h('button', {
+      type: 'button', class: 'letter' + (l.used ? ' used' : ''), disabled: l.used || done,
+      onclick: () => { if (l.used || done) return; l.used = true; ans.push(l); draw(); check(); },
+    }, l.ch)));
+    st.textContent = 'نقطتك: ' + fmt(score) + (done ? ' — صح! دوس "كلمة جديدة".' : '');
+  };
+  const check = () => {
+    const w = WORDS[idx % WORDS.length][0];
+    if (ans.length !== w.length) return;
+    const guess = ans.map(a => a.ch).join('');
+    if (guess === w) { done = true; score += 10; setBest('word', 'word', score); try { navigator.vibrate && navigator.vibrate(14); } catch (e) {} draw(); }
+    else { st.textContent = 'مش صح — جرّب ترتيب تاني.'; ans.forEach(a => a.used = false); ans = []; setTimeout(draw, 450); }
+  };
+  load();
+  wrap.append(prompt, slot, bank, st,
+    h('div', { class: 'readnav' },
+      h('button', { type: 'button', class: 'btn', onclick: () => { ans.forEach(a => a.used = false); ans = []; draw(); } }, 'مسح'),
+      h('button', { type: 'button', class: 'btn main', onclick: () => { idx++; load(); } }, 'كلمة جديدة')));
+  return wrap;
+}
+
+// ===== ٧) كانسة الألغام المبسطة =====
+function gameMines() {
+  const wrap = h('div', {});
+  const N = 8, MINES = 8;
+  let cells = [], over = false, flagMode = false, opened = 0;
+  const board = h('div', { class: 'msgrid', style: 'grid-template-columns:repeat(' + N + ',minmax(0,1fr))' });
+  const st = h('p', { class: 'note' }, '');
+  const neighbours = i => {
+    const r = Math.floor(i / N), c = i % N, out = [];
+    for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) {
+      if (!dr && !dc) continue;
+      const nr = r + dr, nc = c + dc;
+      if (nr >= 0 && nr < N && nc >= 0 && nc < N) out.push(nr * N + nc);
+    }
+    return out;
+  };
+  const init = () => {
+    cells = Array.from({ length: N * N }, () => ({ mine: false, open: false, flag: false, n: 0 }));
+    let placed = 0;
+    while (placed < MINES) { const i = Math.floor(Math.random() * N * N); if (!cells[i].mine) { cells[i].mine = true; placed++; } }
+    cells.forEach((c, i) => { c.n = neighbours(i).filter(j => cells[j].mine).length; });
+    over = false; opened = 0; flagMode = false;
+    draw();
+  };
+  const open = i => {
+    const c = cells[i];
+    if (over || c.open || c.flag) return;
+    c.open = true;
+    if (c.mine) { over = true; cells.forEach(x => { if (x.mine) x.open = true; }); st.textContent = 'كان فيه لغز! دوس "من الأول".'; draw(); return; }
+    opened++;
+    if (c.n === 0) neighbours(i).forEach(j => { if (!cells[j].open && !cells[j].flag) open(j); });
+    if (opened === N * N - MINES) { over = true; setBest('mines', 'mines', Math.max(1, 120 - 0)); st.textContent = 'خلصت اللوحة كلها! 🎉'; }
+    draw();
+  };
+  const draw = () => {
+    board.replaceChildren(...cells.map((c, i) => h('button', {
+      type: 'button', class: 'mscell' + (c.open ? ' open' : '') + (c.open && c.mine ? ' boom' : '') + (c.flag ? ' flag' : ''),
+      onclick: () => { if (flagMode) { if (!c.open) { c.flag = !c.flag; draw(); } } else open(i); },
+    }, c.flag ? '🚩' : c.open ? (c.mine ? '💥' : (c.n ? fmt(c.n) : '')) : '')));
+    st.textContent = over ? st.textContent : 'اقلب الخانات، وعلّم على الألغام. فاضي = صفر ألغام حواليه.';
+  };
+  init();
+  wrap.append(h('p', { class: 'note' }, 'دوس "علّم" وبعدها دوس على الخانة عشان تحط علم 🚩.'),
+    board,
+    h('div', { class: 'readnav' },
+      h('button', { type: 'button', class: 'btn', onclick: () => { flagMode = !flagMode; st.textContent = flagMode ? 'وضع العلم شغال — دوس على الخانة.' : 'وضع القلب شغال.'; } }, 'علّم 🚩'),
+      h('button', { type: 'button', class: 'btn', onclick: init }, 'من الأول')),
+    st);
+  return wrap;
+}
+
+// ===== ٨) ترتيب الأرقام (sliding) =====
+function gameSlide() {
+  const wrap = h('div', {});
+  let tiles = [1, 2, 3, 4, 5, 6, 7, 8, 0], moves = 0;
+  const board = h('div', { class: 'slidegrid' });
+  const st = h('p', { class: 'note' }, '');
+  const draw = () => {
+    board.replaceChildren(...tiles.map((v, i) => h('button', {
+      type: 'button', class: 'slidetile' + (v ? '' : ' empty'), disabled: !v,
+      onclick: () => move(i),
+    }, v ? fmt(v) : '')));
+    st.textContent = 'حركاتك: ' + fmt(moves) + (won() ? ' — خلصتها! 🎉' : '');
+  };
+  const won = () => tiles.every((v, i) => v === (i === 8 ? 0 : i + 1));
+  const move = i => {
+    const b = tiles.indexOf(0);
+    const r1 = Math.floor(i / 3), c1 = i % 3, r2 = Math.floor(b / 3), c2 = b % 3;
+    if (Math.abs(r1 - r2) + Math.abs(c1 - c2) !== 1) return;
+    [tiles[i], tiles[b]] = [tiles[b], tiles[i]];
+    moves++; draw();
+    if (won()) { setBest('slide', 'slide', Math.max(1, 300 - moves * 5)); try { navigator.vibrate && navigator.vibrate(20); } catch (e) {} }
+  };
+  const shuffle = () => {
+    tiles = [1, 2, 3, 4, 5, 6, 7, 8, 0]; moves = 0;
+    for (let k = 0; k < 200; k++) { const b = tiles.indexOf(0); const opts = []; if (b % 3 > 0) opts.push(b - 1); if (b % 3 < 2) opts.push(b + 1); if (b >= 3) opts.push(b - 3); if (b < 6) opts.push(b + 3); const p = opts[Math.floor(Math.random() * opts.length)]; [tiles[p], tiles[b]] = [tiles[b], tiles[p]]; }
+    if (won()) shuffle();
+    draw();
+  };
+  shuffle();
+  wrap.append(h('p', { class: 'note' }, 'رتّب الأرقام من ١ لـ ٨، والخانة الفاضية في الآخر. دوس على أي رقم جنب الفاضي.'),
+    board, st, h('button', { type: 'button', class: 'btn', onclick: shuffle }, 'من الأول'));
+  return wrap;
+}
+
+// ===== ٩) أسئلة ثقافية =====
+function gameQuiz() {
+  const QS = [
+    ['إيه عاصمة مصر؟', ['القاهرة', 'الإسكندرية', 'أسوان'], 0],
+    ['إيه أطول نهر في العالم؟', ['النيل', 'الأمازون', 'دجلة'], 0],
+    ['كام عدد أيام السنة الميلادية العادية؟', ['٣٦٥', '٣٦٦', '٣٦٠'], 0],
+    ['إيه أكبر كوكب في المجموعة الشمسية؟', ['المشتري', 'زحل', 'المريخ'], 0],
+    ['إيه الغاز اللي بنتنفسه وبيحتاجه الجسم؟', ['الأكسجين', 'النيتروجين', 'ثاني أكسيد الكربون'], 0],
+    ['مين اللي بنى السد العالي في مصر؟', ['المصريين', 'الرومان', 'الفراعنة'], 0],
+    ['إيه أسرع حيوان بري؟', ['الفهد', 'الحصان', 'الأسد'], 0],
+    ['إيه أكبر محيط في العالم؟', ['الهادي', 'الأطلسي', 'الهندي'], 0],
+    ['كام عدد حروف اللغة العربية؟', ['٢٨', '٢٦', '٣٠'], 0],
+    ['إيه الجهاز اللي بيضخ الدم في الجسم؟', ['القلب', 'الكبد', 'الرئة'], 0],
+    ['إيه أطول جبل في العالم فوق سطح البحر؟', ['إيفرست', 'كليمنجارو', 'مونت بلان'], 0],
+    ['إيه عاصمة اليابان؟', ['طوكيو', 'أوساكا', 'بكين'], 0],
+    ['إيه الفيتامين اللي بنجيبه من الشمس؟', ['د', 'ج', 'أ'], 0],
+    ['إيه عدد قارات العالم؟', ['٧', '٥', '٦'], 0],
+    ['مين مكتشف قانون الجذب العام؟', ['نيوتن', 'أينشتاين', 'غاليليو'], 0],
+    ['إيه البحر اللي بيفصل مصر والسعودية؟', ['البحر الأحمر', 'البحر المتوسط', 'بحر العرب'], 0],
+    ['إيه أصلب مادة طبيعية معروفة؟', ['الألماس', 'الحديد', 'الرخام'], 0],
+    ['كام دقيقة في الساعة؟', ['٦٠', '١٠٠', '٣٠'], 0],
+    ['إيه أكبر دولة عربية من حيث المساحة؟', ['الجزائر', 'مصر', 'السعودية'], 0],
+    ['إيه العضو اللي بينقي الدم في الجسم؟', ['الكلى', 'الطحال', 'المعدة'], 0],
+  ];
+  const wrap = h('div', {});
+  let round = [], qi = 0, score = 0;
+  const qEl = h('p', { class: 'qtxt', style: 'font-size:20px;text-align:center' }, '');
+  const opts = h('div', { class: 'tiles' });
+  const st = h('p', { class: 'note' }, '');
+  const start = () => {
+    round = QS.slice().sort(() => Math.random() - .5).slice(0, 5);
+    qi = 0; score = 0; ask();
+  };
+  const ask = () => {
+    if (qi >= round.length) {
+      qEl.textContent = 'خلصت الأسئلة!';
+      opts.replaceChildren(h('button', { type: 'button', class: 'btn main', onclick: start }, 'جولة جديدة'));
+      st.textContent = 'نتيجتك: ' + fmt(score) + ' من ' + fmt(round.length * 10);
+      setBest('quiz', 'quiz', score);
+      return;
+    }
+    const [q, choices, right] = round[qi];
+    const order = choices.map((c, i) => ({ c, i })).sort(() => Math.random() - .5);
+    qEl.textContent = q;
+    st.textContent = 'سؤال ' + fmt(qi + 1) + ' من ' + fmt(round.length) + ' — نقطتك: ' + fmt(score);
+    opts.replaceChildren(...order.map(o => h('button', {
+      type: 'button', class: 'tile', onclick: () => {
+        if (o.i === right) { score += 10; qi++; ask(); }
+        else { st.textContent = 'مش صح — الإجابة: ' + choices[right]; qi++; setTimeout(ask, 900); }
+      },
+    }, o.c)));
+  };
+  start();
+  wrap.append(qEl, opts, st);
+  return wrap;
+}
+
 function registerGames() {
 BUILTIN.play = () => {
   const GAMES = [
@@ -184,6 +435,11 @@ BUILTIN.play = () => {
     ['g2048', '٢٠٤٨', 'اسحب بإصبعك على الشبكة، واجمع الأرقام المتشابهة.', game2048],
     ['xo', 'إكس أو', 'إنت ✕ والكمبيوتر ◯. ثلاث في صف واحد.', gameXO],
     ['math', 'حساب سريع', 'جاوب صح بسرعة قبل ما القلوب تخلص.', gameMath],
+    ['snake', 'الثعبان', 'اسحب بإصبعك أو استخدم الأسهم، وكل التفاحة واكبر.', gameSnake],
+    ['word', 'فكك الكلمة', 'رتّب الحروف واعمل الكلمة من الوصف.', gameWord],
+    ['mines', 'كانسة الألغام', 'اقلب الخانات وعلّم على الألغام من غير ما تفجّر.', gameMines],
+    ['slide', 'ترتيب الأرقام', 'رتّب الأرقام من ١ لـ ٨.', gameSlide],
+    ['quiz', 'أسئلة ثقافية', '٥ أسئلة في كل جولة، كل إجابة صح ١٠ نقط.', gameQuiz],
   ];
   let cur = 'mem';
   const host = h('div', {});
