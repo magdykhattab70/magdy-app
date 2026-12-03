@@ -1,5 +1,5 @@
 'use strict';
-const APP_V = 'v41';
+const APP_V = 'v42';
 // ---------- helpers ----------
 const _rc = Element.prototype.replaceChildren;
 Element.prototype.replaceChildren = function (...k) { _rc.apply(this, k.flat(Infinity).filter(x => x != null && x !== false)); };
@@ -764,8 +764,24 @@ function dhikrDeck(id, title, label, storeKey, creditKey, items, srcNote) {
   return sec(id, title, label, card,
     h('p', { class: 'note' }, 'ذكر واحد في كل مرة. العداد بيبدأ من الأول كل يوم. ' + (srcNote || '')));
 }
-BUILTIN.am = () => dhikrDeck('am', 'أذكار الصباح', 'عداد ذكر بذكر', 'am', 'am', ITEMS.filter(i => i.c === 26), 'النص من حصن المسلم على sunnah.com.');
-BUILTIN.pm = () => dhikrDeck('pm', 'أذكار المساء', 'عداد ذكر بذكر', 'pm', 'pm', ITEMS.filter(i => i.c === 26), 'نفس باب الصباح والمساء من حصن المسلم على sunnah.com، النص واحد.');
+// أذكار الصباح والمساء: باب واحد في حصن المسلم، والنص المسائي مكتوب في المصدر نفسه بين قوسين.
+// الفروق اللي بنطبّقها: (١) اللفظ المسائي للبنود اللي المصدر بيقول فيها «وإذا أمسى قال...»
+// (٢) بند «اللهم إني أسألك علماً نافعاً» خاص بالصباح («إذا أصبح»)، وبند «أعوذ بكلمات الله التامات» خاص بالمساء («إذا أمسى»).
+const DHIKR_EVENING = {
+  77: 'أَمْسَيْنَا وَأَمْسَى الْمُلْكُ لِلَّهِ، وَالْحَمْدُ لِلَّهِ، لاَ إِلَهَ إلاَّ اللَّهُ وَحْدَهُ لاَ شَرِيكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ وَهُوَ عَلَى كُلِّ شَيْءٍ قَدِيرٌ، رَبِّ أَسْأَلُكَ خَيْرَ مَا فِي هَذِهِ اللَّيْلَةِ وَخَيْرَ مَا بَعْدَهَا، وَأَعُوذُ بِكَ مِنْ شَرِّ مَا فِي هَذِهِ اللَّيْلَةِ وَشَرِّ مَا بَعْدَهَا، رَبِّ أَعُوذُ بِكَ مِنَ الْكَسَلِ وَسُوءِ الْكِبَرِ، رَبِّ أَعُوذُ بِكَ مِنْ عَذَابٍ فِي النَّارِ وَعَذَابٍ فِي الْقَبْرِ',
+  78: 'اللَّهُمَّ بِكَ أَمْسَيْنَا، وَبِكَ أَصْبَحْنَا، وَبِكَ نَحْيَا، وَبِكَ نَمُوتُ وَإِلَيْكَ الْمَصِيرُ',
+  80: 'اللَّهُمَّ إِنِّي أَمْسَيْتُ أُشْهِدُكَ، وَأُشْهِدُ حَمَلَةَ عَرْشِكَ، وَمَلاَئِكَتِكَ، وَجَمِيعَ خَلْقِكَ، أَنَّكَ أَنْتَ اللَّهُ لَا إِلَهَ إِلاَّ أَنْتَ وَحْدَكَ لاَ شَرِيكَ لَكَ، وَأَنَّ مُحَمَّداً عَبْدُكَ وَرَسُولُكَ',
+  81: 'اللَّهُمَّ مَا أَمْسَى بِي مِنْ نِعْمَةٍ أَوْ بِأَحَدٍ مِنْ خَلْقِكَ فَمِنْكَ وَحْدَكَ لاَ شَرِيكَ لَكَ، فَلَكَ الْحَمْدُ وَلَكَ الشُّكْرُ',
+  89: 'أَمْسَيْنَا وَأَمْسَى الْمُلْكُ لِلَّهِ رَبِّ الْعَالَمِينَ، اللَّهُـمَّ إِنِّي أَسْأَلُكَ خَيْرَ هَذِهِ اللَّيْلَةِ: فَتْحَهَا، وَنَصْرَهَا، وَنورَهَا، وَبَرَكَتَهَا، وَهُدَاهَا، وَأَعُوذُ بِكَ مِنْ شَرِّ مَا فِيهَا وَشَرِّ مَا بَعْدَهَا',
+  90: 'أَمْسَيْنَا عَلَى فِطْرَةِ الْإِسْلاَمِ، وَعَلَى كَلِمَةِ الْإِخْلاَصِ، وَعَلَى دِينِ نَبِيِّنَا مُحَمَّدٍ صلى الله عليه وسلم، وَعَلَى مِلَّةِ أَبِينَا إِبْرَاهِيمَ، حَنِيفاً مُسْلِماً وَمَا كَانَ مِنَ الْمُشْرِكِينَ',
+};
+const DHIKR_AM_ONLY = [95];   // «إذا أصبح»
+const DHIKR_PM_ONLY = [97];   // «إذا أمسى»
+const dhikrSet = kind => ITEMS.filter(i => i.c === 26 && (kind === 'pm' ? DHIKR_AM_ONLY : DHIKR_PM_ONLY).indexOf(i.id) < 0)
+  .map(i => (kind === 'pm' && DHIKR_EVENING[i.id]) ? { id: i.id, c: i.c, t: DHIKR_EVENING[i.id], r: i.r, n: i.n } : i);
+
+BUILTIN.am = () => dhikrDeck('am', 'أذكار الصباح', 'عداد ذكر بذكر', 'am', 'am', dhikrSet('am'), 'النص من حصن المسلم (sunnah.com/hisn). الصيغة الصباحية: أصبحنا وأصبح الملك لله…');
+BUILTIN.pm = () => dhikrDeck('pm', 'أذكار المساء', 'عداد ذكر بذكر', 'pm', 'pm', dhikrSet('pm'), 'النص من حصن المسلم (sunnah.com/hisn). الصيغة المسائية: أمسينا وأمسى الملك لله… والفرق مأخوذ من المصدر نفسه.');
 BUILTIN.full = () => {
   let chIdx = null;
   const host = h('div', {});
@@ -1310,6 +1326,33 @@ BUILTIN.reading = () => {
         list,
         h('p', { class: 'note' }, 'نصوص من ويكي مصدر العربية (ملكية عامة). النص بيتحمّل أول مرة من المصدر ويفضل محفوظ على جهازك بعد كده، فبيشتغل أوفلاين بعد أول فتحة.'));
     }
+    // ===== بحث حي في كل ويكي مصدر =====
+    const liveBox = h('div', {});
+    const liveIn = h('input', { type: 'text', placeholder: 'مثال: الأغاني، ابن خلدون، مقامات' });
+    const runSearch = async () => {
+      const q = liveIn.value.trim();
+      if (q.length < 2) { liveBox.replaceChildren(h('p', { class: 'note' }, 'اكتب حرفين على الأقل.')); return; }
+      liveBox.replaceChildren(h('p', { class: 'note' }, 'بيدوّر في ويكي مصدر...'));
+      try {
+        const u = 'https://ar.wikisource.org/w/api.php?action=query&format=json&origin=*&list=search&srlimit=20&srsearch=' + encodeURIComponent(q);
+        const r = await fetch(u, { mode: 'cors' });
+        if (!r.ok) throw new Error('الشبكة رفضت (' + r.status + ')');
+        const d = await r.json();
+        const hits = (d.query && d.query.search) || [];
+        liveBox.replaceChildren(...(hits.length ? hits.map(x => h('div', { class: 'goal' },
+          h('b', {}, x.title),
+          h('p', { class: 'note' }, String(x.snippet || '').replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').slice(0, 110)),
+          h('button', { type: 'button', class: 'btn main', onclick: () => wikiOpen({ t: x.title, a: 'ويكي مصدر', c: 'بحث', src: 'ويكي مصدر العربية', lic: 'ملكية عامة', pg: x.title }) }, 'افتح واقرا')))
+          : [h('p', { class: 'note' }, 'مفيش نتايج بالاسم ده. جرّب كلمة أقصر.')]));
+      } catch (e) { liveBox.replaceChildren(h('p', { class: 'note' }, 'مش عارف أدوّر دلوقتي: ' + ((e && e.message) || ''))); }
+    };
+    liveIn.addEventListener('keydown', e => { if (e.key === 'Enter') runSearch(); });
+    kids.push(h('div', { class: 'era' }, 'دوّر في كل ويكي مصدر'),
+      h('label', { class: 'f' }, 'بحث حي', liveIn),
+      h('button', { type: 'button', class: 'btn', onclick: runSearch }, 'دوّر'),
+      liveBox,
+      h('p', { class: 'note' }, 'البحث ده بيسأل ويكي مصدر مباشرة وبيجيب أي كتاب عندهم. لو الصفحة فيها نص كامل هيتفتح للقراءة.'));
+
     // سجل الكتب اليدوي (كتب ورقية أو من بره)
     const box = h('div', {});
     const drawLog = () => box.replaceChildren(...log.books.map((b, i) => {
@@ -2371,4 +2414,4 @@ if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
     setInterval(() => reg.update().catch(() => {}), 1800000);
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') reg.update().catch(() => {}); });
   }).catch(() => {});
-                                              }
+    }
