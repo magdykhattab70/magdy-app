@@ -402,3 +402,6 @@ body[data-area=tools] .tabbar { background:rgba(237,241,239,.82); }
 .appinner { padding: 10px 12px 96px; max-width: 640px; margin: 0 auto; }
 .appinner .card { margin: 10px 0; }
 [data-theme=dark] .appbar { background: rgba(24,32,29,.92); }
+.appic { width: 22px; height: 22px; flex: 0 0 auto; }
+.appbtn .appic { width: 26px; height: 26px; }
+.apptitle b { font-size: 16px; }
