@@ -262,7 +262,7 @@ BUILTIN.games = () => {
   return sec('games', 'ماتشات الأيام الجاية', 'بتوقيت القاهرة، الأهلي والفرق الكبيرة فوق',
     seg([[0, 'النهاردة'], [1, 'بكرة'], [2, 'بعد بكرة']], 0, v => { off = Number(v); show(); }),
     seg([['all', 'كل الماتشات'], ['top', 'المهمة بس']], 'all', v => { onlyTop = v === 'top'; show(); }), out,
-    h('p', { class: 'note' }, 'المصدر: ESPN (غير رسمي) و TheSportsDB المجاني. الدوري المصري بيظهر بحد أقصى ٣ ماتشات في اليوم. لو المصدر وقف الموقع بيقولك وتفتح الروابط. الفرق المهمة بتتعدل من config.js.'),
+    h('p', { class: 'note' }, 'المصدر: ESPN (غير رسمي) و TheSportsDB المجاني: ٢٨ دوري وكأس حوالين العالم، والدوري المصري بيظهر بحد أقصى ٣ ماتشات في اليوم. لو المصدر وقف الموقع بيقولك وتفتح الروابط. الفرق المهمة بتتعدل من config.js.'),
     h('p', { class: 'note' }, link('https://www.espn.com/soccer/schedule', 'ESPN'), ' · ', link('https://www.filgoal.com/matches', 'FilGoal'), ' · ', link('https://www.yallakora.com/match-center', 'يلا كورة'), ' · ', link('https://www.youtube.com/results?search_query=ملخص+ماتشات+اليوم', 'ملخصات على يوتيوب')));
 };
 
@@ -334,7 +334,19 @@ BUILTIN.week = () => {
 // ----- history: links, and a button that embeds a YouTube playlist (works over http/https only) -----
 function ytId(url) { const m = /[?&]list=([\w-]+)/.exec(url); return m ? m[1] : null; }
 BUILTIN.history = () => {
-  const kids = [h('p', { class: 'note' }, 'قوايم يوتيوب بتتشغل جوه الموقع بزرار "شغّل هنا" (لما الموقع يتفتح من إنترنت). لو الزرار ماشتغلش افتح اللينك.')];
+  const sv = store.get('hstory', { shift: 0 });
+  const storyBox = h('div', {});
+  const drawStory = () => {
+    const st = HISTORY_STORIES[(dayIndex() + sv.shift) % HISTORY_STORIES.length];
+    storyBox.replaceChildren(
+      h('div', { class: 'suggest', style: 'border-style:solid' },
+        h('p', { class: 'label' }, 'قصة النهاردة من التاريخ — ' + st.era),
+        h('p', { class: 'sg-t' }, st.t),
+        h('p', { class: 'note', style: 'font-size:14px;line-height:1.9' }, st.txt),
+        h('button', { type: 'button', class: 'btn', onclick: () => { sv.shift++; store.set('hstory', sv); drawStory(); } }, 'قصة تانية')));
+  };
+  drawStory();
+  const kids = [storyBox, h('p', { class: 'note' }, 'قوايم يوتيوب بتتشغل جوه الموقع بزرار "شغّل هنا" (لما الموقع يتفتح من إنترنت). لو الزرار ماشتغلش افتح اللينك.')];
   for (const era of HISTORY) {
     kids.push(h('div', { class: 'era' }, era.era));
     for (const it of era.items) {
