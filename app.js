@@ -1,5 +1,5 @@
 'use strict';
-const APP_V = 'v57';
+const APP_V = 'v58';
 // ---------- helpers ----------
 const _rc = Element.prototype.replaceChildren;
 Element.prototype.replaceChildren = function (...k) { _rc.apply(this, k.flat(Infinity).filter(x => x != null && x !== false)); };
@@ -2366,7 +2366,7 @@ function backup() {
 }
 
 // ---------- boot ----------
-const TITLES = { cinema: 'أفلام ومسلسلات', familyfun: 'نشاط الأسبوع للعيلة', salah: 'صلواتي', tasbeeh: 'التسبيح', intention: 'نية وتعلّم', gratitude: 'الامتنان', baby: 'سجل البنت', family: 'ركن العيلة', meals: 'الأكل والشراء', focus: 'جلسات التركيز', breath: 'تنفس', notes: 'ملاحظات', calc: 'الحاسبة', brain: 'لعبة الذاكرة', matrix: 'مصفوفة المهام', precommit: 'التزام بكرة', wheel: 'عجلة الحياة', deferred: 'قايمة المؤجل', reading: 'القراءة', nowithout: 'أيام من غير', challenge: 'تحدي الشهر', calendar: 'تقويم الشهر', stats: 'إحصائيات الشهر', score: 'درجة الإنتاجية', rewards: 'نقاطي', tree: 'شجرتك', gym: 'سجل التمرين', body: 'الجسم كامل', clinic: 'العيادة', translate: 'ترجمة', food: 'السعرات والمكونات', predict: 'توقعاتي', cards: 'كروت المراجعة', settings: 'الإعدادات', quote: 'اقتباس اليوم', trends: 'الاتجاهات', night: 'مراجعة الليلة', goals: 'أهدافي', habits: 'عاداتي', water: 'مية وحركة', mood: 'نومي وطاقتي', expenses: 'مصاريف اليوم', money: 'الفلوس', goal: 'هدف ١٠ سنين', back: 'الضهر', workout: 'تمرين البيت', games: 'الماتشات', lunch: 'الغداء', lesson: 'درس الفلوس', commit: 'الالتزامات', debts: 'الديون', zakat: 'الزكاة', question: 'سؤال اليوم', fb: 'فيسبوك', history: 'التاريخ', kid: 'ركن البنت', week: 'مراجعة الأسبوع', ideas: 'أفكار جديدة', wird: 'القرآن',quran: 'المصحف', am: 'أذكار الصباح', pm: 'أذكار المساء', full: 'الأذكار كاملة' };
+const TITLES = { cinema: 'أفلام ومسلسلات', familyfun: 'نشاط الأسبوع للعيلة', salah: 'صلواتي', tasbeeh: 'التسبيح', intention: 'نية وتعلّم', gratitude: 'الامتنان', baby: 'سجل البنت', family: 'ركن العيلة', meals: 'الأكل والشراء', focus: 'جلسات التركيز', breath: 'تنفس', notes: 'ملاحظات', calc: 'الحاسبة', brain: 'لعبة الذاكرة', matrix: 'مصفوفة المهام', precommit: 'التزام بكرة', wheel: 'عجلة الحياة', deferred: 'قايمة المؤجل', reading: 'القراءة', nowithout: 'أيام من غير', challenge: 'تحدي الشهر', calendar: 'تقويم الشهر', stats: 'إحصائيات الشهر', score: 'درجة الإنتاجية', rewards: 'نقاطي', tree: 'شجرتك', gym: 'سجل التمرين', body: 'الجسم كامل', clinic: 'العيادة', translate: 'ترجمة', food: 'السعرات والمكونات', images: 'صور من وصف', predict: 'توقعاتي', cards: 'كروت المراجعة', settings: 'الإعدادات', quote: 'اقتباس اليوم', trends: 'الاتجاهات', night: 'مراجعة الليلة', goals: 'أهدافي', habits: 'عاداتي', water: 'مية وحركة', mood: 'نومي وطاقتي', expenses: 'مصاريف اليوم', money: 'الفلوس', goal: 'هدف ١٠ سنين', back: 'الضهر', workout: 'تمرين البيت', games: 'الماتشات', lunch: 'الغداء', lesson: 'درس الفلوس', commit: 'الالتزامات', debts: 'الديون', zakat: 'الزكاة', question: 'سؤال اليوم', fb: 'فيسبوك', history: 'التاريخ', kid: 'ركن البنت', week: 'مراجعة الأسبوع', ideas: 'أفكار جديدة', wird: 'القرآن',quran: 'المصحف', am: 'أذكار الصباح', pm: 'أذكار المساء', full: 'الأذكار كاملة' };
 // ===== أيقونات SVG =====
 function svgIcon(key, cls) {
   const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
@@ -3124,6 +3124,43 @@ BUILTIN.translate = () => {
   return wrap;
 };
 
+// ===== صور من وصف نصي (Pollinations، مجاني وبدون حساب) =====
+BUILTIN.images = () => {
+  const wrap = h('div', {});
+  const ta = h('textarea', { rows: 3, placeholder: 'اوصف الصورة اللي عايزها — عربي أو إنجليزي' });
+  const sel = h('select', {},
+    h('option', { value: '1024x1024' }, 'مربع'),
+    h('option', { value: '768x1024' }, 'طولي (ستوري)'),
+    h('option', { value: '1024x768' }, 'عرضي'));
+  const out = h('div', {});
+  let seed = Math.floor(Math.random() * 900000) + 1000;
+  const go = (newSeed) => {
+    const p = ta.value.trim();
+    if (!p) return;
+    if (newSeed) seed = Math.floor(Math.random() * 900000) + 1000;
+    const wh = sel.value.split('x');
+    const url = 'https://image.pollinations.ai/prompt/' + encodeURIComponent(p.slice(0, 400))
+      + '?width=' + wh[0] + '&height=' + wh[1] + '&nologo=true&seed=' + seed;
+    out.replaceChildren(h('p', { class: 'note' }, 'بترسم... ممكن تاخد من ١٠ لـ٣٠ ثانية.'));
+    const img = h('img', { alt: 'صورة مولّدة', style: 'width:100%;border-radius:16px;display:block;background:#eee' });
+    img.onload = () => out.replaceChildren(
+      img,
+      h('p', { class: 'note' }, 'لو مش عاجبة، دوس «صورة تانية» وهيعمل واحدة جديدة.'),
+      h('a', { href: url, target: '_blank', rel: 'noopener', class: 'btn', style: 'display:inline-block;margin-top:8px' }, 'افتح الصورة لوحدها'));
+    img.onerror = () => out.replaceChildren(h('p', { class: 'note' }, 'الصور مش راضية تشتغل دلوقتي. جرّب تاني بعد شوية.'));
+    img.src = url;
+  };
+  wrap.append(
+    h('p', { class: 'note' }, 'اكتب وصف وتطلعلك صورة — مجاني ومن غير حساب. الخدمة دي مجتمعية وممكن تبطأ أو توقف ساعات.'),
+    h('label', { class: 'f' }, 'الوصف', ta),
+    h('label', { class: 'f' }, 'المقاس', sel),
+    h('div', { class: 'cnt', style: 'gap:8px' },
+      h('button', { type: 'button', class: 'btn main', onclick: () => go(false) }, 'اعمل صورة'),
+      h('button', { type: 'button', class: 'btn', onclick: () => go(true) }, 'صورة تانية')),
+    out);
+  return wrap;
+};
+
 // ===== السعرات والمكونات (Open Food Facts، مجاني وبدون مفتاح) =====
 BUILTIN.food = () => {
   const wrap = h('div', {});
@@ -3183,7 +3220,7 @@ const MODULES = {
   tasks: { t: 'المهام', icon: 'grid', secs: ['matrix', 'precommit', 'week', 'night'] },
   calendar: { t: 'التقويم', icon: 'calendar', secs: ['calendar', 'stats', 'score', 'trends'] },
   notes: { t: 'ملاحظات وتذكير', icon: 'pen', secs: ['notes', 'ideas'] },
-  planner: { t: 'مخطط المحتوى', icon: 'chat', secs: ['fb', 'history', 'ideas'] },
+  planner: { t: 'مخطط المحتوى', icon: 'chat', secs: ['fb', 'images', 'history', 'ideas'] },
   tools: { t: 'أدوات', icon: 'calc', secs: ['calc', 'translate', 'brain', 'wheel', 'breath', 'focus', 'rewards', 'tree'] },
   clinic: { t: 'العيادة', icon: 'person', secs: ['clinic'] },
   settings: { t: 'الإعدادات', icon: 'gear', secs: ['settings'] },
