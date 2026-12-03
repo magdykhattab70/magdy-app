@@ -835,14 +835,31 @@ BUILTIN.meals = () => {
   const v = store.get('meals', { plan: {}, shop: [] });
   const todayD = new Date().getDay();
   const days = [6, 0, 1, 2, 3, 4, 5]; // week starts Saturday
-  const plan = h('div', {}, ...days.map(di => field(WEEKDAYS[(di + 1) % 7] + (di === todayD ? ' (النهاردة)' : ''), v.plan[di] || '', x => { v.plan[di] = x; store.set('meals', v); })));
+  const plan = h('div', {});
+  const drawPlan = () => plan.replaceChildren(...days.map(di => field(WEEKDAYS[(di + 1) % 7] + (di === todayD ? ' (النهاردة)' : ''), v.plan[di] || '', x => { v.plan[di] = x; store.set('meals', v); })));
+  drawPlan();
   const shop = h('div', {});
   const drawShop = () => shop.replaceChildren(...v.shop.map((s, i) => h('div', { style: 'display:flex;align-items:center' }, h('div', { style: 'flex:1' }, check(s.t, s.d, on => { s.d = on; store.set('meals', v); })), h('button', { type: 'button', class: 'x', 'aria-label': 'مسح', onclick: () => { v.shop.splice(i, 1); store.set('meals', v); drawShop(); } }, '✕'))));
   drawShop();
+  const gen = () => {
+    const wk = Math.floor(dayIndex() / 7);
+    const pick = (arr, salt) => arr[(wk * 5 + salt) % arr.length];
+    const allIng = new Set();
+    days.forEach((di, i) => {
+      const b = pick(MEALS_LIB.breakfast, i), l = pick(MEALS_LIB.lunch, i * 2), d = pick(MEALS_LIB.dinner, i * 3);
+      v.plan[di] = 'فطار: ' + b.t + ' • غدا: ' + l.t + ' • عشا: ' + d.t;
+      [b, l, d].forEach(m => m.ing.forEach(x => allIng.add(x)));
+    });
+    v.shop = [...allIng].map(t => ({ t, d: false }));
+    store.set('meals', v); drawPlan(); drawShop();
+  };
   const inp = h('input', { type: 'text', placeholder: 'حاجة تتشتري...' });
   const add = () => { const t = inp.value.trim(); if (!t) return; v.shop.push({ t, d: false }); store.set('meals', v); inp.value = ''; drawShop(); };
   inp.addEventListener('keydown', e => { if (e.key === 'Enter') add(); });
-  return sec('meals', 'خطة الأكل وقايمة الشراء', 'الأسبوع من السبت', plan,
+  return sec('meals', 'خطة الأكل وقايمة الشراء', 'الأسبوع من السبت',
+    h('button', { type: 'button', class: 'btn main', onclick: gen }, 'اعمل خطة الأسبوع + قايمة الشراء'),
+    h('p', { class: 'note' }, 'التطبيق بيقترح أسبوع كامل (فطار وغدا وعشا، شرقي وغربي) ويجمع المقادير في قايمة الشراء. عدّل أي يوم بمزاجك.'),
+    plan,
     h('div', { class: 'era' }, 'قايمة الشراء'), shop, h('label', { class: 'f' }, 'إضافة', inp), h('button', { type: 'button', class: 'btn main', onclick: add }, 'أضف'));
 };
 
@@ -1220,6 +1237,22 @@ BUILTIN.trends = () => {
     h('p', { class: 'note' }, 'البيانات من تقييمك اليومي على جهازك بس. الرسم بيتحدّث أول بأول.'));
 };
 
+// 6) تمرين البيت لكل الجسم — بيتبدل كل يوم
+BUILTIN.workout = () => {
+  const v = store.get('workout', { date: '', done: {} });
+  if (v.date !== today()) { v.date = today(); v.done = {}; }
+  const w = WORKOUTS[dayIndex() % WORKOUTS.length];
+  const box = h('div', {});
+  const draw = () => box.replaceChildren(...w.exs.map(([n, d], i) =>
+    check(n + ' — ' + d, !!v.done[i], on => { v.done[i] = on; store.set('workout', v); credit('workout' + i, on); })));
+  draw();
+  return sec('workout', 'تمرين البيت النهاردة', w.t + ' — من غير معدات',
+    h('p', {}, 'تمرين النهاردة: ', h('b', {}, w.t)),
+    box,
+    h('a', { class: 'btn', href: 'https://www.youtube.com/results?search_query=' + encodeURIComponent(w.yt), target: '_blank', rel: 'noopener' }, 'شرح بالفيديو (يوتيوب)'),
+    h('p', { class: 'note' }, 'بيتبدل كل يوم وبيغطّي الجسم كله، وتمارين الضهر اليومية لسه في قسمها. كل تمرين تخلّصه مهمة (+١٪). الشرح من يوتيوب (مجاني) وبيحتاج نت.'));
+};
+
 // 16) workout log with PR
 BUILTIN.gym = () => {
   const v = store.get('gym', { log: [], prs: {} });
@@ -1328,7 +1361,7 @@ function backup() {
 }
 
 // ---------- boot ----------
-const TITLES = { salah: 'صلواتي', tasbeeh: 'التسبيح', intention: 'نية وتعلّم', gratitude: 'الامتنان', baby: 'سجل البنت', family: 'ركن العيلة', meals: 'الأكل والشراء', focus: 'جلسات التركيز', breath: 'تنفس', notes: 'ملاحظات', calc: 'الحاسبة', brain: 'لعبة الذاكرة', matrix: 'مصفوفة المهام', precommit: 'التزام بكرة', wheel: 'عجلة الحياة', deferred: 'قايمة المؤجل', reading: 'القراءة', nowithout: 'أيام من غير', challenge: 'تحدي الشهر', calendar: 'تقويم الشهر', stats: 'إحصائيات الشهر', score: 'درجة الإنتاجية', rewards: 'نقاطي', tree: 'شجرتك', gym: 'سجل التمرين', predict: 'توقعاتي', cards: 'كروت المراجعة', settings: 'الإعدادات', quote: 'اقتباس اليوم', trends: 'الاتجاهات', night: 'مراجعة الليلة', goals: 'أهدافي', habits: 'عاداتي', water: 'مية وحركة', mood: 'نومي وطاقتي', expenses: 'مصاريف اليوم', money: 'الفلوس', goal: 'هدف ١٠ سنين', back: 'الضهر', games: 'الماتشات', lunch: 'الغداء', lesson: 'درس الفلوس', question: 'سؤال اليوم', fb: 'فيسبوك', history: 'التاريخ', kid: 'ركن البنت', week: 'مراجعة الأسبوع', ideas: 'أفكار جديدة', wird: 'القرآن',quran: 'المصحف', am: 'أذكار الصباح', pm: 'أذكار المساء', full: 'الأذكار كاملة' };
+const TITLES = { salah: 'صلواتي', tasbeeh: 'التسبيح', intention: 'نية وتعلّم', gratitude: 'الامتنان', baby: 'سجل البنت', family: 'ركن العيلة', meals: 'الأكل والشراء', focus: 'جلسات التركيز', breath: 'تنفس', notes: 'ملاحظات', calc: 'الحاسبة', brain: 'لعبة الذاكرة', matrix: 'مصفوفة المهام', precommit: 'التزام بكرة', wheel: 'عجلة الحياة', deferred: 'قايمة المؤجل', reading: 'القراءة', nowithout: 'أيام من غير', challenge: 'تحدي الشهر', calendar: 'تقويم الشهر', stats: 'إحصائيات الشهر', score: 'درجة الإنتاجية', rewards: 'نقاطي', tree: 'شجرتك', gym: 'سجل التمرين', predict: 'توقعاتي', cards: 'كروت المراجعة', settings: 'الإعدادات', quote: 'اقتباس اليوم', trends: 'الاتجاهات', night: 'مراجعة الليلة', goals: 'أهدافي', habits: 'عاداتي', water: 'مية وحركة', mood: 'نومي وطاقتي', expenses: 'مصاريف اليوم', money: 'الفلوس', goal: 'هدف ١٠ سنين', back: 'الضهر', workout: 'تمرين البيت', games: 'الماتشات', lunch: 'الغداء', lesson: 'درس الفلوس', question: 'سؤال اليوم', fb: 'فيسبوك', history: 'التاريخ', kid: 'ركن البنت', week: 'مراجعة الأسبوع', ideas: 'أفكار جديدة', wird: 'القرآن',quran: 'المصحف', am: 'أذكار الصباح', pm: 'أذكار المساء', full: 'الأذكار كاملة' };
 // ===== أيقونات SVG =====
 function svgIcon(key, cls) {
   const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
@@ -1430,6 +1463,8 @@ function buildMenu() {
 
 function boot() {
   document.getElementById('title').textContent = APP_TITLE; document.title = APP_TITLE;
+  const hr = Number(new Intl.DateTimeFormat('en-GB', { hour: 'numeric', hour12: false, timeZone: TIMEZONE }).format(new Date()));
+  document.getElementById('greet').textContent = hr < 12 ? 'صباح الخير يا دكتور' : hr < 18 ? 'مساء الخير يا دكتور' : 'مساء النور يا دكتور';
   document.getElementById('today').textContent = new Intl.DateTimeFormat('ar-EG', { dateStyle: 'full', timeZone: TIMEZONE }).format(new Date());
   if (store.get('theme', {}).dark) document.documentElement.dataset.theme = 'dark';
   achEl = document.getElementById('ach'); achEl.dataset.area = 'home'; renderAch();
