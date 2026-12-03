@@ -1268,20 +1268,68 @@ function backup() {
 
 // ---------- boot ----------
 const TITLES = { salah: 'صلواتي', tasbeeh: 'التسبيح', intention: 'نية وتعلّم', gratitude: 'الامتنان', baby: 'سجل البنت', family: 'ركن العيلة', meals: 'الأكل والشراء', focus: 'جلسات التركيز', breath: 'تنفس', notes: 'ملاحظات', calc: 'الحاسبة', brain: 'لعبة الذاكرة', matrix: 'مصفوفة المهام', precommit: 'التزام بكرة', wheel: 'عجلة الحياة', deferred: 'قايمة المؤجل', reading: 'القراءة', nowithout: 'أيام من غير', challenge: 'تحدي الشهر', calendar: 'تقويم الشهر', stats: 'إحصائيات الشهر', score: 'درجة الإنتاجية', rewards: 'نقاطي', tree: 'شجرتك', gym: 'سجل التمرين', predict: 'توقعاتي', cards: 'كروت المراجعة', settings: 'الإعدادات', quote: 'اقتباس اليوم', night: 'مراجعة الليلة', goals: 'أهدافي', habits: 'عاداتي', water: 'مية وحركة', mood: 'نومي وطاقتي', expenses: 'مصاريف اليوم', money: 'الفلوس', goal: 'هدف ١٠ سنين', back: 'الضهر', games: 'الماتشات', lunch: 'الغداء', lesson: 'درس الفلوس', question: 'سؤال اليوم', fb: 'فيسبوك', history: 'التاريخ', kid: 'ركن البنت', week: 'مراجعة الأسبوع', ideas: 'أفكار جديدة', wird: 'القرآن',quran: 'المصحف', am: 'أذكار الصباح', pm: 'أذكار المساء', full: 'الأذكار كاملة' };
+// ===== التنقل بالشاشات =====
+let tabBar, moreGrid, backRowEl, backTitleEl, currentArea = 'home';
+function areaOf(id) {
+  for (const [a, def] of Object.entries(AREAS)) if (def.secs.includes(id)) return a;
+  return 'tools';
+}
+function showArea(a, scrollTop) {
+  if (scrollTop === undefined) scrollTop = true;
+  currentArea = a;
+  const sub = !MAIN_AREAS.includes(a) && a !== 'more';
+  document.getElementById('ach').style.display = a === 'home' ? '' : 'none';
+  moreGrid.style.display = a === 'more' ? '' : 'none';
+  backRowEl.style.display = sub ? '' : 'none';
+  if (sub && AREAS[a]) backTitleEl.textContent = AREAS[a].t;
+  document.querySelectorAll('#sections > section').forEach(s => { s.style.display = s.dataset.area === a ? '' : 'none'; });
+  const bk = document.getElementById('backup'); bk.style.display = bk.dataset.area === a ? '' : 'none';
+  tabBar.querySelectorAll('.navtab').forEach(t => t.setAttribute('aria-pressed', String(t.dataset.tab === (sub ? 'more' : a))));
+  if (scrollTop) window.scrollTo(0, 0);
+  try { history.replaceState(null, '', '#' + a); } catch (e) {}
+}
+function buildTabs() {
+  const TABS = [['home', 'الرئيسية', '🏠'], ['money', 'الفلوس', '💰'], ['faith', 'الدين', '🕌'], ['health', 'الصحة', '💚'], ['more', 'المزيد', '✨']];
+  tabBar = h('nav', { class: 'tabbar', 'aria-label': 'التنقل' });
+  for (const [a, t, ic] of TABS) {
+    tabBar.append(h('button', { type: 'button', class: 'navtab', 'data-tab': a, 'aria-pressed': 'false', onclick: () => showArea(a) },
+      h('span', { class: 'ic' }, ic), h('span', { class: 'lbl' }, t)));
+  }
+  document.body.append(tabBar);
+  moreGrid = h('div', { class: 'moregrid', id: 'moregrid', style: 'display:none' });
+  for (const [a, def] of Object.entries(AREAS)) {
+    if (MAIN_AREAS.includes(a)) continue;
+    moreGrid.append(h('button', { type: 'button', class: 'moretile', onclick: () => showArea(a) },
+      h('span', { class: 'ic' }, def.ic), h('b', {}, def.t), h('span', { class: 'note' }, fmt(def.secs.length) + ' أقسام')));
+  }
+  backTitleEl = h('b', {});
+  backRowEl = h('div', { class: 'backrow', id: 'backrow', style: 'display:none' },
+    h('button', { type: 'button', class: 'btn', onclick: () => showArea('more') }, '‹ المزيد'), backTitleEl);
+  const main = document.querySelector('main'), sections = document.getElementById('sections');
+  main.insertBefore(backRowEl, sections);
+  main.insertBefore(moreGrid, sections);
+}
+
 function boot() {
   document.getElementById('title').textContent = APP_TITLE; document.title = APP_TITLE;
   document.getElementById('today').textContent = new Intl.DateTimeFormat('ar-EG', { dateStyle: 'full', timeZone: TIMEZONE }).format(new Date());
   if (store.get('theme', {}).dark) document.documentElement.dataset.theme = 'dark';
-  achEl = document.getElementById('ach'); renderAch();
-  const nav = document.getElementById('nav'), root = document.getElementById('sections'); root.textContent = '';
+  achEl = document.getElementById('ach'); achEl.dataset.area = 'home'; renderAch();
+  const root = document.getElementById('sections'); root.textContent = '';
   for (const id of SECTIONS) {
     const c = CUSTOM.find(x => x.id === id);
     let el;
     try { el = c ? customSection(c) : (BUILTIN[id] ? BUILTIN[id]() : null); } catch (e) { console.error(id, e); el = h('section', { class: 'card', id }, h('p', {}, 'القسم ' + id + ' فيه مشكلة.')); }
-    if (!el) continue; root.append(el);
-    nav.append(h('a', { href: '#' + id }, c ? c.title : TITLES[id]));
+    if (!el) continue; el.dataset.area = areaOf(id); root.append(el);
   }
-  document.getElementById('backup').append(backup());
+  const bk = document.getElementById('backup'); bk.append(backup()); bk.dataset.area = 'tools';
+  buildTabs();
+  const hs = location.hash.slice(1);
+  if (AREAS[hs] || hs === 'more') showArea(hs, false);
+  else if (hs && document.getElementById(hs)) {
+    showArea(areaOf(hs), false);
+    setTimeout(() => { const s = document.getElementById(hs); if (s) s.scrollIntoView(); }, 150);
+  } else showArea('home', false);
 }
 boot();
 
