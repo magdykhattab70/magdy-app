@@ -1,5 +1,5 @@
 'use strict';
-const APP_V = 'v56';
+const APP_V = 'v57';
 // ---------- helpers ----------
 const _rc = Element.prototype.replaceChildren;
 Element.prototype.replaceChildren = function (...k) { _rc.apply(this, k.flat(Infinity).filter(x => x != null && x !== false)); };
@@ -3064,8 +3064,10 @@ function speakText(text, btn) {
       if (err === 'interrupted' || err === 'canceled') { speakStop(); return; }
       speakStop();
       speakStatus(err === 'not-allowed'
-        ? 'سفاري منع الصوت. دوس على «اسمع» تاني.'
-        : 'الصوت وقف (' + (err || 'خطأ') + '). اتأكد إن مفتاح الصامت مقفول وجرّب تاني.');
+        ? 'المتصفح منع الصوت لأن اللمسة مش مباشرة. دوس على «اسمع» بنفسك بالإصبع وجرّب.'
+        : err === 'synthesis-failed' || err === 'synthesis-unavailable'
+          ? 'الجهاز مفيهوش صوت عربي متسطب. من إعدادات الآيفون: Accessibility › Spoken Content › Voices › Arabic.'
+          : 'الصوت وقف (' + (err || 'خطأ') + '). اتأكد إن مفتاح الصامت (Silent) مقفول وجرّب تاني.');
     };
     try { window.speechSynthesis.speak(u); }
     catch (e) { clearTimeout(watchdog); speakStop(); speakStatus('الصوت مش راضي يشتغل على الجهاز ده.'); }
@@ -3077,10 +3079,10 @@ document.addEventListener('pointerdown', function unlockSpeak() {
   if (SPEAK_UNLOCKED || !('speechSynthesis' in window)) return;
   SPEAK_UNLOCKED = true;
   try {
+    // صوت صامت قصير بس، من غير cancel — الـcancel الفوري بيسيب السفاري في حالة مقفولة
     const u = new SpeechSynthesisUtterance(' ');
-    u.volume = 0; u.lang = 'ar-EG';
+    u.volume = 0; u.lang = 'ar-EG'; u.rate = 2;
     window.speechSynthesis.speak(u);
-    window.speechSynthesis.cancel();
   } catch (e) {}
 }, { passive: true });
 
@@ -3299,4 +3301,4 @@ if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
     setInterval(() => reg.update().catch(() => {}), 1800000);
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') reg.update().catch(() => {}); });
   }).catch(() => {});
-                          }
+          }
