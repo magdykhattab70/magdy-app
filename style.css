@@ -249,3 +249,8 @@ body[data-area=tools] { --teal:#5f7a6d; --teal-d:#485f54; }
 .suggest { border:1.5px dashed var(--teal); border-radius:18px; padding:10px 12px; margin:8px 0; background:rgba(255,255,255,.35); }
 .suggest .sg-t { font-size:16px; font-weight:700; margin:4px 0 2px; }
 [data-theme=dark] .suggest { background:rgba(255,255,255,.04); }
+
+/* ===== خطوط الاتجاهات ===== */
+.trendline { width:100%; height:64px; display:block; background:rgba(255,255,255,.4); border:1px solid var(--line); border-radius:12px; margin:2px 0 8px; }
+[data-theme=dark] .trendline { background:rgba(255,255,255,.05); }
+.insights { margin-top:6px; }
