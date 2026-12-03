@@ -257,3 +257,36 @@ body[data-area=tools] { --teal:#5f7a6d; --teal-d:#485f54; }
 
 /* ===== تحية تحت العنوان ===== */
 .greet { color:var(--teal); font-weight:700; font-size:15px; margin:2px 0 0; }
+
+/* ===== تبويبات داخلية لكل شاشة ===== */
+.subtabs { display:flex; flex-wrap:wrap; gap:8px; margin:10px 0 6px; }
+.subtab { display:flex; align-items:center; gap:6px; padding:8px 13px; border-radius:999px; border:1px solid var(--line); background:linear-gradient(165deg,var(--btn-hi),var(--btn-lo)); color:var(--ink); font-size:13px; font-weight:600; box-shadow:0 3px 8px rgba(44,56,51,.14), inset 0 1px 0 rgba(255,255,255,.9), inset 0 -2px 5px rgba(44,56,51,.06); transition:transform .18s var(--ease), box-shadow .3s var(--ease), background-color .3s var(--ease), color .3s var(--ease); }
+.subtab .svgic { width:16px; height:16px; }
+.subtab:active { transform:translateY(1px) scale(.97); box-shadow:0 1px 3px rgba(44,56,51,.12), inset 0 2px 7px rgba(44,56,51,.14); }
+.subtab[aria-pressed=true] { background:linear-gradient(160deg,var(--teal),var(--teal-d)); color:#fff; border-color:transparent; box-shadow:0 5px 14px rgba(71,114,98,.38), inset 0 1px 0 rgba(255,255,255,.35), inset 0 -2px 6px rgba(0,0,0,.15); }
+[data-theme=dark] .subtab { background:linear-gradient(165deg,rgba(255,255,255,.12),rgba(255,255,255,.05)); }
+[data-theme=dark] .subtab[aria-pressed=true] { background:linear-gradient(160deg,var(--teal),var(--teal-d)); color:#fff; }
+
+/* ===== خلفيات أوضح لكل شاشة (هادية بس مميزة) ===== */
+.card { border:1.5px solid color-mix(in srgb, var(--teal) 16%, var(--glass-brd)); }
+html:not([data-theme=dark]) body[data-area=money] { background:linear-gradient(160deg,#f3ecd6 0%,#efe6c8 45%,#eaddb4 100%) fixed, var(--bg); }
+html:not([data-theme=dark]) body[data-area=faith] { background:linear-gradient(160deg,#fbf2d9 0%,#f6ead0 45%,#efe0b8 100%) fixed, var(--bg); }
+html:not([data-theme=dark]) body[data-area=health] { background:linear-gradient(160deg,#dff5e6 0%,#d2f0de 45%,#c6ead8 100%) fixed, var(--bg); }
+html:not([data-theme=dark]) body[data-area=night] { background:linear-gradient(160deg,#dde6fa 0%,#d2dcf6 45%,#c6d2f1 100%) fixed, var(--bg); }
+html:not([data-theme=dark]) body[data-area=learn] { background:linear-gradient(160deg,#f7efdc 0%,#f2e7cd 45%,#ecdcB6 100%) fixed, var(--bg); }
+html:not([data-theme=dark]) body[data-area=family] { background:linear-gradient(160deg,#fdeee0 0%,#fbe5d2 45%,#f8dabf 100%) fixed, var(--bg); }
+html:not([data-theme=dark]) body[data-area=football] { background:linear-gradient(160deg,#ddf4e3 0%,#cff0d9 45%,#c0ebcf 100%) fixed, var(--bg); }
+html:not([data-theme=dark]) body[data-area=history] { background:linear-gradient(160deg,#f5e9cb 0%,#f0e0ba 45%,#e9d4a6 100%) fixed, var(--bg); }
+html:not([data-theme=dark]) body[data-area=track] { background:linear-gradient(160deg,#e4e9fa 0%,#dae0f6 45%,#cfd8f1 100%) fixed, var(--bg); }
+html:not([data-theme=dark]) body[data-area=tools] { background:linear-gradient(160deg,#edf1ef 0%,#e4eae7 45%,#dae2de 100%) fixed, var(--bg); }
+body[data-area=money] .tabbar { background:rgba(247,240,221,.82); }
+body[data-area=faith] .tabbar { background:rgba(250,243,222,.82); }
+body[data-area=health] .tabbar { background:rgba(228,246,234,.82); }
+body[data-area=night] .tabbar { background:rgba(226,233,250,.82); }
+body[data-area=learn] .tabbar { background:rgba(247,239,221,.82); }
+body[data-area=family] .tabbar { background:rgba(253,238,225,.82); }
+body[data-area=football] .tabbar { background:rgba(225,245,231,.82); }
+body[data-area=history] .tabbar { background:rgba(245,233,204,.82); }
+body[data-area=track] .tabbar { background:rgba(230,235,250,.82); }
+body[data-area=tools] .tabbar { background:rgba(237,241,239,.82); }
+[data-theme=dark] .tabbar { background:rgba(20,27,24,.8); }
