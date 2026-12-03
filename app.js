@@ -1,5 +1,5 @@
 'use strict';
-const APP_V = 'v54';
+const APP_V = 'v55';
 // ---------- helpers ----------
 const _rc = Element.prototype.replaceChildren;
 Element.prototype.replaceChildren = function (...k) { _rc.apply(this, k.flat(Infinity).filter(x => x != null && x !== false)); };
@@ -2366,7 +2366,7 @@ function backup() {
 }
 
 // ---------- boot ----------
-const TITLES = { cinema: 'أفلام ومسلسلات', familyfun: 'نشاط الأسبوع للعيلة', salah: 'صلواتي', tasbeeh: 'التسبيح', intention: 'نية وتعلّم', gratitude: 'الامتنان', baby: 'سجل البنت', family: 'ركن العيلة', meals: 'الأكل والشراء', focus: 'جلسات التركيز', breath: 'تنفس', notes: 'ملاحظات', calc: 'الحاسبة', brain: 'لعبة الذاكرة', matrix: 'مصفوفة المهام', precommit: 'التزام بكرة', wheel: 'عجلة الحياة', deferred: 'قايمة المؤجل', reading: 'القراءة', nowithout: 'أيام من غير', challenge: 'تحدي الشهر', calendar: 'تقويم الشهر', stats: 'إحصائيات الشهر', score: 'درجة الإنتاجية', rewards: 'نقاطي', tree: 'شجرتك', gym: 'سجل التمرين', body: 'الجسم كامل', clinic: 'العيادة', predict: 'توقعاتي', cards: 'كروت المراجعة', settings: 'الإعدادات', quote: 'اقتباس اليوم', trends: 'الاتجاهات', night: 'مراجعة الليلة', goals: 'أهدافي', habits: 'عاداتي', water: 'مية وحركة', mood: 'نومي وطاقتي', expenses: 'مصاريف اليوم', money: 'الفلوس', goal: 'هدف ١٠ سنين', back: 'الضهر', workout: 'تمرين البيت', games: 'الماتشات', lunch: 'الغداء', lesson: 'درس الفلوس', commit: 'الالتزامات', debts: 'الديون', zakat: 'الزكاة', question: 'سؤال اليوم', fb: 'فيسبوك', history: 'التاريخ', kid: 'ركن البنت', week: 'مراجعة الأسبوع', ideas: 'أفكار جديدة', wird: 'القرآن',quran: 'المصحف', am: 'أذكار الصباح', pm: 'أذكار المساء', full: 'الأذكار كاملة' };
+const TITLES = { cinema: 'أفلام ومسلسلات', familyfun: 'نشاط الأسبوع للعيلة', salah: 'صلواتي', tasbeeh: 'التسبيح', intention: 'نية وتعلّم', gratitude: 'الامتنان', baby: 'سجل البنت', family: 'ركن العيلة', meals: 'الأكل والشراء', focus: 'جلسات التركيز', breath: 'تنفس', notes: 'ملاحظات', calc: 'الحاسبة', brain: 'لعبة الذاكرة', matrix: 'مصفوفة المهام', precommit: 'التزام بكرة', wheel: 'عجلة الحياة', deferred: 'قايمة المؤجل', reading: 'القراءة', nowithout: 'أيام من غير', challenge: 'تحدي الشهر', calendar: 'تقويم الشهر', stats: 'إحصائيات الشهر', score: 'درجة الإنتاجية', rewards: 'نقاطي', tree: 'شجرتك', gym: 'سجل التمرين', body: 'الجسم كامل', clinic: 'العيادة', translate: 'ترجمة', food: 'السعرات والمكونات', predict: 'توقعاتي', cards: 'كروت المراجعة', settings: 'الإعدادات', quote: 'اقتباس اليوم', trends: 'الاتجاهات', night: 'مراجعة الليلة', goals: 'أهدافي', habits: 'عاداتي', water: 'مية وحركة', mood: 'نومي وطاقتي', expenses: 'مصاريف اليوم', money: 'الفلوس', goal: 'هدف ١٠ سنين', back: 'الضهر', workout: 'تمرين البيت', games: 'الماتشات', lunch: 'الغداء', lesson: 'درس الفلوس', commit: 'الالتزامات', debts: 'الديون', zakat: 'الزكاة', question: 'سؤال اليوم', fb: 'فيسبوك', history: 'التاريخ', kid: 'ركن البنت', week: 'مراجعة الأسبوع', ideas: 'أفكار جديدة', wird: 'القرآن',quran: 'المصحف', am: 'أذكار الصباح', pm: 'أذكار المساء', full: 'الأذكار كاملة' };
 // ===== أيقونات SVG =====
 function svgIcon(key, cls) {
   const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
@@ -2977,6 +2977,117 @@ function buildMenu() {
 }
 
 
+
+// ===== قراءة بالصوت (Web Speech API، مجاني وبدون مفتاح) =====
+let SPEAKING = false;
+function speakStop() {
+  SPEAKING = false;
+  try { window.speechSynthesis.cancel(); } catch (e) {}
+  const b = document.getElementById('speakbtn');
+  if (b) { b.textContent = 'اسمع'; b.setAttribute('aria-pressed', 'false'); }
+}
+function speakText(text, btn) {
+  if (!('speechSynthesis' in window)) { alert('المتصفح ده مش بيدعم القراءة بالصوت.'); return; }
+  if (SPEAKING) { speakStop(); return; }
+  const clean = String(text || '').replace(/\s+/g, ' ').trim();
+  if (!clean) return;
+  try {
+    const u = new SpeechSynthesisUtterance(clean.slice(0, 3500));
+    u.lang = 'ar-EG';
+    const vs = (window.speechSynthesis.getVoices() || []).filter(v => /^ar/i.test(v.lang));
+    const eg = vs.find(v => /eg|egypt/i.test(v.lang + ' ' + v.name));
+    if (eg || vs[0]) u.voice = eg || vs[0];
+    u.rate = 0.95;
+    u.onend = () => speakStop();
+    u.onerror = () => speakStop();
+    SPEAKING = true;
+    if (btn) { btn.textContent = 'وقّف'; btn.setAttribute('aria-pressed', 'true'); }
+    window.speechSynthesis.speak(u);
+  } catch (e) { speakStop(); }
+}
+
+// ===== ترجمة قصيرة (MyMemory، مجاني وبدون مفتاح) =====
+BUILTIN.translate = () => {
+  const wrap = h('div', {});
+  const ta = h('textarea', { rows: 4, placeholder: 'اكتب الكلام هنا (عربي أو إنجليزي)' });
+  const sel = h('select', {},
+    h('option', { value: 'en' }, 'إنجليزي'),
+    h('option', { value: 'ar' }, 'عربي'),
+    h('option', { value: 'fr' }, 'فرنسي'),
+    h('option', { value: 'de' }, 'ألماني'));
+  const out = h('div', {});
+  const go = async () => {
+    const q = ta.value.trim();
+    if (!q) return;
+    const src = /[\u0600-\u06FF]/.test(q) ? 'ar' : 'en';
+    const tgt = sel.value === src ? (src === 'ar' ? 'en' : 'ar') : sel.value;
+    out.replaceChildren(h('p', { class: 'note' }, 'بترجم...'));
+    try {
+      const r = await fetch('https://api.mymemory.translated.net/get?q=' + encodeURIComponent(q.slice(0, 480)) + '&langpair=' + src + '|' + tgt);
+      const j = await r.json();
+      const t = (j && j.responseData && j.responseData.translatedText) || '';
+      if (!t) throw new Error('empty');
+      out.replaceChildren(
+        h('div', { class: 'card', dir: tgt === 'ar' ? 'rtl' : 'ltr', style: 'text-align:' + (tgt === 'ar' ? 'right' : 'left') }, h('p', { style: 'font-size:16px;line-height:1.9;margin:0' }, t)),
+        h('p', { class: 'note' }, 'ترجمة آلية مجانية (MyMemory) — راجعها قبل أي استخدام رسمي.'));
+    } catch (e) {
+      out.replaceChildren(h('p', { class: 'note' }, 'الترجمة مش راضية تشتغل دلوقتي. اتأكد من النت وجرّب تاني.'));
+    }
+  };
+  inpEnter(ta, go);
+  wrap.append(
+    h('p', { class: 'note' }, 'ترجمة قصيرة جوه التطبيق، من غير حساب. أقصى طول ٤٨٠ حرف للمرة.'),
+    h('label', { class: 'f' }, 'الكلام', ta),
+    h('label', { class: 'f' }, 'تترجم لإيه', sel),
+    h('button', { type: 'button', class: 'btn main', onclick: go }, 'ترجم'),
+    out);
+  return wrap;
+};
+
+// ===== السعرات والمكونات (Open Food Facts، مجاني وبدون مفتاح) =====
+BUILTIN.food = () => {
+  const wrap = h('div', {});
+  const inp = h('input', { type: 'text', placeholder: 'اسم المنتج — إنجليزي بيجيب نتيجة أحسن' });
+  const out = h('div', {});
+  const num = (v, u) => (v === undefined || v === null || v === '' ? '—' : (Math.round(Number(v) * 10) / 10) + (u || ''));
+  const go = async () => {
+    const q = inp.value.trim();
+    if (!q) return;
+    out.replaceChildren(h('p', { class: 'note' }, 'بدور...'));
+    try {
+      const url = 'https://world.openfoodfacts.org/cgi/search.pl?search_simple=1&action=process&json=1&page_size=8'
+        + '&fields=product_name,brands,quantity,nutriments,image_small_url&search_terms=' + encodeURIComponent(q);
+      const r = await fetch(url);
+      const j = await r.json();
+      const list = (j && j.products) || [];
+      const ok = list.filter(p => p.product_name);
+      if (!ok.length) { out.replaceChildren(h('p', { class: 'note' }, 'مفيش نتيجة. جرّب اسم تاني أو الاسم بالإنجليزي.')); return; }
+      out.replaceChildren(...ok.slice(0, 6).map(p => {
+        const n = p.nutriments || {};
+        return h('div', { class: 'card' },
+          h('b', {}, p.product_name + (p.quantity ? ' · ' + p.quantity : '')),
+          h('p', { class: 'note' }, p.brands || ''),
+          h('div', { class: 'row' }, h('span', {}, 'سعرات'), h('b', {}, num(n['energy-kcal_100g'], ' كالوري'))),
+          h('div', { class: 'row' }, h('span', {}, 'سكر'), h('b', {}, num(n.sugars_100g, ' جم'))),
+          h('div', { class: 'row' }, h('span', {}, 'دهون'), h('b', {}, num(n.fat_100g, ' جم'))),
+          h('div', { class: 'row' }, h('span', {}, 'بروتين'), h('b', {}, num(n.proteins_100g, ' جم'))),
+          h('div', { class: 'row' }, h('span', {}, 'ملح'), h('b', {}, num(n.salt_100g, ' جم'))),
+          h('p', { class: 'note' }, 'كل الأرقام لكل ١٠٠ جرام.'));
+      }),
+        h('p', { class: 'note' }, 'البيانات دي من مستخدمين على Open Food Facts — ممكن تكون ناقصة أو قديمة.'));
+    } catch (e) {
+      out.replaceChildren(h('p', { class: 'note' }, 'البحث مش راضي يشتغل دلوقتي. اتأكد من النت وجرّب تاني.'));
+    }
+  };
+  inpEnter(inp, go);
+  wrap.append(
+    h('p', { class: 'note' }, 'اكتب اسم منتج وتشوف السعرات والسكر والدهون لكل ١٠٠ جرام، من غير حساب.'),
+    h('label', { class: 'f' }, 'المنتج', inp),
+    h('button', { type: 'button', class: 'btn main', onclick: go }, 'دوّر'),
+    out);
+  return wrap;
+};
+
 // ===== الشاشة الرئيسية على شكل تطبيقات: كل أيقونة تفتح وحدة كاملة =====
 // كل وحدة بتفتح على شاشة كاملة (زي تطبيق جوه التطبيق) فيها تابات لأقسامها.
 const MODULES = {
@@ -2986,14 +3097,14 @@ const MODULES = {
   quran: { t: 'القرآن', icon: 'quran', secs: ['quran', 'wird'] },
   games: { t: 'الكورة', icon: 'ball', secs: ['games', 'predict'] },
   media: { t: 'أفلام ومسلسلات', icon: 'film', secs: ['cinema', 'familyfun'] },
-  health: { t: 'الصحة والرياضة', icon: 'dumbbell', secs: ['body', 'workout', 'back', 'water', 'mood', 'gym'] },
+  health: { t: 'الصحة والرياضة', icon: 'dumbbell', secs: ['body', 'workout', 'food', 'back', 'water', 'mood', 'gym'] },
   family: { t: 'العيلة والبنت', icon: 'family', secs: ['baby', 'kid', 'family', 'familyfun', 'meals', 'lunch'] },
   goals: { t: 'الأهداف والعادات', icon: 'target', secs: ['goals', 'habits', 'challenge', 'nowithout', 'deferred'] },
   tasks: { t: 'المهام', icon: 'grid', secs: ['matrix', 'precommit', 'week', 'night'] },
   calendar: { t: 'التقويم', icon: 'calendar', secs: ['calendar', 'stats', 'score', 'trends'] },
   notes: { t: 'ملاحظات وتذكير', icon: 'pen', secs: ['notes', 'ideas'] },
   planner: { t: 'مخطط المحتوى', icon: 'chat', secs: ['fb', 'history', 'ideas'] },
-  tools: { t: 'أدوات', icon: 'calc', secs: ['calc', 'brain', 'wheel', 'breath', 'focus', 'rewards', 'tree'] },
+  tools: { t: 'أدوات', icon: 'calc', secs: ['calc', 'translate', 'brain', 'wheel', 'breath', 'focus', 'rewards', 'tree'] },
   clinic: { t: 'العيادة', icon: 'person', secs: ['clinic'] },
   settings: { t: 'الإعدادات', icon: 'gear', secs: ['settings'] },
 };
@@ -3017,6 +3128,7 @@ const HOME_APPS = [
 ];
 let appScroll = 0;
 function closeApp() {
+  if (typeof speakStop === 'function') speakStop();
   const v = document.getElementById('appview');
   if (v) v.remove();
   document.documentElement.style.overflow = '';
@@ -3031,6 +3143,7 @@ function openApp(key) {
   const tabs = h('div', { class: 'subtabs', style: 'flex-wrap:nowrap;overflow-x:auto;padding:2px 0 6px;scrollbar-width:none;white-space:nowrap' });
   const body = h('div', { class: 'appbody' });
   const draw = () => {
+    speakStop();
     tabs.replaceChildren(...M.secs.map((id, i) => h('button', {
       type: 'button', class: 'subtab', 'aria-pressed': String(i === cur),
       onclick: () => { if (i === cur) return; cur = i; draw(); const vv = document.getElementById('appview'); if (vv) vv.scrollTop = 0; },
@@ -3042,7 +3155,8 @@ function openApp(key) {
   const view = h('div', { id: 'appview' },
     h('div', { class: 'appbar' },
       h('button', { type: 'button', class: 'btn', onclick: closeApp }, '‹ الرئيسية'),
-      h('div', { class: 'apptitle' }, svgIcon(M.icon, 'appic'), h('b', {}, M.t))),
+      h('div', { class: 'apptitle' }, svgIcon(M.icon, 'appic'), h('b', {}, M.t)),
+      h('button', { type: 'button', class: 'btn', id: 'speakbtn', 'aria-pressed': 'false', onclick: (ev) => speakText(body.innerText, ev.currentTarget) }, 'اسمع')),
     h('div', { class: 'appinner' }, M.secs.length > 1 ? tabs : h('div', {}), body));
   draw();
   document.body.appendChild(view);
@@ -3106,4 +3220,4 @@ if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
     setInterval(() => reg.update().catch(() => {}), 1800000);
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') reg.update().catch(() => {}); });
   }).catch(() => {});
-                                                                         }
+  }
