@@ -254,3 +254,6 @@ body[data-area=tools] { --teal:#5f7a6d; --teal-d:#485f54; }
 .trendline { width:100%; height:64px; display:block; background:rgba(255,255,255,.4); border:1px solid var(--line); border-radius:12px; margin:2px 0 8px; }
 [data-theme=dark] .trendline { background:rgba(255,255,255,.05); }
 .insights { margin-top:6px; }
+
+/* ===== تحية تحت العنوان ===== */
+.greet { color:var(--teal); font-weight:700; font-size:15px; margin:2px 0 0; }
