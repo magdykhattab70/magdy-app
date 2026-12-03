@@ -1,5 +1,5 @@
 'use strict';
-const APP_V = 'v45';
+const APP_V = 'v46';
 // ---------- helpers ----------
 const _rc = Element.prototype.replaceChildren;
 Element.prototype.replaceChildren = function (...k) { _rc.apply(this, k.flat(Infinity).filter(x => x != null && x !== false)); };
@@ -1736,74 +1736,99 @@ BUILTIN.cards = () => {
 // night mode + settings
 
 
-// ===== أفلام ومسلسلات: مسلسلات بمواعيد الحلقات من TVmaze (مجاني بدون مفتاح) =====
-// مفيش أي موقع قرصنة: كل عنوان بنعرض مكانه الرسمي (القناة/المنصة) ولينك بحث على JustWatch اللي بيوريك المنصات القانونية في مصر.
-const CINEMA_SOURCES = [
-  ['us', 'أجنبي (أمريكا)', 'US'],
-  ['kr', 'كوري', 'KR'],
-  ['gb', 'بريطاني', 'GB'],
-];
+// ===== أفلام ومسلسلات =====
+// مسلسلات: مواعيد الحلقات من TVmaze (مجاني، بدون مفتاح) — النوع والبلد واللغة من نفس المصدر.
+// أفلام: مستنية مفتاح TMDB المجاني (بيغطي الأفلام والأعمال العربية ومزوّدي المشاهدة).
+// مفيش أي موقع قرصنة: كل عنوان بنعرض قناته/منصته الرسمية ولينك JustWatch للبدائل القانونية في مصر.
+const GENRE_AR = {
+  Action: 'أكشن', Horror: 'رعب', Comedy: 'كوميدي', Drama: 'دراما', History: 'تاريخي', Fantasy: 'فانتازيا',
+  'Science-Fiction': 'خيال علمي', Documentary: 'وثائقي', Family: 'عائلي', Romance: 'رومانسي',
+  Crime: 'جريمة', Mystery: 'غموض', Adventure: 'مغامرة', Thriller: 'إثارة', Music: 'موسيقى', War: 'حرب', Western: 'غربي',
+};
+const ORIGINS = [['us', 'أجنبي', 'US'], ['kr', 'كوري', 'KR'], ['gb', 'بريطاني', 'GB'], ['ar', 'عربي', null]];
+const ALL_GENRES = ['كل الأنواع', 'أكشن', 'دراما', 'كوميدي', 'رعب', 'تاريخي', 'فانتازيا', 'خيال علمي', 'غموض', 'جريمة', 'رومانسي', 'عائلي', 'وثائقي'];
 function jwLink(t) { return 'https://www.justwatch.com/eg/search?q=' + encodeURIComponent(t); }
 function tvCache(key, hours) {
   const c = store.get('tv.' + key, null);
   if (c && c.at && (Date.now() - c.at) < hours * 3600000) return c.list;
   return null;
 }
-async function tvFetch(path) {
-  const r = await fetch('https://api.tvmaze.com' + path);
-  if (!r.ok) throw new Error('TVmaze رفض (' + r.status + ')');
-  return r.json();
-}
 BUILTIN.cinema = () => {
   const wrap = h('div', {});
-  const st = { tab: 'us', list: null, loading: false, err: '', day: 0 };
-  const draw = () => {
-    const kids = [];
-    kids.push(h('div', { class: 'subtabs' }, ...CINEMA_SOURCES.map(([k, label]) => h('button', {
-      type: 'button', class: 'subtab', 'aria-pressed': String(st.tab === k),
-      onclick: () => { st.tab = k; st.list = null; st.err = ''; load(); },
-    }, label)), h('button', { type: 'button', class: 'subtab', 'aria-pressed': String(st.tab === 'web'), onclick: () => { st.tab = 'web'; st.list = null; st.err = ''; load(); } }, 'منصات ستريمنج')));
-    if (st.loading) kids.push(h('p', { class: 'note' }, 'بجيب المواعيد...'));
-    if (st.err) kids.push(h('div', { class: 'callout' }, h('p', {}, 'مش عارف أجيب المواعيد دلوقتي.'), h('p', { class: 'note', dir: 'ltr', style: 'text-align:left' }, st.err), h('button', { type: 'button', class: 'btn', onclick: load }, 'حاول تاني')));
-    if (st.list && !st.loading) {
-      if (!st.list.length) kids.push(h('p', { class: 'note' }, 'مفيش حلقات متسجلة النهاردة في القسم ده. جرّب قسم تاني أو بكرة.'));
-      for (const e of st.list) {
-        kids.push(h('div', { class: 'goal' },
-          h('div', { class: 'goalhead' }, h('b', {}, e.show), h('span', { class: 'note', style: 'margin:0' }, e.time)),
-          h('p', { class: 'note' }, (e.ep ? e.ep + ' · ' : '') + (e.where ? 'بيتعرض على ' + e.where : 'منصة رقمية')),
-          h('div', { class: 'cnt', style: 'gap:6px;flex-wrap:wrap' },
-            h('a', { class: 'btn', style: 'padding:6px 10px;text-decoration:none', href: jwLink(e.show), target: '_blank', rel: 'noopener noreferrer' }, 'أماكن المشاهدة القانونية'))));
-      }
-      kids.push(h('p', { class: 'note' }, 'المواعيد من TVmaze (مجاني). «أماكن المشاهدة» بيفتح JustWatch اللي بيوريك المنصات القانونية المتاحة في مصر — مفيش أي لينكات قرصنة.'));
-    }
-    wrap.replaceChildren(...kids);
-  };
+  const st = { kind: 'tv', origin: 'us', genre: 'كل الأنواع', list: null, loading: false, err: '' };
+  const iso = (() => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); })();
   const load = async () => {
+    if (st.kind === 'movie') { st.list = null; st.err = ''; draw(); return; }
     st.loading = true; st.err = ''; draw();
     try {
-      const d = new Date();
-      const iso = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
-      const key = st.tab === 'web' ? 'web' : st.tab;
-      let list = tvCache(key + iso, 3);
+      const key = 'tv.' + st.origin + iso;
+      let list = tvCache(key, 3);
       if (!list) {
-        const raw = st.tab === 'web' ? await tvFetch('/schedule/web?date=' + iso) : await tvFetch('/schedule?country=' + st.tab.toUpperCase() + '&date=' + iso);
-        const OKTYPE = ['Scripted', 'Animation', 'Documentary', 'Reality'];
-        list = (raw || []).filter(x => x && x.show && OKTYPE.indexOf(x.show.type) >= 0 && !(x.show.genres || []).includes('News')).map(x => ({
-          show: x.show.name,
-          ep: x.name || (x.number ? 'حلقة ' + x.number : ''),
-          time: x.airstamp ? new Intl.DateTimeFormat('ar-EG', { hour: '2-digit', minute: '2-digit', timeZone: 'Africa/Cairo' }).format(new Date(x.airstamp)) : '',
-          where: (x.show.network && x.show.network.name) || (x.show.webChannel && x.show.webChannel.name) || '',
-          stamp: x.airstamp ? Date.parse(x.airstamp) : 0,
-        })).sort((a, b) => (a.stamp || 0) - (b.stamp || 0)).slice(0, 40);
-        store.set('tv.' + key + iso, { at: Date.now(), list });
+        const url = st.origin === 'ar'
+          ? '/schedule/web?date=' + iso + '&embed=show'
+          : '/schedule?country=' + st.origin.toUpperCase() + '&date=' + iso + '&embed=show';
+        const r = await fetch('https://api.tvmaze.com' + url);
+        if (!r.ok) throw new Error('TVmaze رفض (' + r.status + ')');
+        const raw = await r.json();
+        list = (raw || []).map(x => {
+          const sh = (x._embedded && x._embedded.show) || x.show;
+          if (!sh) return null;
+          if (['Scripted', 'Animation', 'Documentary', 'Reality'].indexOf(sh.type) < 0) return null;
+          if (st.origin === 'ar' && sh.language !== 'Arabic') return null;
+          return {
+            show: sh.name,
+            ep: x.name || (x.number ? 'حلقة ' + x.number : ''),
+            time: x.airstamp ? new Intl.DateTimeFormat('ar-EG', { hour: '2-digit', minute: '2-digit', timeZone: 'Africa/Cairo' }).format(new Date(x.airstamp)) : '',
+            where: (sh.network && sh.network.name) || (sh.webChannel && sh.webChannel.name) || '',
+            genres: (sh.genres || []).map(g => GENRE_AR[g] || g),
+            stamp: x.airstamp ? Date.parse(x.airstamp) : 0,
+          };
+        }).filter(Boolean).sort((a, b) => a.stamp - b.stamp).slice(0, 60);
+        store.set(key, { at: Date.now(), list });
       }
       st.list = list;
     } catch (e) { st.err = (e && e.message) || 'خطأ في الشبكة'; st.list = null; }
     st.loading = false; draw();
   };
+  const draw = () => {
+    const kids = [];
+    kids.push(h('div', { class: 'subtabs' }, ...[['tv', 'مسلسلات'], ['movie', 'أفلام']].map(([k, l]) => h('button', {
+      type: 'button', class: 'subtab', 'aria-pressed': String(st.kind === k),
+      onclick: () => { if (st.kind === k) return; st.kind = k; st.list = null; st.err = ''; load(); },
+    }, l))));
+    if (st.kind === 'movie') {
+      kids.push(h('div', { class: 'callout' },
+        h('b', {}, 'قسم الأفلام لسه مستني مفتاح TMDB'),
+        h('p', { class: 'note', style: 'color:var(--ink)' }, 'TMDB مجاني بالكامل وبيغطي الأفلام + الأعمال العربية + مزوّدي المشاهدة القانونيين في مصر. أول ما المفتاح يوصل، القسم ده بيشتغل بنفس الشكل: نوع ← بلد المنشأ ← نوع الفيلم.'),
+        h('p', { class: 'note' }, link('https://www.justwatch.com/eg/movies', 'أماكن مشاهدة الأفلام القانونية في مصر (JustWatch)'))));
+      wrap.replaceChildren(...kids); return;
+    }
+    kids.push(h('div', { class: 'subtabs' }, ...ORIGINS.map(([k, l]) => h('button', {
+      type: 'button', class: 'subtab', 'aria-pressed': String(st.origin === k),
+      onclick: () => { if (st.origin === k) return; st.origin = k; st.list = null; st.err = ''; load(); },
+    }, l))));
+    kids.push(h('div', { class: 'subtabs', style: 'flex-wrap:wrap' }, ...ALL_GENRES.map(g => h('button', {
+      type: 'button', class: 'subtab', 'aria-pressed': String(st.genre === g),
+      onclick: () => { st.genre = g; draw(); },
+    }, g))));
+    if (st.loading) kids.push(h('p', { class: 'note' }, 'بجيب المواعيد...'));
+    if (st.err) kids.push(h('div', { class: 'callout' }, h('p', {}, 'مش عارف أجيب المواعيد دلوقتي.'), h('p', { class: 'note', dir: 'ltr', style: 'text-align:left' }, st.err), h('button', { type: 'button', class: 'btn', onclick: load }, 'حاول تاني')));
+    if (st.list && !st.loading) {
+      const items = st.list.filter(e => st.genre === 'كل الأنواع' || (e.genres || []).indexOf(st.genre) >= 0);
+      if (!items.length) kids.push(h('p', { class: 'note' }, st.origin === 'ar' ? 'مفيش أعمال عربية متسجلة النهاردة على TVmaze — تغطيته للعربي ضعيفة، وهتتحسن مع TMDB.' : 'مفيش حلقات بالنوع ده النهاردة. جرّب نوع تاني أو بكرة.'));
+      for (const e of items) {
+        kids.push(h('div', { class: 'goal' },
+          h('div', { class: 'goalhead' }, h('b', {}, e.show), h('span', { class: 'note', style: 'margin:0' }, e.time)),
+          h('p', { class: 'note' }, (e.ep ? e.ep + ' · ' : '') + (e.where ? 'على ' + e.where : 'منصة رقمية') + (e.genres.length ? ' · ' + e.genres.join(' / ') : '')),
+          h('div', { class: 'cnt', style: 'gap:6px;flex-wrap:wrap' },
+            h('a', { class: 'btn', style: 'padding:6px 10px;text-decoration:none', href: jwLink(e.show), target: '_blank', rel: 'noopener noreferrer' }, 'أماكن المشاهدة القانونية'))));
+      }
+      kids.push(h('p', { class: 'note' }, 'المواعيد من TVmaze (مجاني). «أماكن المشاهدة» بيفتح JustWatch اللي بيوريك المنصات القانونية في مصر — مفيش أي لينكات قرصنة.'));
+    }
+    wrap.replaceChildren(...kids);
+  };
   draw(); load();
-  return sec('cinema', 'أفلام ومسلسلات', 'مواعيد الحلقات + أماكن مشاهدة قانونية', wrap,
-    h('p', { class: 'note' }, 'بيانات مجانية من TVmaze. الأفلام والأعمال العربية محتاجة مصدر تاني (TMDB بمفتاح مجاني) — قوللي وأظبطه.'));
+  return sec('cinema', 'أفلام ومسلسلات', 'مسلسلات بمواعيدها · أفلام (قريب)', wrap);
 };
 
 // ===== نشاط الأسبوع للعيلة =====
@@ -2603,4 +2628,4 @@ if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
     setInterval(() => reg.update().catch(() => {}), 1800000);
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') reg.update().catch(() => {}); });
   }).catch(() => {});
-                                                                                                                                      }
+            }
