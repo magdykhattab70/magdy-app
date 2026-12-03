@@ -1,5 +1,5 @@
 'use strict';
-const APP_V = 'v42';
+const APP_V = 'v43';
 // ---------- helpers ----------
 const _rc = Element.prototype.replaceChildren;
 Element.prototype.replaceChildren = function (...k) { _rc.apply(this, k.flat(Infinity).filter(x => x != null && x !== false)); };
@@ -1734,6 +1734,7 @@ BUILTIN.cards = () => {
 };
 
 // night mode + settings
+
 BUILTIN.settings = () => {
   const apply = on => { if (on) document.documentElement.dataset.theme = 'dark'; else delete document.documentElement.dataset.theme; };
   const v = store.get('theme', { dark: false });
@@ -1957,6 +1958,8 @@ function paint() {
   const isArea = !menuMode && a !== 'home' && a !== 'more' && AREAS[a];
   if (isArea && !subState[a]) subState[a] = AREAS[a].secs[0];
   document.getElementById('ach').style.display = (a === 'home' && !menuMode) ? '' : 'none';
+  const appsEl = document.getElementById('homeapps');
+  if (appsEl) appsEl.style.display = (a === 'home' && !menuMode) ? '' : 'none';
   menuEl.style.display = (a === 'home' && !menuMode) ? '' : 'none';
   if (prayerCard) prayerCard.style.display = (a === 'home' && !menuMode) ? '' : 'none';
   if (backupNudge) backupNudge.style.display = (a === 'home' && !menuMode) ? '' : 'none';
@@ -2356,6 +2359,8 @@ function buildMenu() {
   backupNudge = h('div', { class: 'card backupnudge', id: 'backupnudge' });
   document.querySelector('main').insertBefore(backupNudge, document.getElementById('nav'));
   renderPrayerCard(); startPrayerTimer(); renderBackupNudge();
+  const appsCard = homeAppsCard();
+  document.querySelector('main').insertBefore(appsCard, document.getElementById('ach'));
   for (const [a, def] of Object.entries(AREAS)) {
     menuEl.append(h('h3', { class: 'menuh' }, def.ic + ' ' + def.t));
     const grid = h('div', { class: 'menugrid' });
@@ -2366,6 +2371,36 @@ function buildMenu() {
     menuEl.append(grid);
   }
   document.querySelector('main').insertBefore(menuEl, document.getElementById('sections'));
+}
+
+
+// ===== الشاشة الرئيسية على شكل تطبيقات: كل أيقونة تفتح وحدة كاملة =====
+const HOME_APPS = [
+  { t: 'الفلوس', ic: '💰', go: () => showArea('money') },
+  { t: 'المكتبة والقراءة', ic: '📚', go: () => showSection('reading') },
+  { t: 'الأذكار والصلاة', ic: '🕌', go: () => showArea('faith') },
+  { t: 'القرآن', ic: '📖', go: () => showSection('quran') },
+  { t: 'الكورة', ic: '⚽', go: () => showSection('games') },
+  { t: 'الصحة والرياضة', ic: '💚', go: () => showArea('health') },
+  { t: 'العيلة والبنت', ic: '👨‍👩‍👧', go: () => showArea('family') },
+  { t: 'الأهداف والعادات', ic: '🎯', go: () => showSection('goals') },
+  { t: 'المهام', ic: '✅', go: () => showSection('matrix') },
+  { t: 'التعلم', ic: '🧠', go: () => showSection('cards') },
+  { t: 'التقويم', ic: '📅', go: () => showSection('calendar') },
+  { t: 'ملاحظات وتذكير', ic: '🗒️', go: () => showSection('notes') },
+  { t: 'مخطط المحتوى', ic: '📣', go: () => showSection('fb') },
+  { t: 'أدوات', ic: '🧰', go: () => showSection('calc') },
+  { t: 'الإحصائيات', ic: '📊', go: () => showSection('stats') },
+  { t: 'الإعدادات', ic: '⚙️', go: () => showSection('settings') },
+];
+function homeAppsCard() {
+  const el = h('section', { class: 'card', id: 'homeapps' },
+    h('h2', {}, 'التطبيقات'),
+    h('div', { class: 'menugrid appgrid' }, ...HOME_APPS.map(a => h('button', { type: 'button', class: 'menubtn appbtn', onclick: a.go },
+      h('span', { class: 'ic' }, a.ic), h('span', { class: 't' }, a.t)))),
+    h('p', { class: 'note' }, 'كل أيقونة بتفتح وحدة كاملة جوه التطبيق — من غير ما تخرج منه.'));
+  el.dataset.area = 'home';
+  return el;
 }
 
 function boot() {
@@ -2384,6 +2419,7 @@ function boot() {
   if (store.get('theme', {}).dark) document.documentElement.dataset.theme = 'dark';
   achEl = document.getElementById('ach'); achEl.dataset.area = 'home'; renderAch();
   const root = document.getElementById('sections'); root.textContent = '';
+
   for (const id of SECTIONS) {
     const c = CUSTOM.find(x => x.id === id);
     let el;
@@ -2414,4 +2450,4 @@ if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
     setInterval(() => reg.update().catch(() => {}), 1800000);
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') reg.update().catch(() => {}); });
   }).catch(() => {});
-    }
+  }
