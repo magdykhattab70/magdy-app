@@ -6,9 +6,9 @@
 const APP_TITLE = 'تطبيق د مجدي الشخصي';
 
 // ترتيب الأقسام وإظهارها. شيل اسم القسم عشان يختفي، أو غيّر ترتيبه.
-// أقسام جاهزة: money goal back games lunch lesson question fb history kid week ideas wird quran am pm full
+// أقسام جاهزة: money goal expenses quote goals habits water mood night intention gratitude question matrix precommit back salah tasbeeh wird quran am pm full baby kid family meals lunch reading cards wheel focus breath brain gym predict challenge nowithout deferred notes calc rewards tree score calendar stats games lesson week history fb ideas settings
 // وأي id من أقسامك الجديدة (CUSTOM تحت) تضيفه هنا.
-const SECTIONS = ['money', 'goal', 'back', 'games', 'lunch', 'lesson', 'question', 'fb', 'history', 'kid', 'week', 'ideas', 'wird', 'quran', 'am', 'pm', 'full'];
+const SECTIONS = ['money', 'goal', 'expenses', 'quote', 'goals', 'habits', 'water', 'mood', 'night', 'intention', 'gratitude', 'question', 'matrix', 'precommit', 'back', 'salah', 'tasbeeh', 'wird', 'quran', 'am', 'pm', 'full', 'baby', 'kid', 'family', 'meals', 'lunch', 'reading', 'cards', 'wheel', 'focus', 'breath', 'brain', 'gym', 'predict', 'challenge', 'nowithout', 'deferred', 'notes', 'calc', 'rewards', 'tree', 'score', 'calendar', 'stats', 'games', 'lesson', 'week', 'history', 'fb', 'ideas', 'settings'];
 
 // أقسام جديدة تضيفها بنفسك. الأنواع: notes (خانة كتابة) | checklist (قايمة تتعلّم) | links (روابط) | text (كلام ثابت)
 // لو في قايمة daily: true كل بند بيتحسب في الإنجاز اليومي (+١٪ لكل بند).
