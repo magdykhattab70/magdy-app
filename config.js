@@ -5,6 +5,11 @@
 // ==========================================================
 const APP_TITLE = ''; // مفيش عنوان للتطبيق
 
+// مكان حساب مواقيت الصلاة (بيتحسب في المتصفح، من غير إنترنت ومن غير أي مفتاح)
+const CITY = { name: 'طنطا', lat: 30.7865, lon: 31.0004 };
+// زوايا الحساب: الهيئة المصرية العامة للمساحة (الفجر ١٩.٥، العشاء ١٧.٥)
+const PRAYER_ANGLES = { fajr: 19.5, isha: 17.5 };
+
 // ترتيب الأقسام وإظهارها. شيل اسم القسم عشان يختفي، أو غيّر ترتيبه.
 // أقسام جاهزة: money goal expenses quote goals habits water mood night intention gratitude question matrix precommit back salah tasbeeh wird quran am pm full baby kid family meals lunch reading cards wheel focus breath brain gym predict challenge nowithout deferred notes calc rewards tree score calendar stats games lesson week history fb ideas settings
 // وأي id من أقسامك الجديدة (CUSTOM تحت) تضيفه هنا.
