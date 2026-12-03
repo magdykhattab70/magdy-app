@@ -1,5 +1,5 @@
 'use strict';
-const APP_V = 'v50';
+const APP_V = 'v51';
 // ---------- helpers ----------
 const _rc = Element.prototype.replaceChildren;
 Element.prototype.replaceChildren = function (...k) { _rc.apply(this, k.flat(Infinity).filter(x => x != null && x !== false)); };
@@ -2793,30 +2793,79 @@ function buildMenu() {
 
 
 // ===== الشاشة الرئيسية على شكل تطبيقات: كل أيقونة تفتح وحدة كاملة =====
+// كل وحدة بتفتح على شاشة كاملة (زي تطبيق جوه التطبيق) فيها تابات لأقسامها.
+const MODULES = {
+  money: { t: 'الفلوس', ic: '💰', secs: ['money', 'expenses', 'commit', 'debts', 'zakat', 'goal'] },
+  reading: { t: 'المكتبة والقراءة', ic: '📚', secs: ['reading', 'cards'] },
+  faith: { t: 'الأذكار والصلاة', ic: '🕌', secs: ['salah', 'am', 'pm', 'full', 'tasbeeh', 'wird'] },
+  quran: { t: 'القرآن', ic: '📖', secs: ['quran', 'wird'] },
+  games: { t: 'الكورة', ic: '⚽', secs: ['games', 'predict'] },
+  media: { t: 'أفلام ومسلسلات', ic: '🎬', secs: ['cinema', 'familyfun'] },
+  health: { t: 'الصحة والرياضة', ic: '💚', secs: ['workout', 'back', 'water', 'mood', 'gym'] },
+  family: { t: 'العيلة والبنت', ic: '👨‍👩‍👧', secs: ['baby', 'kid', 'family', 'familyfun', 'meals', 'lunch'] },
+  goals: { t: 'الأهداف والعادات', ic: '🎯', secs: ['goals', 'habits', 'challenge', 'nowithout', 'deferred'] },
+  tasks: { t: 'المهام', ic: '✅', secs: ['matrix', 'precommit', 'week', 'night'] },
+  calendar: { t: 'التقويم', ic: '📅', secs: ['calendar', 'stats', 'score', 'trends'] },
+  notes: { t: 'ملاحظات وتذكير', ic: '🗒️', secs: ['notes', 'ideas'] },
+  planner: { t: 'مخطط المحتوى', ic: '📣', secs: ['fb', 'history', 'ideas'] },
+  tools: { t: 'أدوات', ic: '🧰', secs: ['calc', 'brain', 'wheel', 'breath', 'focus', 'rewards', 'tree'] },
+  settings: { t: 'الإعدادات', ic: '⚙️', secs: ['settings'] },
+};
 const HOME_APPS = [
-  { t: 'الفلوس', ic: '💰', go: () => showArea('money') },
-  { t: 'المكتبة والقراءة', ic: '📚', go: () => showSection('reading') },
-  { t: 'الأذكار والصلاة', ic: '🕌', go: () => showArea('faith') },
-  { t: 'القرآن', ic: '📖', go: () => showSection('quran') },
-  { t: 'الكورة', ic: '⚽', go: () => showSection('games') },
-  { t: 'أفلام ومسلسلات', ic: '🎬', go: () => showArea('media') },
-  { t: 'نشاط العيلة', ic: '🎨', go: () => showSection('familyfun') },
-  { t: 'الصحة والرياضة', ic: '💚', go: () => showArea('health') },
-  { t: 'العيلة والبنت', ic: '👨‍👩‍👧', go: () => showArea('family') },
-  { t: 'الأهداف والعادات', ic: '🎯', go: () => showSection('goals') },
-  { t: 'المهام', ic: '✅', go: () => showSection('matrix') },
-  { t: 'التعلم', ic: '🧠', go: () => showSection('cards') },
-  { t: 'التقويم', ic: '📅', go: () => showSection('calendar') },
-  { t: 'ملاحظات وتذكير', ic: '🗒️', go: () => showSection('notes') },
-  { t: 'مخطط المحتوى', ic: '📣', go: () => showSection('fb') },
-  { t: 'أدوات', ic: '🧰', go: () => showSection('calc') },
-  { t: 'الإحصائيات', ic: '📊', go: () => showSection('stats') },
-  { t: 'الإعدادات', ic: '⚙️', go: () => showSection('settings') },
+  { t: 'الفلوس', ic: '💰', app: 'money' },
+  { t: 'المكتبة والقراءة', ic: '📚', app: 'reading' },
+  { t: 'الأذكار والصلاة', ic: '🕌', app: 'faith' },
+  { t: 'القرآن', ic: '📖', app: 'quran' },
+  { t: 'الكورة', ic: '⚽', app: 'games' },
+  { t: 'أفلام ومسلسلات', ic: '🎬', app: 'media' },
+  { t: 'الصحة والرياضة', ic: '💚', app: 'health' },
+  { t: 'العيلة والبنت', ic: '👨‍👩‍👧', app: 'family' },
+  { t: 'الأهداف والعادات', ic: '🎯', app: 'goals' },
+  { t: 'المهام', ic: '✅', app: 'tasks' },
+  { t: 'التقويم', ic: '📅', app: 'calendar' },
+  { t: 'ملاحظات وتذكير', ic: '🗒️', app: 'notes' },
+  { t: 'مخطط المحتوى', ic: '📣', app: 'planner' },
+  { t: 'أدوات', ic: '🧰', app: 'tools' },
+  { t: 'الإعدادات', ic: '⚙️', app: 'settings' },
 ];
+let appScroll = 0;
+function closeApp() {
+  const v = document.getElementById('appview');
+  if (v) v.remove();
+  document.documentElement.style.overflow = '';
+  window.scrollTo(0, appScroll || 0);
+}
+function openApp(key) {
+  const M = MODULES[key];
+  if (!M) return;
+  closeApp();
+  appScroll = window.scrollY || 0;
+  let cur = 0;
+  const tabs = h('div', { class: 'subtabs', style: 'flex-wrap:nowrap;overflow-x:auto;padding:2px 0 6px;scrollbar-width:none;white-space:nowrap' });
+  const body = h('div', { class: 'appbody' });
+  const draw = () => {
+    tabs.replaceChildren(...M.secs.map((id, i) => h('button', {
+      type: 'button', class: 'subtab', 'aria-pressed': String(i === cur),
+      onclick: () => { if (i === cur) return; cur = i; draw(); const vv = document.getElementById('appview'); if (vv) vv.scrollTop = 0; },
+    }, titleOf(id))));
+    let el = null;
+    try { el = BUILTIN[M.secs[cur]] ? BUILTIN[M.secs[cur]]() : null; } catch (e) { el = h('div', { class: 'callout' }, 'القسم ده فيه مشكلة: ' + ((e && e.message) || e)); }
+    body.replaceChildren(...(el ? [el] : [h('p', { class: 'note' }, 'القسم ده لسه مش موجود.')]));
+  };
+  const view = h('div', { id: 'appview' },
+    h('div', { class: 'appbar' },
+      h('button', { type: 'button', class: 'btn', onclick: closeApp }, '‹ الرئيسية'),
+      h('div', { class: 'apptitle' }, h('span', { class: 'ic' }, M.ic), h('b', {}, M.t))),
+    h('div', { class: 'appinner' }, tabs, body));
+  draw();
+  document.body.appendChild(view);
+  document.documentElement.style.overflow = 'hidden';
+  view.scrollTop = 0;
+}
 function homeAppsCard() {
   const el = h('section', { class: 'card', id: 'homeapps' },
     h('h2', {}, 'التطبيقات'),
-    h('div', { class: 'menugrid appgrid' }, ...HOME_APPS.map(a => h('button', { type: 'button', class: 'menubtn appbtn', onclick: a.go },
+    h('div', { class: 'menugrid appgrid' }, ...HOME_APPS.map(a => h('button', { type: 'button', class: 'menubtn appbtn', onclick: () => openApp(a.app) },
       h('span', { class: 'ic' }, a.ic), h('span', { class: 't' }, a.t)))),
     h('p', { class: 'note' }, 'كل أيقونة بتفتح وحدة كاملة جوه التطبيق — من غير ما تخرج منه.'));
   el.dataset.area = 'home';
@@ -2870,4 +2919,4 @@ if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
     setInterval(() => reg.update().catch(() => {}), 1800000);
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') reg.update().catch(() => {}); });
   }).catch(() => {});
-                               }
+      }
