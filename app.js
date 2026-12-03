@@ -1575,7 +1575,8 @@ BUILTIN.settings = () => {
   const v = store.get('theme', { dark: false });
   return sec('settings', 'الإعدادات', 'الشكل',
     check('الوضع الليلي', v.dark, on => { v.dark = on; store.set('theme', v); apply(on); }),
-    h('p', { class: 'note' }, 'الاختيار بيتحفظ وبيشتغل أول ما تفتح الموقع.'));
+    h('p', { class: 'note' }, 'الاختيار بيتحفظ وبيشتغل أول ما تفتح الموقع.'),
+    h('button', { type: 'button', class: 'btn', style: 'margin-top:10px', onclick: () => showArea('tools') }, 'نسخة احتياطية (تصدير/استيراد)'));
 };
 
 // ----- custom sections from config.js -----
@@ -1592,7 +1593,7 @@ function backup() {
   const ta = h('textarea', { 'aria-label': 'نسخة احتياطية' }); const msg = h('p', { class: 'note' });
   return h('div', {}, h('h2', {}, 'نسخة احتياطية'),
     h('p', { class: 'note' }, storageOK ? 'بياناتك محفوظة في المتصفح ده بس. لو عاوز تنقلها لجهاز تاني: اضغط "صدّر"، انسخ الكلام، وافتح الموقع على الجهاز التاني وألصقه واضغط "استورد".' : 'المتصفح مانع التخزين (يمكن وضع الخصوصية). البيانات هتضيع لما تقفل الصفحة.'),
-    ta, h('button', { type: 'button', class: 'btn', onclick: () => { ta.value = JSON.stringify(store.all()); msg.textContent = 'انسخ الكلام اللي فوق واحتفظ بيه.'; } }, 'صدّر'),
+    ta, h('button', { type: 'button', class: 'btn', onclick: () => { ta.value = JSON.stringify(store.all()); store.set('lastExport', Date.now()); msg.textContent = 'انسخ الكلام اللي فوق واحتفظ بيه.'; } }, 'صدّر'),
     h('button', { type: 'button', class: 'btn', onclick: () => { try { const o = JSON.parse(ta.value); for (const [k, v] of Object.entries(o)) store.set(k, v); msg.textContent = 'تم. بعمل تحديث للصفحة...'; setTimeout(() => location.reload(), 600); } catch (e) { msg.textContent = 'الكلام ده مش نسخة صحيحة.'; } } }, 'استورد'), msg);
 }
 
@@ -1793,6 +1794,8 @@ function paint() {
   document.getElementById('ach').style.display = (a === 'home' && !menuMode) ? '' : 'none';
   menuEl.style.display = (a === 'home' && !menuMode) ? '' : 'none';
   if (prayerCard) prayerCard.style.display = (a === 'home' && !menuMode) ? '' : 'none';
+  if (backupNudge) backupNudge.style.display = (a === 'home' && !menuMode) ? '' : 'none';
+  if (backupNudge && a === 'home' && !menuMode) renderBackupNudge();
   moreGrid.style.display = (a === 'more' && !menuMode) ? '' : 'none';
   backRowEl.style.display = (sub || menuMode) ? '' : 'none';
   if (treeStrip) treeStrip.style.display = (treeStrip.childElementCount === 0 || (a === 'home' && !menuMode)) ? 'none' : '';
@@ -1920,6 +1923,56 @@ function startPrayerTimer() {
   prayerTimer = setInterval(() => { if (currentArea === 'home' && !menuMode) renderPrayerCard(); }, 30000);
 }
 
+
+
+// ===== تنبيه النسخة الاحتياطية =====
+let backupNudge = null;
+function renderBackupNudge() {
+  if (!backupNudge) return;
+  const last = store.get('lastExport', 0);
+  const days = last ? Math.floor((Date.now() - last) / 86400000) : null;
+  const stale = !last || days >= 7;
+  backupNudge.style.display = stale ? '' : 'none';
+  if (!stale) return;
+  backupNudge.replaceChildren(
+    h('p', { class: 'label' }, 'نسخة احتياطية'),
+    h('p', { class: 'linetxt' }, last ? 'آخر نسخة كانت من ' + fmt(days) + ' يوم. بياناتك على الجهاز ده بس.' : 'بياناتك محفوظة على الجهاز ده بس. لو غيّرت الموبايل هتضيع.'),
+    h('button', { type: 'button', class: 'btn', onclick: () => showArea('tools') }, 'اعمل نسخة النهاردة'));
+}
+
+// ===== «ابدأ من هنا» في الشاشات الفاضية =====
+const START_HINTS = {
+  rewards: 'ابدأ من هنا: حدّد مكافأة صغيرة (قهوة بره البيت مثلًا) بـ ٥ نقاط، وأول ما توصلها خدها.',
+  gym: 'ابدأ من هنا: سجّل أول تمرين بالوزن والعدات، ورقمك الشخصي هيتسجل لوحده.',
+  nowithout: 'ابدأ من هنا: اضغط «ابدأ العد» النهاردة، والعداد هيكمل لوحده.',
+  cards: 'ابدأ من هنا: اعمل أول كارت بسؤال وإجابة من حاجة بتنساها.',
+  notes: 'ابدأ من هنا: اكتب أول ملاحظة، أي حاجة في دماغك.',
+  deferred: 'ابدأ من هنا: حط بند واحد مؤجل، وشوف قعد قد إيه.',
+  predict: 'ابدأ من هنا: توقّع نتيجة ماتش واحد، وشوف توقعاتك بتطلع صح قد إيه.',
+  history: 'ابدأ من هنا: سجّل أول حدث مهم النهاردة، وهيبقى عندك أرشيف.',
+  challenge: 'ابدأ من هنا: حدّد تحدي الشهر في سطر واحد.',
+  ideas: 'ابدأ من هنا: زوّد أول فكرة، ولو عجبتك حوّلها لمهمة.',
+  fb: 'ابدأ من هنا: اكتب أول فكرة بوست، وجدول النشر هيستناها.',
+  wheel: 'ابدأ من هنا: قيّم مجالات حياتك مرة واحدة، وهتشوف شكلها.',
+  calendar: 'ابدأ من هنا: علّم يوم النهاردة، والتقويم هيتلوّن لوحده.',
+  stats: 'ابدأ من هنا: سجّل مزاجك ونومك كام يوم، والإحصائيات هتظهر لوحدها.',
+  salah: 'ابدأ من هنا: علّم صلاة النهاردة، والشريط هيكمل لوحده.',
+  tasbeeh: 'ابدأ من هنا: اضغط «سبحان الله» وابدأ العد.',
+  water: 'ابدأ من هنا: اضغط ＋ على كوباية مية.',
+  quran: 'ابدأ من هنا: حدّد وردك النهاردة (كام صفحة) واضغط حفظ.',
+};
+function addStartHints() {
+  for (const [id, txt] of Object.entries(START_HINTS)) {
+    const el = document.getElementById(id);
+    if (!el || el.querySelector('.starthint')) continue;
+    const filled = [...el.querySelectorAll('input,textarea')].some(i => i.value && i.value.trim() !== '');
+    const pressed = [...el.querySelectorAll('[aria-pressed="true"]')].length > 2;
+    const empty = !filled && !pressed && el.innerText.replace(/\s+/g, ' ').trim().length < 260;
+    if (!empty) continue;
+    const p = h('p', { class: 'starthint' }, txt);
+    el.insertBefore(p, el.children[1] || null);
+  }
+}
 
 // ===== زر الإضافة السريعة (مصروف / مية / مهمة) =====
 function toast(msg) {
@@ -2055,7 +2108,9 @@ function buildMenu() {
   menuEl = h('div', { class: 'menu', id: 'menu' });
   prayerCard = h('div', { class: 'card prayercard', id: 'prayercard' });
   document.querySelector('main').insertBefore(prayerCard, document.getElementById('ach'));
-  renderPrayerCard(); startPrayerTimer();
+  backupNudge = h('div', { class: 'card backupnudge', id: 'backupnudge' });
+  document.querySelector('main').insertBefore(backupNudge, document.getElementById('nav'));
+  renderPrayerCard(); startPrayerTimer(); renderBackupNudge();
   for (const [a, def] of Object.entries(AREAS)) {
     menuEl.append(h('h3', { class: 'menuh' }, def.ic + ' ' + def.t));
     const grid = h('div', { class: 'menugrid' });
@@ -2094,6 +2149,7 @@ function boot() {
   buildTabs();
   buildMenu();
   buildQuickAdd();
+  addStartHints();
   renderAch();
   const hs = location.hash.slice(1);
   if (AREAS[hs] || hs === 'more') showArea(hs, false);
