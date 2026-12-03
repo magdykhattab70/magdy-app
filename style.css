@@ -100,7 +100,7 @@ div.f { display:block; margin:10px 0 0; font-size:14px; color:var(--ink2); }
 .tile:active { transform:scale(.96); }
 .surah { margin:16px 0 4px; font-weight:700; color:var(--teal-d); }
 .bism { text-align:center; font-size:20px; margin:6px 0; }
-.ayat { font-size:24px; line-height:2.4; text-align:justify; }
+.ayat { font-size:24px; line-height:2.2; text-align:right; }
 .anum { color:var(--teal-d); font-size:.8em; }
 .readnav { display:flex; justify-content:space-between; margin:14px 0 4px; }
 .qtxt { font-size:26px; line-height:2.3; text-align:center; margin:14px 0 4px; }
@@ -128,10 +128,11 @@ div.f { display:block; margin:10px 0 0; font-size:14px; color:var(--ink2); }
 .mushaf .ayat { color:#22301f; }
 .mushafidx { max-height:280px; overflow-y:auto; -webkit-overflow-scrolling:touch; }
 .dhikrtxt { font-size:20px; line-height:2.2; white-space:pre-line; margin:10px 0; }
-.salahgrid { display:flex; gap:6px; justify-content:space-between; margin:12px 0 4px; }
-.salahcols { height:60px; }
-.salahcols i { width:10px; height:100%; min-height:0; background:rgba(120,140,130,.16); border-radius:5px; }
-.salahcols i.on { background:linear-gradient(160deg,var(--teal),var(--teal-d)); }
+.salahgrid { display:flex; gap:4px; justify-content:space-between; margin:12px 0 4px; }
+.salahgrid .day7 { min-width:0; }
+.day7 .salahcols { height:auto; flex-direction:column; align-items:stretch; gap:3px; }
+.day7 .salahcols i { width:100%; height:9px; min-height:0; background:rgba(120,140,130,.16); border-radius:4px; }
+.day7 .salahcols i.on { background:linear-gradient(160deg,var(--teal),var(--teal-d)); }
 .calgrid { display:grid; grid-template-columns:repeat(7,1fr); gap:4px; margin:8px 0; }
 .calgrid.head span { text-align:center; color:var(--ink2); font-size:12px; }
 .calday { aspect-ratio:1; border-radius:10px; border:1px solid var(--line); background:rgba(255,255,255,.5); color:var(--ink); font-size:13px; min-height:34px; }
