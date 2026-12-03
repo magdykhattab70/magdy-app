@@ -1,5 +1,5 @@
 'use strict';
-const APP_V = 'v48';
+const APP_V = 'v49';
 // ---------- helpers ----------
 const _rc = Element.prototype.replaceChildren;
 Element.prototype.replaceChildren = function (...k) { _rc.apply(this, k.flat(Infinity).filter(x => x != null && x !== false)); };
@@ -303,28 +303,49 @@ async function loadDay(key) {
   return { failed, list: out };
 }
 BUILTIN.games = () => {
-  const out = h('div', {}); const cache = {}; let off = 0, onlyTop = false;
-  const row = f => h('div', { class: 'row' + (f.rank >= 0 ? ' star' : '') }, h('b', {}, (f.rank >= 0 ? '★ ' : '') + teamLabel(f.home) + ' × ' + teamLabel(f.away)),
-    h('span', {}, hhmm(new Date(f.t)) + ' · ' + f.league + (f.score ? ' · ' + f.score + (f.state === 'in' ? ' (لسه شغال)' : '') : '')));
+  const out = h('div', {}); const cache = {}; let off = 0, onlyTop = false, comp = 'كل البطولات';
+  const chipsBox = h('div', { class: 'subtabs', style: 'flex-wrap:nowrap;overflow-x:auto;padding:2px 0 6px;scrollbar-width:none;white-space:nowrap' });
+  const row = (f, hideLeague) => h('div', { class: 'row' + (f.rank >= 0 ? ' star' : '') }, h('b', {}, (f.rank >= 0 ? '★ ' : '') + teamLabel(f.home) + ' × ' + teamLabel(f.away)),
+    h('span', {}, hhmm(new Date(f.t)) + (hideLeague ? '' : ' · ' + f.league) + (f.score ? ' · ' + f.score + (f.state === 'in' ? ' (لسه شغال)' : '') : '')));
   const show = async () => {
     const key = dayKey(new Date(Date.now() + off * 86400000));
     out.replaceChildren(h('p', {}, 'بجيب الماتشات...'));
     if (!cache[key]) cache[key] = loadDay(key);
     const r = await cache[key];
     if (dayKey(new Date(Date.now() + off * 86400000)) !== key) return;
-    let l = r.list.slice().sort((a, b) => (a.rank < 0 ? 999 : a.rank) - (b.rank < 0 ? 999 : b.rank) || a.t - b.t);
-    const top = l.filter(f => f.rank >= 0), rest = l.filter(f => f.rank < 0).sort((a, b) => a.t - b.t);
-    out.replaceChildren(
-      top.length ? h('div', {}, h('div', { class: 'era' }, 'الماتشات المهمة'), ...top.map(row)) : null,
-      !onlyTop && rest.length ? h('div', {}, h('div', { class: 'era' }, top.length ? 'باقي الماتشات' : 'الماتشات'), ...rest.map(row)) : null,
-      !top.length && (onlyTop || !rest.length) ? h('p', {}, onlyTop ? 'مفيش ماتشات مهمة في اليوم ده.' : 'مفيش ماتشات من البطولات دي في اليوم ده.') : null,
-      r.failed.length ? h('div', { class: 'callout' }, 'مقدرتش أجيب: ' + r.failed.join('، ') + '. جرب تاني بعد شوية، أو افتح الروابط تحت.') : null);
+    const l = r.list.slice().sort((a, b) => (a.rank < 0 ? 999 : a.rank) - (b.rank < 0 ? 999 : b.rank) || a.t - b.t);
+    const counts = {}; l.forEach(f => { counts[f.league] = (counts[f.league] || 0) + 1; });
+    const comps = Object.keys(counts).sort((a, b) => counts[b] - counts[a] || a.localeCompare(b, 'ar'));
+    if (comp !== 'كل البطولات' && !counts[comp]) comp = 'كل البطولات';
+    chipsBox.replaceChildren(...['كل البطولات'].concat(comps).map(c => h('button', {
+      type: 'button', class: 'subtab', 'aria-pressed': String(comp === c),
+      onclick: () => { if (comp === c) return; comp = c; show(); },
+    }, c === 'كل البطولات' ? c : c + ' (' + counts[c] + ')')));
+    const top = l.filter(f => f.rank >= 0);
+    const kids = [];
+    if (comp === 'كل البطولات') {
+      if (top.length) kids.push(h('div', {}, h('div', { class: 'era' }, 'الماتشات المهمة'), ...top.map(f => row(f, false))));
+      if (!onlyTop) {
+        for (const c of comps) {
+          const list = l.filter(f => f.league === c && f.rank < 0).sort((a, b) => a.t - b.t);
+          if (!list.length) continue;
+          kids.push(h('div', {}, h('div', { class: 'era' }, c + ' · ' + list.length), ...list.map(f => row(f, true))));
+        }
+      }
+      if (!l.length) kids.push(h('p', {}, onlyTop ? 'مفيش ماتشات مهمة في اليوم ده.' : 'مفيش ماتشات من البطولات دي في اليوم ده.'));
+    } else {
+      const list = l.filter(f => f.league === comp).sort((a, b) => a.t - b.t);
+      kids.push(h('div', { class: 'era' }, comp + ' · ' + list.length + ' ماتش'), ...list.map(f => row(f, true)));
+    }
+    if (r.failed.length) kids.push(h('div', { class: 'callout' }, 'مقدرتش أجيب: ' + r.failed.join('، ') + '. جرب تاني بعد شوية، أو افتح الروابط تحت.'));
+    out.replaceChildren(...kids);
   };
   show();
-  return sec('games', 'ماتشات الأيام الجاية', 'بتوقيت القاهرة، الأهلي والفرق الكبيرة فوق',
+  return sec('games', 'ماتشات الأيام الجاية', 'مرتبة بالبطولات، بتوقيت القاهرة، الأهلي والفرق الكبيرة فوق',
     seg([[0, 'النهاردة'], [1, 'بكرة'], [2, 'بعد بكرة']], 0, v => { off = Number(v); show(); }),
-    seg([['all', 'كل الماتشات'], ['top', 'المهمة بس']], 'all', v => { onlyTop = v === 'top'; show(); }), out,
-    h('p', { class: 'note' }, 'المصدر: ESPN (غير رسمي) و TheSportsDB المجاني: ٢٨ دوري وكأس حوالين العالم، والدوري المصري بيظهر بحد أقصى ٣ ماتشات في اليوم. لو المصدر وقف الموقع بيقولك وتفتح الروابط. الفرق المهمة بتتعدل من config.js.'),
+    seg([['all', 'كل الماتشات'], ['top', 'المهمة بس']], 'all', v => { onlyTop = v === 'top'; show(); }),
+    chipsBox, out,
+    h('p', { class: 'note' }, 'اضغط على اسم البطولة تشوف ماتشاتها لوحدها. المصدر: ESPN (غير رسمي) و TheSportsDB المجاني: ٢٨ دوري وكأس حوالين العالم، والدوري المصري بيظهر بحد أقصى ٣ ماتشات في اليوم. لو المصدر وقف الموقع بيقولك وتفتح الروابط. الفرق المهمة بتتعدل من config.js.'),
     h('p', { class: 'note' }, link('https://www.espn.com/soccer/schedule', 'ESPN'), ' · ', link('https://www.filgoal.com/matches', 'FilGoal'), ' · ', link('https://www.yallakora.com/match-center', 'يلا كورة'), ' · ', link('https://www.youtube.com/results?search_query=ملخص+ماتشات+اليوم', 'ملخصات على يوتيوب')));
 };
 
@@ -2731,4 +2752,4 @@ if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
     setInterval(() => reg.update().catch(() => {}), 1800000);
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') reg.update().catch(() => {}); });
   }).catch(() => {});
-    }
+          }
