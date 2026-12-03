@@ -1,5 +1,5 @@
 'use strict';
-const APP_V = 'v43';
+const APP_V = 'v44';
 // ---------- helpers ----------
 const _rc = Element.prototype.replaceChildren;
 Element.prototype.replaceChildren = function (...k) { _rc.apply(this, k.flat(Infinity).filter(x => x != null && x !== false)); };
@@ -1742,7 +1742,7 @@ BUILTIN.settings = () => {
     check('الوضع الليلي', v.dark, on => { v.dark = on; store.set('theme', v); apply(on); }),
     h('p', { class: 'note' }, 'الاختيار بيتحفظ وبيشتغل أول ما تفتح الموقع.'),
     h('p', { class: 'note' }, 'النسخة ' + APP_V + ' · ' + (('serviceWorker' in navigator && navigator.serviceWorker.controller) ? 'محدّث' : 'أول تحميل')),
-    h('button', { type: 'button', class: 'btn', style: 'margin-top:10px', onclick: () => showArea('tools') }, 'نسخة احتياطية (تصدير/استيراد)'));
+    h('div', { style: 'margin-top:14px' }, backup()));
 };
 
 // ----- custom sections from config.js -----
@@ -1756,11 +1756,47 @@ function customSection(c) {
 
 // ----- backup (data lives only in this browser, so offer export / import) -----
 function backup() {
-  const ta = h('textarea', { 'aria-label': 'نسخة احتياطية' }); const msg = h('p', { class: 'note' });
-  return h('div', {}, h('h2', {}, 'نسخة احتياطية'),
-    h('p', { class: 'note' }, storageOK ? 'بياناتك محفوظة في المتصفح ده بس. لو عاوز تنقلها لجهاز تاني: اضغط "صدّر"، انسخ الكلام، وافتح الموقع على الجهاز التاني وألصقه واضغط "استورد".' : 'المتصفح مانع التخزين (يمكن وضع الخصوصية). البيانات هتضيع لما تقفل الصفحة.'),
-    ta, h('button', { type: 'button', class: 'btn', onclick: () => { ta.value = JSON.stringify(store.all()); store.set('lastExport', Date.now()); msg.textContent = 'انسخ الكلام اللي فوق واحتفظ بيه.'; } }, 'صدّر'),
-    h('button', { type: 'button', class: 'btn', onclick: () => { try { const o = JSON.parse(ta.value); for (const [k, v] of Object.entries(o)) store.set(k, v); msg.textContent = 'تم. بعمل تحديث للصفحة...'; setTimeout(() => location.reload(), 600); } catch (e) { msg.textContent = 'الكلام ده مش نسخة صحيحة.'; } } }, 'استورد'), msg);
+  const ta = h('textarea', { 'aria-label': 'كود البيانات', placeholder: 'الكود هيظهر هنا بعد ما تدوس «انسخ البيانات»' });
+  const msg = h('p', { class: 'note' });
+  const len = h('p', { class: 'note' });
+  const fill = () => { const txt = JSON.stringify(store.all()); ta.value = txt; store.set('lastExport', Date.now()); len.textContent = 'حجم الكود: ' + fmt(txt.length) + ' حرف. '; return txt; };
+  const copy = async () => {
+    const txt = fill();
+    let ok = false;
+    try { await navigator.clipboard.writeText(txt); ok = true; } catch (e) { ok = false; }
+    if (!ok) { try { ta.focus(); ta.select(); ok = document.execCommand('copy'); } catch (e) { ok = false; } }
+    msg.textContent = ok
+      ? 'اتنسخ ✓ — افتح التطبيق من الشاشة الرئيسية، الإعدادات ← «استرجع من كود»، والصق.'
+      : 'مقدرتش أنسخ لوحدي. الكود ظاهر تحت: دوس عليه واختار «تحديد الكل» ← «نسخ».';
+    if (!ok) { ta.focus(); ta.select(); }
+  };
+  const restore = async () => {
+    let txt = ta.value.trim();
+    if (!txt) { try { txt = (await navigator.clipboard.readText()).trim(); } catch (e) { txt = ''; } }
+    if (!txt) { msg.textContent = 'مفيش كود. الصق الكود في الخانة اللي تحت الأول.'; return; }
+    try {
+      const o = JSON.parse(txt);
+      if (!o || typeof o !== 'object') throw new Error('bad');
+      let n = 0;
+      for (const [k, v] of Object.entries(o)) { store.set(k, v); n++; }
+      msg.textContent = 'تم ✓ — رجّعت ' + fmt(n) + ' مجموعة بيانات. بعمل تحديث للصفحة...';
+      setTimeout(() => location.reload(), 700);
+    } catch (e) { msg.textContent = 'الكود ده مش سليم — اتأكد إنك نسخته كله من الأول للآخر.'; }
+  };
+  return h('div', {}, h('h2', {}, 'نقل البيانات بين سفاري وأيقونة الشاشة الرئيسية'),
+    h('p', { class: 'note' }, 'آيفون بيدي أيقونة الشاشة الرئيسية مخزن بيانات لوحده، منفصل عن سفاري. عشان كده أول ما تفتحها بتلاقيها فاضية. الحل: كود واحد تنقله مرة واحدة.'),
+    h('div', { class: 'callout' },
+      h('b', {}, 'الخطوات'),
+      h('p', { class: 'note', style: 'color:var(--ink)' }, '١) افتح الموقع من سفاري (اللي فيه بياناتك) ← الإعدادات ← «انسخ البيانات».'),
+      h('p', { class: 'note', style: 'color:var(--ink)' }, '٢) اقفل سفاري، وافتح التطبيق من الأيقونة على الشاشة الرئيسية.'),
+      h('p', { class: 'note', style: 'color:var(--ink)' }, '٣) جوه التطبيق: الإعدادات ← «استرجع من كود» ← الصق الكود في الخانة ← «استورد».'),
+      h('p', { class: 'note', style: 'color:var(--ink)' }, 'بعد كده البيانات بتفضل محفوظة جوه الأيقونة لوحدها، وبتفضل موجودة لما تقفل وتفتح.')),
+    h('button', { type: 'button', class: 'btn main', onclick: copy }, 'انسخ البيانات'),
+    ta,
+    h('button', { type: 'button', class: 'btn', onclick: restore }, 'استرجع من كود'),
+    h('button', { type: 'button', class: 'btn', onclick: () => { try { const o = JSON.parse(ta.value); for (const [k, v] of Object.entries(o)) store.set(k, v); msg.textContent = 'تم. بعمل تحديث للصفحة...'; setTimeout(() => location.reload(), 600); } catch (e) { msg.textContent = 'الكود مش سليم.'; } } }, 'استورد من الخانة'),
+    len, msg,
+    h('p', { class: 'note' }, storageOK ? 'التخزين شغال في المتصفح ده.' : 'المتصفح مانع التخزين (يمكن وضع الخصوصية) — البيانات هتضيع لما تقفل الصفحة.'));
 }
 
 // ---------- boot ----------
@@ -2450,4 +2486,4 @@ if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
     setInterval(() => reg.update().catch(() => {}), 1800000);
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') reg.update().catch(() => {}); });
   }).catch(() => {});
-  }
+      }
