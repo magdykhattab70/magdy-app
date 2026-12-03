@@ -159,7 +159,7 @@ main { padding-bottom:118px; }
 .navtab { flex:1; display:flex; flex-direction:column; align-items:center; gap:1px; padding:7px 2px 5px; border-radius:16px; border:1px solid transparent; background:transparent; color:var(--ink2); font-size:11px; font-weight:600; transition:transform .18s var(--ease), box-shadow .3s var(--ease), background-color .3s var(--ease), color .3s var(--ease); }
 .navtab .ic { font-size:20px; line-height:1.2; }
 .navtab[aria-pressed=true] { background:linear-gradient(160deg,var(--teal),var(--teal-d)); color:#fff; box-shadow:0 5px 14px rgba(71,114,98,.35), inset 0 1px 0 rgba(255,255,255,.35), inset 0 -2px 5px rgba(0,0,0,.14); }
-.moregrid { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin:16px 0 6px; }
+.moregrid { display:block; margin:16px 0 6px; }
 .moretile { display:flex; flex-direction:column; align-items:center; gap:4px; padding:18px 8px 14px; border-radius:20px; border:1px solid var(--line); background:linear-gradient(165deg,var(--btn-hi),var(--btn-lo)); color:var(--ink); transition:transform .18s var(--ease), box-shadow .3s var(--ease); }
 .moretile .ic { font-size:28px; }
 .moretile .note { font-size:11px; color:var(--ink2); }
@@ -180,8 +180,8 @@ main { padding-bottom:118px; }
 
 /* ===== قايمة الرئيسية: كل الأقسام أزرار بارزة ===== */
 .menuh { margin:16px 4px 6px; font-size:14px; color:var(--ink2); font-weight:700; }
-.menugrid { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
-.menubtn { display:flex; align-items:center; gap:9px; min-height:50px; padding:10px 12px; border-radius:16px; border:1px solid var(--line); background:linear-gradient(165deg,var(--btn-hi),var(--btn-lo)); color:var(--ink); font-size:14px; font-weight:600; text-align:right; box-shadow:0 3px 8px rgba(44,56,51,.14), 0 1px 2px rgba(44,56,51,.10), inset 0 1px 0 rgba(255,255,255,.9), inset 0 -2px 5px rgba(44,56,51,.06); transition:transform .18s var(--ease), box-shadow .3s var(--ease); }
+.menugrid { display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:8px; }
+.menubtn { display:flex; align-items:center; gap:9px; min-width:0; min-height:50px; padding:10px 12px; border-radius:16px; border:1px solid var(--line); background:linear-gradient(165deg,var(--btn-hi),var(--btn-lo)); color:var(--ink); font-size:14px; font-weight:600; text-align:right; box-shadow:0 3px 8px rgba(44,56,51,.14), 0 1px 2px rgba(44,56,51,.10), inset 0 1px 0 rgba(255,255,255,.9), inset 0 -2px 5px rgba(44,56,51,.06); transition:transform .18s var(--ease), box-shadow .3s var(--ease); }
 .menubtn .ic { font-size:20px; flex:none; }
 .menubtn:active { transform:translateY(1px) scale(.97); box-shadow:0 1px 3px rgba(44,56,51,.12), inset 0 2px 7px rgba(44,56,51,.14), inset 0 1px 0 rgba(255,255,255,.3); }
 [data-theme=dark] .menubtn { background:linear-gradient(165deg,rgba(255,255,255,.12),rgba(255,255,255,.05)); color:var(--ink); box-shadow:0 3px 8px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.12), inset 0 -2px 5px rgba(0,0,0,.2); }
@@ -233,7 +233,8 @@ body[data-area=tools] { --teal:#5f7a6d; --teal-d:#485f54; }
 .svgic { width:20px; height:20px; flex:none; }
 .svgic.big { width:30px; height:30px; }
 .navtab .svgic { width:22px; height:22px; }
-.menubtn .svgic { width:20px; height:20px; }
+.menubtn .svgic { width:20px; height:20px; flex:none; }
+.menubtn .t { min-width:0; overflow-wrap:anywhere; }
 
 /* ===== شريط الشجرة (ظاهر في كل الشاشات) ===== */
 .treestrip { display:flex; align-items:center; gap:8px; width:100%; margin:6px 0 2px; padding:8px 14px; border-radius:999px; border:1px solid var(--line); background:linear-gradient(165deg,var(--btn-hi),var(--btn-lo)); color:var(--ink); font-size:13px; font-weight:600; box-shadow:0 3px 8px rgba(44,56,51,.12), inset 0 1px 0 rgba(255,255,255,.9); }
@@ -332,3 +333,18 @@ body[data-area=tools] .tabbar { background:rgba(237,241,239,.82); }
 .rotline .rot-src { display:block; margin-top:7px; font-size:11.5px; line-height:1.5; color:var(--ink2); opacity:.9; }
 [data-theme=dark] .rotline .rot-src { color:#b9d2c6; }
 .rotline { font-size:15.5px; }
+
+/* المزيد: بحث ومجموعات */
+.moresearch { position:sticky; top:6px; z-index:3; margin:2px 0 10px; }
+.moreinp { width:100%; box-sizing:border-box; padding:11px 14px; border-radius:14px; border:1px solid var(--glass-brd); background:rgba(255,255,255,.75); color:var(--ink); font:inherit; font-size:14.5px; box-shadow:0 3px 10px rgba(44,56,51,.06); }
+.moreinp:focus { outline:2px solid rgba(127,169,155,.55); outline-offset:1px; }
+[data-theme=dark] .moreinp { background:rgba(255,255,255,.08); color:#e6f0ea; }
+.moregroup { margin-bottom:6px; }
+
+/* الهيدر المختصر في الشاشات الداخلية */
+.hero.heroOff { margin:0; }
+.hero.heroOff .heroimg, .hero.heroOff::before { display:none; }
+.hero.heroOff .herotext { margin-top:0; padding:10px 16px 2px; }
+.hero.heroOff .herotext .greet { font-size:14px; font-weight:600; color:var(--ink2); }
+.hero.heroOff .herotext .sub { font-size:11.5px; margin-top:2px; }
+.hero.heroOff .rotline { display:none; }
