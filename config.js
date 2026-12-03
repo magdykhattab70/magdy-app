@@ -52,6 +52,19 @@ const AREAS = {
   tools: { t: 'أدوات وإعدادات', ic: '🧰', secs: ['calc', 'ideas', 'fb', 'settings'] },
 };
 const MAIN_AREAS = ['home', 'money', 'faith', 'health'];
+// أيقونة كل قسم في قايمة الرئيسية
+const ICONS = {
+  tree: '🌳', quote: '💬', intention: '🎯', goals: '🏆', habits: '✅', matrix: '🧭', precommit: '🤝', question: '❓', night: '🌙', gratitude: '🙏', score: '⭐',
+  money: '💰', goal: '🏁', expenses: '🧾', rewards: '🎁', lesson: '📘',
+  salah: '🕌', tasbeeh: '📿', wird: '📖', quran: '📕', am: '🌅', pm: '🌇', full: '📜',
+  mood: '😌', water: '💧', back: '🦴', gym: '💪', breath: '🌬️', focus: '🧘', brain: '🧠',
+  reading: '📚', cards: '🃏', notes: '📝', wheel: '🎡',
+  baby: '👶', kid: '🧒', family: '👨‍👩‍👧', meals: '🍽️', lunch: '🥗',
+  games: '⚽', predict: '🔮', history: '🏛️',
+  calendar: '📅', stats: '📊', challenge: '🏅', nowithout: '🚫', deferred: '⏳', week: '🗓️',
+  calc: '🧮', ideas: '💡', fb: '🗣️', settings: '⚙️',
+};
+
 
 const TIMEZONE = 'Africa/Cairo';
 
