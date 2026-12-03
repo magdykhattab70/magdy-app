@@ -1,5 +1,5 @@
 'use strict';
-const APP_V = 'v46';
+const APP_V = 'v47';
 // ---------- helpers ----------
 const _rc = Element.prototype.replaceChildren;
 Element.prototype.replaceChildren = function (...k) { _rc.apply(this, k.flat(Infinity).filter(x => x != null && x !== false)); };
@@ -1353,6 +1353,32 @@ BUILTIN.reading = () => {
       liveBox,
       h('p', { class: 'note' }, 'البحث ده بيسأل ويكي مصدر مباشرة وبيجيب أي كتاب عندهم. لو الصفحة فيها نص كامل هيتفتح للقراءة.'));
 
+
+    // ===== مصادر برّه: كتب مجانية قانونية على مواقعها (لينك، مش قراءة جوه التطبيق) =====
+    const EXT_SOURCES = [
+      { t: 'مؤسسة هنداوي / صفحات', d: 'آلاف كتب عربية مجانية بترخيص مفتوح (أدب، فلسفة، تاريخ، علوم، مترجمات).', u: 'https://www.safahat.org/', q: q => 'https://www.safahat.org/search?q=' + encodeURIComponent(q), lic: 'مجانية بترخيص CC — التحميل من موقعهم' },
+      { t: 'مشروع جوتنبرج', d: 'أكبر مكتبة كتب في الملكية العامة، أغلبها بالإنجليزية وأصل كثير من المترجمات.', u: 'https://www.gutenberg.org/', q: q => 'https://www.gutenberg.org/ebooks/search/?query=' + encodeURIComponent(q), lic: 'ملكية عامة — تحميل مباشر' },
+      { t: 'أوبن لايبراري', d: 'فهرس ضخم لكتب ومكتبات، بيدلك على نسخة قريبة أو استعارة رقمية.', u: 'https://openlibrary.org/', q: q => 'https://openlibrary.org/search?q=' + encodeURIComponent(q), lic: 'فهرس — الاستعارة حسب كل كتاب' },
+      { t: 'أرشيف الإنترنت', d: 'ملايين الكتب والوثائق؛ العربية فيها كثير، وأغلبها استعارة رقمية مجانية.', u: 'https://archive.org/details/texts', q: q => 'https://archive.org/search?query=' + encodeURIComponent(q), lic: 'استعارة مجانية أو ملكية عامة' },
+    ];
+    if (true) {
+      const eBox = h('div', {});
+      const eIn = h('input', { type: 'text', placeholder: 'اسم الكتاب أو المؤلف' });
+      const eDraw = () => {
+        const q = eIn.value.trim();
+        eBox.replaceChildren(...EXT_SOURCES.map(s0 => h('div', { class: 'goal' },
+          h('div', { class: 'goalhead' }, h('b', {}, s0.t)),
+          h('p', { class: 'note' }, s0.d),
+          h('p', { class: 'note' }, s0.lic),
+          h('div', { class: 'cnt', style: 'gap:6px;flex-wrap:wrap' },
+            h('a', { class: 'btn', style: 'padding:6px 10px;text-decoration:none', href: q ? s0.q(q) : s0.u, target: '_blank', rel: 'noopener noreferrer' }, q ? 'دوّر على «' + q + '»' : 'افتح الموقع')))));
+      };
+      eIn.addEventListener('input', eDraw);
+      eDraw();
+      kids.push(h('div', { class: 'era' }, 'مصادر برّه — كتب مجانية قانونية'),
+        h('label', { class: 'f' }, 'اكتب اسم الكتاب مرة واحدة والزرار هيوصلك للمصدر', eIn), eBox,
+        h('p', { class: 'note' }, 'دي مواقع بتعرض كتب مجانية قانونياً (ملكية عامة أو ترخيص مفتوح). مش بنحمّل نصوصها جوه التطبيق لأنها PDF على سيرفراتهم — اللينك بيفتح صفحة الكتاب عندهم.'));
+    }
     // سجل الكتب اليدوي (كتب ورقية أو من بره)
     const box = h('div', {});
     const drawLog = () => box.replaceChildren(...log.books.map((b, i) => {
@@ -2628,4 +2654,4 @@ if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
     setInterval(() => reg.update().catch(() => {}), 1800000);
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') reg.update().catch(() => {}); });
   }).catch(() => {});
-            }
+                                                                                                                                                                           }
