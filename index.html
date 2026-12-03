@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>الرئيسية</title>
-<meta name="theme-color" content="#f2f5f3">
+<meta name="theme-color" content="#f4f7f5">
 <meta name="color-scheme" content="light only">
-<style>html,body{background:#f2f5f3;color:#2e3a35}</style>
+<style>html,body{background:#f4f7f5;color:#16211b}</style>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -15,7 +15,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=61">
+<link rel="stylesheet" href="style.css?v=62">
 <style>
 /* ===== polish.css — v61: نظام تصميم موحّد (خلفية هادية + أسطح بيضاء + تايبوغرافي محترم) =====
    بيتحمّل بعد style.css وبيعدّل الشكل من غير ما يلمس المنطق. */
@@ -237,6 +237,35 @@ a{ color:var(--teal-d); text-underline-offset:3px; }
 .appbtn .appic{ color:var(--teal-d); }
 html[data-theme=dark] .appbar{ background:rgba(22,30,26,.94); }
 
+/* ---------- 13) دفعة v62: وصول أسهل، حالة تحميل، وضع ليلي، تفاصيل ---------- */
+html, body{ max-width:100%; overflow-x:hidden; }
+:focus-visible{ outline:2px solid var(--teal); outline-offset:2px; border-radius:10px; }
+.btn:focus-visible, .subtab:focus-visible, .navtab:focus-visible, .menubtn:focus-visible{ outline:2px solid var(--teal); outline-offset:2px; }
+.navtab{ min-height:46px; }
+.subtab{ min-height:40px; }
+.reset, .x{ min-height:44px; min-width:44px; display:inline-flex; align-items:center; justify-content:center; }
+#fab, .fab{ width:52px; height:52px; bottom:calc(76px + env(safe-area-inset-bottom)); inset-inline-end:14px; box-shadow:0 6px 18px -6px rgba(16,40,30,.45); }
+#sections > p{ color:var(--ink3); font-size:13px; }
+#sections > p::after{ content:""; display:block; margin:14px auto; width:120px; height:6px; border-radius:99px;
+  background:linear-gradient(90deg, var(--line2) 0%, rgba(18,45,33,.14) 50%, var(--line2) 100%); background-size:200% 100%;
+  animation:polishSkel 1.4s linear infinite; }
+@keyframes polishSkel{ from{ background-position:0% 0 } to{ background-position:-200% 0 } }
+.card > p.note:only-child{ text-align:center; padding:10px 0; color:var(--ink3); }
+#sections > section{ animation:polishIn .18s ease both; }
+#appview .appbody{ animation:polishIn .18s ease both; }
+@keyframes polishIn{ from{ opacity:0; transform:translateY(4px) } to{ opacity:1; transform:none } }
+.prayercard .pt.now{ box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--teal) 30%, transparent); }
+html[data-theme=dark] .card{ background:var(--surf); border-color:var(--line); }
+html[data-theme=dark] .heroimg{ opacity:.55; filter:saturate(.7) brightness(.8); }
+html[data-theme=dark] .herotext .greet{ color:var(--ink); }
+html[data-theme=dark] .herotext .sub{ color:var(--ink2); }
+html[data-theme=dark] .rotline{ background:var(--surf); border-color:var(--line); color:var(--ink); }
+html[data-theme=dark] .stat, html[data-theme=dark] .treestrip{ background:var(--surf2) !important; }
+html[data-theme=dark] .callout{ background:rgba(247,242,227,.10); border-color:rgba(220,205,160,.22); color:#e9f0ec; }
+.menubtn .svgic, .appbtn .appic, .subtab .svgic{ color:var(--teal-d); }
+.subtab[aria-pressed=true] .svgic{ color:#fff; }
+.big, .prayercard .pnext{ font-variant-numeric:tabular-nums; }
+
 </style>
 </head>
 <body>
@@ -256,48 +285,21 @@ html[data-theme=dark] .appbar{ background:rgba(22,30,26,.94); }
 </main>
 <script>window.addEventListener("error",function(e){var s=document.getElementById("sections");if(s&&s.children.length<2)s.innerHTML="<p style=\"padding:16px;direction:ltr;font:14px monospace\">Error: "+(e.message||"")+" "+(e.filename||"")+":"+(e.lineno||"")+"</p>"});</script>
 <noscript><p style="padding:16px">الموقع محتاج جافاسكريبت يشتغل.</p></noscript>
-<script defer src="config.js?v=61"></script>
-<script defer src="adhkar.js?v=61"></script>
-<script defer src="quran.js?v=61"></script>
-<script defer src="quran-2.js?v=61"></script>
-<script defer src="quran-3.js?v=61"></script>
-<script defer src="quran-4.js?v=61"></script>
-<script defer src="quran-5.js?v=61"></script>
-<script defer src="quran-6.js?v=61"></script>
-<script defer src="quran-7.js?v=61"></script>
-<script defer src="quran-8.js?v=61"></script>
-<script defer src="games.js?v=61"></script>
-<script defer src="photo.js?v=61"></script>
-<script defer src="books.js?v=61"></script>
-<script defer src="library.js?v=61"></script>
-<script defer src="app.js?v=61"></script>
-<script defer src="ai.js?v=61"></script>
-<script>
-// ui.js — تصليحات صغيرة للواجهة (v61): تظبيط التاب النشط في الشريط السفلي
-(function () {
-  function fix() {
-    try {
-      if (typeof menuMode === 'undefined' || !menuMode || !currentSection) return;
-      var area = (typeof areaOf === 'function') ? areaOf(currentSection) : null;
-      var bar = document.querySelector('.tabbar');
-      if (!area || !bar) return;
-      var tabs = [].slice.call(bar.querySelectorAll('.navtab'));
-      if (!tabs.some(function (t) { return t.dataset.tab === area; })) return;
-      tabs.forEach(function (t) { t.setAttribute('aria-pressed', String(t.dataset.tab === area)); });
-    } catch (e) {}
-  }
-  function patch() {
-    var orig = window.paint;
-    if (typeof orig !== 'function' || orig.__patched) return;
-    var wrapped = function () { var r = orig.apply(this, arguments); fix(); return r; };
-    wrapped.__patched = true;
-    window.paint = wrapped;
-    fix();
-  }
-  document.addEventListener('DOMContentLoaded', patch);
-  window.addEventListener('load', function () { patch(); fix(); });
-})();
-
-</script>
+<script defer src="config.js?v=62"></script>
+<script defer src="adhkar.js?v=62"></script>
+<script defer src="quran.js?v=62"></script>
+<script defer src="quran-2.js?v=62"></script>
+<script defer src="quran-3.js?v=62"></script>
+<script defer src="quran-4.js?v=62"></script>
+<script defer src="quran-5.js?v=62"></script>
+<script defer src="quran-6.js?v=62"></script>
+<script defer src="quran-7.js?v=62"></script>
+<script defer src="quran-8.js?v=62"></script>
+<script defer src="games.js?v=62"></script>
+<script defer src="photo.js?v=62"></script>
+<script defer src="books.js?v=62"></script>
+<script defer src="library.js?v=62"></script>
+<script defer src="app.js?v=62"></script>
+<script defer src="ai.js?v=62"></script>
 </body>
 </html>
