@@ -329,3 +329,6 @@ body[data-area=tools] .tabbar { background:rgba(237,241,239,.82); }
 [data-theme=dark] .rotline { background:rgba(255,255,255,.08); color:#d8ece2; }
 .rotline.fadein { animation:rotfade .55s var(--ease); }
 @keyframes rotfade { from { opacity:0; transform:translateY(5px); } to { opacity:1; transform:none; } }
+.rotline .rot-src { display:block; margin-top:7px; font-size:11.5px; line-height:1.5; color:var(--ink2); opacity:.9; }
+[data-theme=dark] .rotline .rot-src { color:#b9d2c6; }
+.rotline { font-size:15.5px; }
