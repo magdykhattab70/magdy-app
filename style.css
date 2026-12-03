@@ -387,3 +387,9 @@ body[data-area=tools] .tabbar { background:rgba(237,241,239,.82); }
 /* تنبيه النسخة الاحتياطية */
 .backupnudge { margin:10px 0 4px; }
 .backupnudge .linetxt { margin:2px 0 8px; font-size:14px; line-height:1.7; }
+
+/* شاشة رئيسية على شكل أيقونات تطبيقات */
+.appgrid { grid-template-columns:repeat(4, minmax(0,1fr)); gap:10px; }
+.appbtn { flex-direction:column; align-items:center; justify-content:center; gap:6px; min-height:80px; padding:10px 4px; text-align:center; }
+.appbtn .ic { font-size:24px; line-height:1; }
+.appbtn .t { font-size:11.5px; line-height:1.25; text-align:center; }
