@@ -348,3 +348,15 @@ body[data-area=tools] .tabbar { background:rgba(237,241,239,.82); }
 .hero.heroOff .herotext .greet { font-size:14px; font-weight:600; color:var(--ink2); }
 .hero.heroOff .herotext .sub { font-size:11.5px; margin-top:2px; }
 .hero.heroOff .rotline { display:none; }
+
+/* كارت مواقيت الصلاة */
+.prayercard { margin:10px 0 4px; }
+.prayercard .pnext { margin:2px 0 8px; font-size:19px; font-weight:700; color:var(--teal-d); }
+.prayercard .pleft { font-size:14px; font-weight:600; color:var(--ink2); }
+.prayercard .ptimes { display:grid; grid-template-columns:repeat(5, minmax(0,1fr)); gap:6px; margin:2px 0 8px; }
+.prayercard .pt { display:flex; flex-direction:column; align-items:center; gap:2px; padding:7px 2px; border-radius:12px; background:rgba(127,169,155,.10); font-size:11.5px; color:var(--ink2); }
+.prayercard .pt b { font-size:12.5px; color:var(--ink); font-weight:700; }
+.prayercard .pt.now { background:rgba(127,169,155,.28); }
+.prayercard .pt.now b, .prayercard .pt.now span { color:var(--teal-d); }
+[data-theme=dark] .prayercard .pt { background:rgba(255,255,255,.07); }
+[data-theme=dark] .prayercard .pt.now { background:rgba(127,169,155,.30); }
