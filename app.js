@@ -1824,7 +1824,9 @@ function buildMenu() {
 function boot() {
   const hi = document.getElementById('heroimg');
   if (hi && typeof HERO_PHOTO !== 'undefined') hi.src = HERO_PHOTO;
-  document.getElementById('title').textContent = APP_TITLE; document.title = APP_TITLE;
+  const tEl = document.getElementById('title');
+  if (tEl && APP_TITLE) tEl.textContent = APP_TITLE;
+  document.title = APP_TITLE || 'الرئيسية';
   const hr = Number(new Intl.DateTimeFormat('en-GB', { hour: 'numeric', hour12: false, timeZone: TIMEZONE }).format(new Date()));
   document.getElementById('greet').textContent = hr < 12 ? 'صباح الخير يا دكتور' : hr < 18 ? 'مساء الخير يا دكتور' : 'مساء النور يا دكتور';
   const now = new Date();
