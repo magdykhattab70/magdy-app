@@ -37,6 +37,22 @@ const TEAMS = [
   ['Juventus', 'يوفنتوس'], ['Inter', 'إنتر'], ['Milan', 'ميلان'], ['Atlético', 'أتلتيكو مدريد'], ['Dortmund', 'دورتموند'], ['Tottenham', 'توتنهام'],
   ['Napoli', 'نابولي'], ['Roma', 'روما'], ['Atalanta', 'أتالانتا'], ['Lazio', 'لاتسيو'], ['Newcastle', 'نيوكاسل'], ['Aston Villa', 'أستون فيلا'], ['Leverkusen', 'ليفركوزن'], ['Leipzig', 'لايبزيج'], ['Sevilla', 'إشبيلية'], ['Real Sociedad', 'ريال سوسيداد'], ['Marseille', 'مارسيليا'], ['Benfica', 'بنفيكا'], ['Porto', 'بورتو'], ['Ajax', 'أياكس'], ['Sundowns', 'صن داونز'], ['Esperance', 'الترجي'], ['Wydad', 'الوداد'], ['Raja', 'الرجاء'], ['Al Masry', 'المصري'], ['Ismaily', 'الإسماعيلي'], ['Al Ittihad', 'الاتحاد السكندري'],
 ];
+
+// شاشات التطبيق: كل قسم تابع لشاشة. الشاشات الرئيسية بتظهر في الشريط السفلي، الباقي تحت "المزيد".
+const AREAS = {
+  home: { t: 'الرئيسية', ic: '🏠', secs: ['tree', 'quote', 'intention', 'goals', 'habits', 'matrix', 'precommit', 'question', 'night', 'gratitude', 'score'] },
+  money: { t: 'الفلوس', ic: '💰', secs: ['money', 'goal', 'expenses', 'rewards', 'lesson'] },
+  faith: { t: 'الدين', ic: '🕌', secs: ['salah', 'tasbeeh', 'wird', 'quran', 'am', 'pm', 'full'] },
+  health: { t: 'الصحة', ic: '💚', secs: ['mood', 'water', 'back', 'gym', 'breath', 'focus', 'brain'] },
+  learn: { t: 'التعلم والقراءة', ic: '📚', secs: ['reading', 'cards', 'notes', 'wheel'] },
+  family: { t: 'العيلة والأكل', ic: '🍽️', secs: ['baby', 'kid', 'family', 'meals', 'lunch'] },
+  football: { t: 'كورة', ic: '⚽', secs: ['games', 'predict'] },
+  history: { t: 'تاريخ', ic: '🏛️', secs: ['history'] },
+  track: { t: 'تتبع وإحصائيات', ic: '📊', secs: ['calendar', 'stats', 'challenge', 'nowithout', 'deferred', 'week'] },
+  tools: { t: 'أدوات وإعدادات', ic: '🧰', secs: ['calc', 'ideas', 'fb', 'settings'] },
+};
+const MAIN_AREAS = ['home', 'money', 'faith', 'health'];
+
 const TIMEZONE = 'Africa/Cairo';
 
 // ----- محتوى -----
