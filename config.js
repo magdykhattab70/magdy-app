@@ -55,10 +55,10 @@ const TEAMS = [
 
 // شاشات التطبيق: كل قسم تابع لشاشة. الشاشات الرئيسية بتظهر في الشريط السفلي، الباقي تحت "المزيد".
 const AREAS = {
-  home: { t: 'الرئيسية', ic: '🏠', secs: ['tree', 'quote', 'intention', 'goals', 'habits', 'matrix', 'precommit', 'question', 'night', 'gratitude', 'score'] },
-  money: { t: 'الفلوس', ic: '💰', secs: ['money', 'goal', 'expenses', 'commit', 'debts', 'zakat', 'rewards', 'lesson'] },
-  faith: { t: 'الدين', ic: '🕌', secs: ['salah', 'tasbeeh', 'wird', 'quran', 'am', 'pm', 'full'] },
-  health: { t: 'الصحة', ic: '💚', secs: ['body', 'mood', 'trends', 'water', 'workout', 'back', 'gym', 'breath', 'focus', 'brain'] },
+  home: { t: 'الرئيسية', ic: '🏠', icon: 'home', secs: ['tree', 'quote', 'intention', 'goals', 'habits', 'matrix', 'precommit', 'question', 'night', 'gratitude', 'score'] },
+  money: { t: 'الفلوس', ic: '💰', icon: 'money', secs: ['money', 'goal', 'expenses', 'commit', 'debts', 'zakat', 'rewards', 'lesson'] },
+  faith: { t: 'الدين', ic: '🕌', icon: 'mosque', secs: ['salah', 'tasbeeh', 'wird', 'quran', 'am', 'pm', 'full'] },
+  health: { t: 'الصحة', ic: '💚', icon: 'dumbbell', secs: ['body', 'mood', 'trends', 'water', 'workout', 'back', 'gym', 'breath', 'focus', 'brain'] },
   learn: { t: 'التعلم والقراءة', ic: '📚', secs: ['reading', 'cards', 'notes', 'wheel'] },
   family: { t: 'العيلة والأكل', ic: '🍽️', secs: ['familyfun', 'baby', 'kid', 'family', 'meals', 'lunch'] },
   media: { t: 'أفلام ومسلسلات', ic: '🎬', secs: ['cinema'] },
@@ -288,6 +288,7 @@ const SVGS = {
   brain: '<path d="M9.5 4A2.8 2.8 0 0 0 6.7 6.8 2.8 2.8 0 0 0 5 11a2.8 2.8 0 0 0 1.5 5A2.8 2.8 0 0 0 9.5 19c1.6 0 2.5-1 2.5-2.5v-10C12 5 11.1 4 9.5 4z"/><path d="M14.5 4a2.8 2.8 0 0 1 2.8 2.8A2.8 2.8 0 0 1 19 11a2.8 2.8 0 0 1-1.5 5 2.8 2.8 0 0 1-3 3c-1.6 0-2.5-1-2.5-2.5v-10C12 5 12.9 4 14.5 4z"/>',
   openbook: '<path d="M12 6.5C10 4.8 7 4.5 4 5v14c3-.5 6-.2 8 1.5 2-1.7 5-2 8-1.5V5z"/><path d="M12 6.5v14"/>',
   pen: '<path d="M4 20l1-4L16 5l3 3L8 19l-4 1z"/><path d="M13.5 7.5l3 3"/>',
+  film: '<rect x="3.5" y="5" width="17" height="14" rx="2"/><path d="M3.5 9.5h17M3.5 14.5h17M8 5v14M16 5v14"/>',
   wheel: '<circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17M3.5 12h17M6 6l12 12M18 6 6 18"/>',
 };
 
