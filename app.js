@@ -729,6 +729,7 @@ BUILTIN.quran = () => {
 };
 
 // ----- adhkar: one dhikr per card, next/prev, chapter list -----
+function advanceCue(el) { try { if (navigator.vibrate) navigator.vibrate(18); } catch (e) {} if (el) { el.classList.add('pop'); setTimeout(() => el.classList.remove('pop'), 600); } }
 function dhikrDeck(id, title, label, storeKey, creditKey, items, srcNote) {
   const st = counts(storeKey);
   let idx = 0;
@@ -737,7 +738,13 @@ function dhikrDeck(id, title, label, storeKey, creditKey, items, srcNote) {
   const draw = () => {
     const it = items[Math.min(idx, items.length - 1)];
     const c = st.get().c, cur = c[it.id] || 0, dn = cur >= it.n;
-    const tapb = h('button', { type: 'button', class: 'tap wide', 'data-done': String(dn), onclick: () => { st.set(it.id, Math.min(it.n, cur + 1)); credit(creditKey, doneN(st.get().c) === items.length); draw(); } }, (dn ? '✓ ' : '') + fmt(Math.min(cur, it.n)) + ' \u200e/\u200e ' + fmt(it.n));
+    const tapb = h('button', { type: 'button', class: 'tap wide', 'data-done': String(dn), onclick: () => {
+      st.set(it.id, Math.min(it.n, cur + 1));
+      const finished = cur + 1 >= it.n;
+      credit(creditKey, doneN(st.get().c) === items.length);
+      if (finished && idx < items.length - 1) { idx++; draw(); advanceCue(card.querySelector('.tap')); }
+      else { draw(); if (finished) advanceCue(card.querySelector('.tap')); }
+    } }, (dn ? '✓ ' : '') + fmt(Math.min(cur, it.n)) + ' \u200e/\u200e ' + fmt(it.n));
     card.replaceChildren(
       h('div', { class: 'cnt', style: 'justify-content:space-between' },
         h('span', { class: 'note', style: 'margin:0' }, fmt(idx + 1) + ' من ' + fmt(items.length)),
@@ -774,7 +781,12 @@ BUILTIN.full = () => {
     const draw = () => {
       const it = items[Math.min(idx, items.length - 1)];
       const c = st.get().c, cur = c[it.id] || 0, dn = cur >= it.n;
-      const tapb = h('button', { type: 'button', class: 'tap wide', 'data-done': String(dn), onclick: () => { st.set(it.id, Math.min(it.n, cur + 1)); draw(); } }, (dn ? '✓ ' : '') + fmt(Math.min(cur, it.n)) + ' \u200e/\u200e ' + fmt(it.n));
+      const tapb = h('button', { type: 'button', class: 'tap wide', 'data-done': String(dn), onclick: () => {
+        st.set(it.id, Math.min(it.n, cur + 1));
+        const finished = cur + 1 >= it.n;
+        if (finished && idx < items.length - 1) { idx++; draw(); advanceCue(card.querySelector('.tap')); }
+        else { draw(); if (finished) advanceCue(card.querySelector('.tap')); }
+      } }, (dn ? '✓ ' : '') + fmt(Math.min(cur, it.n)) + ' \u200e/\u200e ' + fmt(it.n));
       card.replaceChildren(
         h('div', { class: 'cnt', style: 'justify-content:space-between' },
           h('span', { class: 'note', style: 'margin:0' }, CHAPTERS[chIdx].ar + ' · ' + fmt(idx + 1) + ' من ' + fmt(items.length)),
@@ -820,23 +832,36 @@ BUILTIN.salah = () => {
 
 // 2) tasbeeh counter with daily target
 BUILTIN.tasbeeh = () => {
-  const v = store.get('tasbeeh', { date: '', c: 0, target: 33, t: '' });
-  if (v.date !== today()) { v.date = today(); v.c = 0; }
   const ZIKR = ['سبحان الله', 'الحمد لله', 'لا إله إلا الله', 'الله أكبر', 'سبحان الله وبحمده', 'أستغفر الله', 'لا حول ولا قوة إلا بالله', 'اللهم صلّ وسلم على نبينا محمد'];
-  if (!v.t) v.t = ZIKR[dayIndex() % ZIKR.length];
-  const out = h('b', { class: 'big', style: 'font-size:40px' });
-  const tap = h('button', { type: 'button', class: 'tap wide' }, out);
-  const draw = () => { out.textContent = fmt(v.c) + ' \u200e/\u200e ' + fmt(v.target); tap.dataset.done = String(v.c >= v.target); };
-  tap.addEventListener('click', () => { v.c = Math.min(9999, v.c + 1); credit('tasb', v.c >= v.target); store.set('tasbeeh', v); draw(); });
+  const v = store.get('tasbeeh2', { date: '', cnt: {}, target: 33, i: 0 });
+  if (v.date !== today()) { v.date = today(); v.cnt = {}; v.i = 0; }
+  let idx = Math.max(0, Math.min(v.i || 0, ZIKR.length - 1));
+  const card = h('div', {});
+  const doneAll = () => ZIKR.every((_, k) => (v.cnt[k] || 0) >= v.target);
+  const draw = () => {
+    const cur = v.cnt[idx] || 0, n = v.target, dn = cur >= n;
+    const tap = h('button', { type: 'button', class: 'tap wide', 'data-done': String(dn), onclick: () => {
+      v.cnt[idx] = Math.min(n, cur + 1); v.i = idx; store.set('tasbeeh2', v);
+      const finished = v.cnt[idx] >= n;
+      if (finished && idx < ZIKR.length - 1) { idx++; v.i = idx; store.set('tasbeeh2', v); }
+      credit('tasb', doneAll());
+      draw(); if (finished) advanceCue(card.querySelector('.tap'));
+    } }, (dn ? '✓ ' : '') + fmt(Math.min(cur, n)) + ' \u200e/\u200e ' + fmt(n));
+    card.replaceChildren(
+      h('div', { class: 'cnt', style: 'justify-content:space-between' },
+        h('span', { class: 'note', style: 'margin:0' }, fmt(idx + 1) + ' من ' + fmt(ZIKR.length)),
+        h('span', { class: 'note', style: 'margin:0' }, 'خلصوا: ' + fmt(ZIKR.filter((_, k) => (v.cnt[k] || 0) >= n).length))),
+      h('p', { class: 'qtxt', style: 'font-size:22px', lang: 'ar' }, ZIKR[idx]),
+      tap,
+      h('div', { class: 'readnav' },
+        h('button', { type: 'button', class: 'btn', onclick: () => { idx = Math.min(ZIKR.length - 1, idx + 1); v.i = idx; store.set('tasbeeh2', v); draw(); } }, 'اللي بعده ›'),
+        h('button', { type: 'button', class: 'reset', onclick: () => { v.cnt = {}; idx = 0; v.i = 0; store.set('tasbeeh2', v); credit('tasb', false); draw(); } }, 'إعادة'),
+        h('button', { type: 'button', class: 'btn', onclick: () => { idx = Math.max(0, idx - 1); v.i = idx; store.set('tasbeeh2', v); draw(); } }, '‹ اللي قبله')),
+      seg([[33, '٣٣'], [100, '١٠٠'], [500, '٥٠٠']], v.target, x => { v.target = Number(x); v.cnt = {}; v.i = 0; store.set('tasbeeh2', v); draw(); }),
+      h('p', { class: 'note' }, 'لما توصل للعدد المطلوب بينتقل لوحده للذكر اللي بعده، من غير ما تدوس زرار. العداد بيتصفّر كل يوم.'));
+  };
   draw();
-  return sec('tasbeeh', 'التسبيح', 'عداد بهدف يومي',
-    seg(ZIKR.map(z => [z, z]), v.t, x => { v.t = x; v.c = 0; store.set('tasbeeh', v); draw(); box2(); }),
-    h('p', { class: 'qtxt', style: 'font-size:22px', lang: 'ar' }, v.t),
-    tap,
-    h('div', { class: 'cnt' }, h('button', { type: 'button', class: 'reset', onclick: () => { v.c = 0; credit('tasb', false); store.set('tasbeeh', v); draw(); } }, 'إعادة')),
-    seg([[33, '٣٣'], [100, '١٠٠'], [500, '٥٠٠']], v.target, x => { v.target = Number(x); store.set('tasbeeh', v); draw(); }),
-    h('p', { class: 'note' }, 'لو وصلت للهدف بتتحسب مهمة (+١٪). العداد بيتصفّر كل يوم.'));
-  function box2() { tap.previousElementSibling.textContent = v.t; }
+  return sec('tasbeeh', 'التسبيح', 'ذكر ورا بعضه بعدّاد', card);
 };
 
 // 5) morning intention + evening learning
@@ -1684,6 +1709,8 @@ function buildMenu() {
 }
 
 function boot() {
+  const hi = document.getElementById('heroimg');
+  if (hi && typeof HERO_PHOTO !== 'undefined') hi.src = HERO_PHOTO;
   document.getElementById('title').textContent = APP_TITLE; document.title = APP_TITLE;
   const hr = Number(new Intl.DateTimeFormat('en-GB', { hour: 'numeric', hour12: false, timeZone: TIMEZONE }).format(new Date()));
   document.getElementById('greet').textContent = hr < 12 ? 'صباح الخير يا دكتور' : hr < 18 ? 'مساء الخير يا دكتور' : 'مساء النور يا دكتور';
