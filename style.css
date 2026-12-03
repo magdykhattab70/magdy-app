@@ -88,3 +88,65 @@ a { color:var(--teal-d); }
   html { scroll-behavior:auto; }
   *, *::before, *::after { animation:none !important; transition:none !important; }
 }
+
+/* ----- batch 1: reader, counters, trackers ----- */
+div.f { display:block; margin:10px 0 0; font-size:14px; color:var(--ink2); }
+.stepper { display:flex; align-items:center; gap:10px; margin-top:4px; }
+.stepper .btn { margin:0; min-width:52px; }
+.stepval { flex:1; text-align:center; font-size:20px; background:rgba(255,255,255,.5); border:1px solid var(--glass-brd); border-radius:14px; padding:8px; color:var(--ink); }
+.wide { width:100%; }
+.tiles { display:grid; grid-template-columns:repeat(auto-fill,minmax(120px,1fr)); gap:8px; margin:10px 0; }
+.tile { min-height:44px; padding:6px 10px; border-radius:14px; border:1px solid var(--line); background:rgba(255,255,255,.55); color:var(--ink); font-size:14px; }
+.tile:active { transform:scale(.96); }
+.surah { margin:16px 0 4px; font-weight:700; color:var(--teal-d); }
+.bism { text-align:center; font-size:20px; margin:6px 0; }
+.ayat { font-size:24px; line-height:2.4; text-align:justify; }
+.anum { color:var(--teal-d); font-size:.8em; }
+.readnav { display:flex; justify-content:space-between; margin:14px 0 4px; }
+.qtxt { font-size:26px; line-height:2.3; text-align:center; margin:14px 0 4px; }
+.pie { width:150px; height:150px; border-radius:50%; margin:14px auto; box-shadow:var(--shadow); border:1px solid var(--glass-brd); }
+.legend { display:flex; flex-wrap:wrap; gap:8px 16px; justify-content:center; font-size:13px; color:var(--ink2); }
+.legend i { display:inline-block; width:10px; height:10px; border-radius:4px; margin-inline-end:5px; }
+.bars7 { display:flex; gap:6px; align-items:flex-end; justify-content:space-between; margin:16px 0 4px; }
+.day7 { flex:1; display:flex; flex-direction:column; align-items:center; gap:4px; }
+.day7 .cols { display:flex; gap:3px; align-items:flex-end; height:90px; }
+.day7 .cols i { width:9px; border-radius:5px 5px 2px 2px; min-height:3px; transition:height .6s var(--ease); }
+.day7 .cols i.c1 { background:#9fb3c8; } .day7 .cols i.c2 { background:#5e8f7e; } .day7 .cols i.c3 { background:#d9c9a3; }
+.day7 small { color:var(--ink2); font-size:11px; }
+.goal { border-bottom:1px solid var(--line); padding:12px 0; }
+.goalhead { display:flex; align-items:center; justify-content:space-between; }
+.habit { border-bottom:1px solid var(--line); padding-bottom:6px; }
+.habitrow { display:flex; align-items:center; justify-content:space-between; }
+.streak { font-size:12px; color:var(--teal-d); background:var(--teal2); border-radius:999px; padding:3px 12px; margin-inline-start:12px; }
+
+/* ----- batch 2+3: mushaf, adhkar deck, trackers, dark mode ----- */
+.mpage { background:#fdfbf2; color:#22301f; border:1px solid #e4dcc4; outline:1px solid #efe8d2; outline-offset:-6px; border-radius:10px; padding:16px 16px 8px; box-shadow:var(--shadow); }
+.mhead { display:flex; justify-content:space-between; border-bottom:1px solid #e4dcc4; padding-bottom:6px; margin-bottom:10px; color:#7a6f4d; font-weight:700; font-size:14px; }
+.mfoot { text-align:center; border-top:1px solid #e4dcc4; margin-top:10px; padding-top:4px; color:#7a6f4d; font-weight:700; }
+.mushaf .surah { text-align:center; background:#f3edd9; border:1px solid #e4dcc4; border-radius:10px; padding:6px; margin:10px 0; }
+.mushaf .bism { text-align:center; margin:8px 0; }
+.mushaf .ayat { color:#22301f; }
+.mushafidx { max-height:280px; overflow-y:auto; -webkit-overflow-scrolling:touch; }
+.dhikrtxt { font-size:20px; line-height:2.2; white-space:pre-line; margin:10px 0; }
+.salahgrid { display:flex; gap:6px; justify-content:space-between; margin:12px 0 4px; }
+.salahcols { height:60px; }
+.salahcols i { width:10px; height:100%; min-height:0; background:rgba(120,140,130,.16); border-radius:5px; }
+.salahcols i.on { background:linear-gradient(160deg,var(--teal),var(--teal-d)); }
+.calgrid { display:grid; grid-template-columns:repeat(7,1fr); gap:4px; margin:8px 0; }
+.calgrid.head span { text-align:center; color:var(--ink2); font-size:12px; }
+.calday { aspect-ratio:1; border-radius:10px; border:1px solid var(--line); background:rgba(255,255,255,.5); color:var(--ink); font-size:13px; min-height:34px; }
+.calday.on { background:linear-gradient(160deg,var(--teal),var(--teal-d)); color:#fff; border-color:transparent; }
+.calday.plain { display:flex; align-items:center; justify-content:center; border:none; background:transparent; position:relative; }
+.calday.plain.dot::after { content:''; position:absolute; bottom:2px; right:calc(50% - 2.5px); width:5px; height:5px; border-radius:50%; background:var(--teal); }
+.calday.today { outline:2px solid var(--teal); }
+.budrow { border-bottom:1px solid var(--line); padding:10px 0; }
+.flashcard { background:rgba(255,255,255,.55); border:1px solid var(--glass-brd); border-radius:18px; padding:20px; margin:10px 0; cursor:pointer; box-shadow:var(--shadow); }
+.breathc { width:110px; height:110px; border-radius:50%; background:radial-gradient(circle at 35% 30%, rgba(255,255,255,.9), var(--teal2) 40%, var(--teal) 100%); box-shadow:0 8px 30px rgba(94,143,126,.35); transition-property:transform; transition-timing-function:ease-in-out; }
+.calcgrid { display:grid; grid-template-columns:repeat(4,1fr); gap:6px; margin:10px 0; }
+[data-theme=dark] { color-scheme:dark; --bg:#141b18; --ink:#e2eae5; --ink2:#9fb0a7; --line:rgba(255,255,255,.14); --teal2:#21443a; --warn:#33301f; --glass:rgba(24,33,29,.6); --glass-brd:rgba(255,255,255,.12); --shadow:0 2px 6px rgba(0,0,0,.3), 0 14px 34px rgba(0,0,0,.4); }
+[data-theme=dark] body { background:linear-gradient(160deg,#141d19 0%,#18201d 40%,#1d1e18 100%) fixed, var(--bg); }
+[data-theme=dark] input[type=text], [data-theme=dark] textarea, [data-theme=dark] select { background:rgba(255,255,255,.07); color:var(--ink); border-color:var(--line); }
+[data-theme=dark] .btn, [data-theme=dark] .tile, [data-theme=dark] .tap, [data-theme=dark] .seg button, [data-theme=dark] .stat, [data-theme=dark] .nav, [data-theme=dark] .calday, [data-theme=dark] .flashcard, [data-theme=dark] .stepval { background:rgba(255,255,255,.06); }
+[data-theme=dark] .calday.on { background:linear-gradient(160deg,var(--teal),var(--teal-d)); }
+[data-theme=dark] .mpage { background:#fdfbf2; color:#22301f; }
+[data-theme=dark] .mushaf .ayat { color:#22301f; }
