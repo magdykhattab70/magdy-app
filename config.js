@@ -8,7 +8,7 @@ const APP_TITLE = 'تطبيق د مجدي الشخصي';
 // ترتيب الأقسام وإظهارها. شيل اسم القسم عشان يختفي، أو غيّر ترتيبه.
 // أقسام جاهزة: money goal expenses quote goals habits water mood night intention gratitude question matrix precommit back salah tasbeeh wird quran am pm full baby kid family meals lunch reading cards wheel focus breath brain gym predict challenge nowithout deferred notes calc rewards tree score calendar stats games lesson week history fb ideas settings
 // وأي id من أقسامك الجديدة (CUSTOM تحت) تضيفه هنا.
-const SECTIONS = ['money', 'goal', 'expenses', 'quote', 'goals', 'habits', 'water', 'mood', 'night', 'intention', 'gratitude', 'question', 'matrix', 'precommit', 'back', 'salah', 'tasbeeh', 'wird', 'quran', 'am', 'pm', 'full', 'baby', 'kid', 'family', 'meals', 'lunch', 'reading', 'cards', 'wheel', 'focus', 'breath', 'brain', 'gym', 'predict', 'challenge', 'nowithout', 'deferred', 'notes', 'calc', 'rewards', 'tree', 'score', 'calendar', 'stats', 'games', 'lesson', 'week', 'history', 'fb', 'ideas', 'settings'];
+const SECTIONS = ['money', 'goal', 'expenses', 'quote', 'goals', 'habits', 'water', 'mood', 'trends', 'night', 'intention', 'gratitude', 'question', 'matrix', 'precommit', 'back', 'salah', 'tasbeeh', 'wird', 'quran', 'am', 'pm', 'full', 'baby', 'kid', 'family', 'meals', 'lunch', 'reading', 'cards', 'wheel', 'focus', 'breath', 'brain', 'gym', 'predict', 'challenge', 'nowithout', 'deferred', 'notes', 'calc', 'rewards', 'tree', 'score', 'calendar', 'stats', 'games', 'lesson', 'week', 'history', 'fb', 'ideas', 'settings'];
 
 // أقسام جديدة تضيفها بنفسك. الأنواع: notes (خانة كتابة) | checklist (قايمة تتعلّم) | links (روابط) | text (كلام ثابت)
 // لو في قايمة daily: true كل بند بيتحسب في الإنجاز اليومي (+١٪ لكل بند).
@@ -43,7 +43,7 @@ const AREAS = {
   home: { t: 'الرئيسية', ic: '🏠', secs: ['tree', 'quote', 'intention', 'goals', 'habits', 'matrix', 'precommit', 'question', 'night', 'gratitude', 'score'] },
   money: { t: 'الفلوس', ic: '💰', secs: ['money', 'goal', 'expenses', 'rewards', 'lesson'] },
   faith: { t: 'الدين', ic: '🕌', secs: ['salah', 'tasbeeh', 'wird', 'quran', 'am', 'pm', 'full'] },
-  health: { t: 'الصحة', ic: '💚', secs: ['mood', 'water', 'back', 'gym', 'breath', 'focus', 'brain'] },
+  health: { t: 'الصحة', ic: '💚', secs: ['mood', 'trends', 'water', 'back', 'gym', 'breath', 'focus', 'brain'] },
   learn: { t: 'التعلم والقراءة', ic: '📚', secs: ['reading', 'cards', 'notes', 'wheel'] },
   family: { t: 'العيلة والأكل', ic: '🍽️', secs: ['baby', 'kid', 'family', 'meals', 'lunch'] },
   football: { t: 'كورة', ic: '⚽', secs: ['games', 'predict'] },
@@ -315,7 +315,7 @@ const ICON_SVG = {
   tree: 'tree', quote: 'quote', intention: 'target', goals: 'flag', habits: 'check', matrix: 'grid', precommit: 'heart', question: 'question', night_s: 'moon', gratitude: 'heart', score: 'star',
   goal: 'flag', expenses: 'receipt', rewards: 'gift', lesson: 'book',
   salah: 'mosque', tasbeeh: 'beads', wird: 'book', quran: 'quran', am: 'sunrise', pm: 'sunset', full: 'scroll',
-  mood: 'moon', water: 'drop', back: 'spine', gym: 'dumbbell', breath: 'wind', focus: 'lotus', brain: 'brain',
+  mood: 'moon', trends: 'chart', water: 'drop', back: 'spine', gym: 'dumbbell', breath: 'wind', focus: 'lotus', brain: 'brain',
   reading: 'openbook', cards: 'cards', notes: 'pen', wheel: 'wheel',
   baby: 'baby', kid: 'person', meals: 'meal', lunch: 'bowl',
   games: 'ball', predict: 'crystal', calendar: 'calendar', stats: 'chart', challenge: 'medal', nowithout: 'ban', deferred: 'clock', week: 'calcheck',
