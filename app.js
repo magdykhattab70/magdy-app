@@ -1635,7 +1635,7 @@ function paint() {
   backRowEl.style.display = (sub || menuMode) ? '' : 'none';
   if (treeStrip) treeStrip.style.display = (a === 'home' && !menuMode) ? 'none' : '';
   if (subStrip) {
-    subStrip.style.display = isArea ? '' : 'none';
+    subStrip.style.display = (isArea && AREAS[a].secs.length > 1) ? '' : 'none';
     if (isArea) subStrip.replaceChildren(...AREAS[a].secs.map(id =>
       h('button', { type: 'button', class: 'subtab', 'aria-pressed': String(subState[a] === id), onclick: () => { subState[a] = id; paint(); window.scrollTo(0, 0); } },
         svgIcon(id, 'svgic'), h('span', {}, titleOf(id)))));
