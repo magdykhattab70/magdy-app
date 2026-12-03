@@ -1,5 +1,5 @@
 'use strict';
-const APP_V = 'v44';
+const APP_V = 'v45';
 // ---------- helpers ----------
 const _rc = Element.prototype.replaceChildren;
 Element.prototype.replaceChildren = function (...k) { _rc.apply(this, k.flat(Infinity).filter(x => x != null && x !== false)); };
@@ -1735,6 +1735,120 @@ BUILTIN.cards = () => {
 
 // night mode + settings
 
+
+// ===== أفلام ومسلسلات: مسلسلات بمواعيد الحلقات من TVmaze (مجاني بدون مفتاح) =====
+// مفيش أي موقع قرصنة: كل عنوان بنعرض مكانه الرسمي (القناة/المنصة) ولينك بحث على JustWatch اللي بيوريك المنصات القانونية في مصر.
+const CINEMA_SOURCES = [
+  ['us', 'أجنبي (أمريكا)', 'US'],
+  ['kr', 'كوري', 'KR'],
+  ['gb', 'بريطاني', 'GB'],
+];
+function jwLink(t) { return 'https://www.justwatch.com/eg/search?q=' + encodeURIComponent(t); }
+function tvCache(key, hours) {
+  const c = store.get('tv.' + key, null);
+  if (c && c.at && (Date.now() - c.at) < hours * 3600000) return c.list;
+  return null;
+}
+async function tvFetch(path) {
+  const r = await fetch('https://api.tvmaze.com' + path);
+  if (!r.ok) throw new Error('TVmaze رفض (' + r.status + ')');
+  return r.json();
+}
+BUILTIN.cinema = () => {
+  const wrap = h('div', {});
+  const st = { tab: 'us', list: null, loading: false, err: '', day: 0 };
+  const draw = () => {
+    const kids = [];
+    kids.push(h('div', { class: 'subtabs' }, ...CINEMA_SOURCES.map(([k, label]) => h('button', {
+      type: 'button', class: 'subtab', 'aria-pressed': String(st.tab === k),
+      onclick: () => { st.tab = k; st.list = null; st.err = ''; load(); },
+    }, label)), h('button', { type: 'button', class: 'subtab', 'aria-pressed': String(st.tab === 'web'), onclick: () => { st.tab = 'web'; st.list = null; st.err = ''; load(); } }, 'منصات ستريمنج')));
+    if (st.loading) kids.push(h('p', { class: 'note' }, 'بجيب المواعيد...'));
+    if (st.err) kids.push(h('div', { class: 'callout' }, h('p', {}, 'مش عارف أجيب المواعيد دلوقتي.'), h('p', { class: 'note', dir: 'ltr', style: 'text-align:left' }, st.err), h('button', { type: 'button', class: 'btn', onclick: load }, 'حاول تاني')));
+    if (st.list && !st.loading) {
+      if (!st.list.length) kids.push(h('p', { class: 'note' }, 'مفيش حلقات متسجلة النهاردة في القسم ده. جرّب قسم تاني أو بكرة.'));
+      for (const e of st.list) {
+        kids.push(h('div', { class: 'goal' },
+          h('div', { class: 'goalhead' }, h('b', {}, e.show), h('span', { class: 'note', style: 'margin:0' }, e.time)),
+          h('p', { class: 'note' }, (e.ep ? e.ep + ' · ' : '') + (e.where ? 'بيتعرض على ' + e.where : 'منصة رقمية')),
+          h('div', { class: 'cnt', style: 'gap:6px;flex-wrap:wrap' },
+            h('a', { class: 'btn', style: 'padding:6px 10px;text-decoration:none', href: jwLink(e.show), target: '_blank', rel: 'noopener noreferrer' }, 'أماكن المشاهدة القانونية'))));
+      }
+      kids.push(h('p', { class: 'note' }, 'المواعيد من TVmaze (مجاني). «أماكن المشاهدة» بيفتح JustWatch اللي بيوريك المنصات القانونية المتاحة في مصر — مفيش أي لينكات قرصنة.'));
+    }
+    wrap.replaceChildren(...kids);
+  };
+  const load = async () => {
+    st.loading = true; st.err = ''; draw();
+    try {
+      const d = new Date();
+      const iso = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+      const key = st.tab === 'web' ? 'web' : st.tab;
+      let list = tvCache(key + iso, 3);
+      if (!list) {
+        const raw = st.tab === 'web' ? await tvFetch('/schedule/web?date=' + iso) : await tvFetch('/schedule?country=' + st.tab.toUpperCase() + '&date=' + iso);
+        const OKTYPE = ['Scripted', 'Animation', 'Documentary', 'Reality'];
+        list = (raw || []).filter(x => x && x.show && OKTYPE.indexOf(x.show.type) >= 0 && !(x.show.genres || []).includes('News')).map(x => ({
+          show: x.show.name,
+          ep: x.name || (x.number ? 'حلقة ' + x.number : ''),
+          time: x.airstamp ? new Intl.DateTimeFormat('ar-EG', { hour: '2-digit', minute: '2-digit', timeZone: 'Africa/Cairo' }).format(new Date(x.airstamp)) : '',
+          where: (x.show.network && x.show.network.name) || (x.show.webChannel && x.show.webChannel.name) || '',
+          stamp: x.airstamp ? Date.parse(x.airstamp) : 0,
+        })).sort((a, b) => (a.stamp || 0) - (b.stamp || 0)).slice(0, 40);
+        store.set('tv.' + key + iso, { at: Date.now(), list });
+      }
+      st.list = list;
+    } catch (e) { st.err = (e && e.message) || 'خطأ في الشبكة'; st.list = null; }
+    st.loading = false; draw();
+  };
+  draw(); load();
+  return sec('cinema', 'أفلام ومسلسلات', 'مواعيد الحلقات + أماكن مشاهدة قانونية', wrap,
+    h('p', { class: 'note' }, 'بيانات مجانية من TVmaze. الأفلام والأعمال العربية محتاجة مصدر تاني (TMDB بمفتاح مجاني) — قوللي وأظبطه.'));
+};
+
+// ===== نشاط الأسبوع للعيلة =====
+const FAMILY_FUN = [
+  { t: 'حفلة موسيقى في البيت', w: 'البيت', c: 'مجاني', p: ['شغّل أغاني هادية', 'بطانية على الأرض', 'لعبة خشخشة أو طاسة'], d: 'نصف ساعة أغاني وهزّ للبيبي في النور الهادي.' },
+  { t: 'مشي في حديقة قريبة', w: 'بره', c: 'مجاني', p: ['عربة البنت', 'مية ولبس خفيف', 'مظلة أو كاب'], d: 'مشي هادي وقت العصر وشوية هواء نضيف.' },
+  { t: 'يوم الصور', w: 'البيت', c: 'مجاني', p: ['موبايل بذاكرة فاضية', 'بطانية بلون نضيف', 'لبس نضيف للبنت'], d: '١٠ صور لعيلة صغيرة، وتختاروا أحسن واحدة تتطبع.' },
+  { t: 'لعب مية في البانيو', w: 'البيت', c: 'مجاني', p: ['مية دافية', 'كوبيات بلاستيك', 'فوطة كبيرة'], d: '١٥ دقيقة لعب مية بمراقبة كاملة.' },
+  { t: 'حكاية قبل النوم بصوت', w: 'البيت', c: 'مجاني', p: ['كتاب قصص قصير', 'نور خافت'], d: 'حكاية ٥ دقايق بصوت هادي كل يوم قبل النوم.' },
+  { t: 'خبز أو عجين مع بعض', w: 'البيت', c: 'رخيص', p: ['دقيق ومية وخميرة', 'طبق كبير'], d: 'اعملوا عجينة بسيطة والبنت تلمس وتلعب.' },
+  { t: 'زيارة حديقة الحيوان', w: 'بره', c: 'رخيص', p: ['تذاكر', 'مية وسناكس', 'عربة'], d: 'ساعتين بالكتير، صباح بدري قبل الحر.' },
+  { t: 'ألبوم صور العيلة', w: 'البيت', c: 'رخيص', p: ['صور مطبوعة', 'ألبوم', 'قلم'], d: 'رتّبوا صور آخر ٣ شهور واكتبوا تحتها تاريخ.' },
+  { t: 'عزومة بسيطة للأهل', w: 'البيت', c: 'رخيص', p: ['شاي وحاجة حلوة', 'ترتيب الصالة'], d: 'عزومة خفيفة، الجو الاجتماعي بيفرق.' },
+  { t: 'وقت مساج للبيبي', w: 'البيت', c: 'مجاني', p: ['زيت أطفال', 'فوطة', 'أوضة دافية'], d: 'مساج ١٠ دقايق بعد الحمام — بيهدي البنت ويريّحها.' },
+  { t: 'رحلة سوق الحي', w: 'بره', c: 'مجاني', p: ['قايمة مشتريات', 'شنطة'], d: 'مشي قصير للسوق، البنت تتفرج على الناس والألوان.' },
+  { t: 'يوم من غير شاشات', w: 'البيت', c: 'مجاني', p: ['تحديد اليوم', 'لعبة أو كتاب بديل'], d: 'يوم كامل من غير موبايل في إيد الكبار قدام البنت.' },
+  { t: 'زرع حاجة بسيطة', w: 'البيت', c: 'رخيص', p: ['أصيص', 'تراب', 'بذور سريعة (جرجير)'], d: 'ازرعوا جرجير على الشباك وتابعوا النمو كل أسبوع.' },
+  { t: 'قهوة على البحر أو النيل', w: 'بره', c: 'رخيص', p: ['مشروب واحد', 'جلسة قريبة'], d: 'جلسة هادية نص ساعة تغيير جو.' },
+  { t: 'ليلة أفلام عائلية قصيرة', w: 'البيت', c: 'مجاني', p: ['فيلم كرتون قصير', 'فشار'], d: 'فيلم ٣٠ دقيقة والنور واطي.' },
+  { t: 'زيارة الجدود', w: 'بره', c: 'مجاني', p: ['ميعاد مسبق', 'لبس نضيف'], d: 'زيارة قصيرة بتفرح الكل وبتقوّي الصلة.' },
+];
+BUILTIN.familyfun = () => {
+  const done = store.get('familyfun', { weeks: {} });
+  const wk = (() => { const d = new Date(); const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())); const day = t.getUTCDay() || 7; t.setUTCDate(t.getUTCDate() + 4 - day); const y0 = new Date(Date.UTC(t.getUTCFullYear(), 0, 1)); return t.getUTCFullYear() + '-W' + String(Math.ceil((((t - y0) / 86400000) + 1) / 7)).padStart(2, '0'); })();
+  const idx = n => (Math.abs(Array.from(wk).reduce((a, ch) => a * 31 + ch.charCodeAt(0), 7)) + n) % FAMILY_FUN.length;
+  const cur = FAMILY_FUN[idx(0)];
+  const isDone = !!done.weeks[wk];
+  const card = (a, label, k) => h('div', { class: 'goal' },
+    h('div', { class: 'goalhead' }, h('b', {}, a.t), h('span', { class: 'note', style: 'margin:0' }, label)),
+    h('p', { class: 'note' }, a.d),
+    h('p', { class: 'note' }, 'المكان: ' + a.w + ' · التكلفة: ' + a.c),
+    h('div', { class: 'callout' }, h('b', {}, 'تحضير سريع'), ...a.p.map(x => h('p', { class: 'note', style: 'color:var(--ink);margin:2px 0' }, '• ' + x))),
+    k === 0 ? h('button', { type: 'button', class: 'btn' + (isDone ? '' : ' main'), onclick: () => { done.weeks[wk] = !isDone; store.set('familyfun', done); credit('familyfun-' + wk, true); draw(); } }, isDone ? 'اتعمل ✓' : 'خلصناها ✓') : null);
+  const box = h('div', {});
+  const draw = () => {
+    const rows = [card(cur, 'نشاط الأسبوع', 0)];
+    rows.push(h('div', { class: 'era' }, 'الأسابيع الجاية'));
+    for (let i = 1; i <= 3; i++) rows.push(card(FAMILY_FUN[idx(i)], 'بعد ' + i + ' أسبوع', i));
+    rows.push(h('p', { class: 'note' }, 'نشاط جديد كل أسبوع، مناسب لبنت ٩ شهور، في مصر، مجاني أو رخيص. اللي بيتعلم ✓ بيتحسب في إنجازك.'));
+    box.replaceChildren(...rows);
+  };
+  draw();
+  return sec('familyfun', 'نشاط الأسبوع للعيلة', 'نشاط جديد كل أسبوع — للبيت وبره', box);
+};
+
 BUILTIN.settings = () => {
   const apply = on => { if (on) document.documentElement.dataset.theme = 'dark'; else delete document.documentElement.dataset.theme; };
   const v = store.get('theme', { dark: false });
@@ -1800,7 +1914,7 @@ function backup() {
 }
 
 // ---------- boot ----------
-const TITLES = { salah: 'صلواتي', tasbeeh: 'التسبيح', intention: 'نية وتعلّم', gratitude: 'الامتنان', baby: 'سجل البنت', family: 'ركن العيلة', meals: 'الأكل والشراء', focus: 'جلسات التركيز', breath: 'تنفس', notes: 'ملاحظات', calc: 'الحاسبة', brain: 'لعبة الذاكرة', matrix: 'مصفوفة المهام', precommit: 'التزام بكرة', wheel: 'عجلة الحياة', deferred: 'قايمة المؤجل', reading: 'القراءة', nowithout: 'أيام من غير', challenge: 'تحدي الشهر', calendar: 'تقويم الشهر', stats: 'إحصائيات الشهر', score: 'درجة الإنتاجية', rewards: 'نقاطي', tree: 'شجرتك', gym: 'سجل التمرين', predict: 'توقعاتي', cards: 'كروت المراجعة', settings: 'الإعدادات', quote: 'اقتباس اليوم', trends: 'الاتجاهات', night: 'مراجعة الليلة', goals: 'أهدافي', habits: 'عاداتي', water: 'مية وحركة', mood: 'نومي وطاقتي', expenses: 'مصاريف اليوم', money: 'الفلوس', goal: 'هدف ١٠ سنين', back: 'الضهر', workout: 'تمرين البيت', games: 'الماتشات', lunch: 'الغداء', lesson: 'درس الفلوس', commit: 'الالتزامات', debts: 'الديون', zakat: 'الزكاة', question: 'سؤال اليوم', fb: 'فيسبوك', history: 'التاريخ', kid: 'ركن البنت', week: 'مراجعة الأسبوع', ideas: 'أفكار جديدة', wird: 'القرآن',quran: 'المصحف', am: 'أذكار الصباح', pm: 'أذكار المساء', full: 'الأذكار كاملة' };
+const TITLES = { cinema: 'أفلام ومسلسلات', familyfun: 'نشاط الأسبوع للعيلة', salah: 'صلواتي', tasbeeh: 'التسبيح', intention: 'نية وتعلّم', gratitude: 'الامتنان', baby: 'سجل البنت', family: 'ركن العيلة', meals: 'الأكل والشراء', focus: 'جلسات التركيز', breath: 'تنفس', notes: 'ملاحظات', calc: 'الحاسبة', brain: 'لعبة الذاكرة', matrix: 'مصفوفة المهام', precommit: 'التزام بكرة', wheel: 'عجلة الحياة', deferred: 'قايمة المؤجل', reading: 'القراءة', nowithout: 'أيام من غير', challenge: 'تحدي الشهر', calendar: 'تقويم الشهر', stats: 'إحصائيات الشهر', score: 'درجة الإنتاجية', rewards: 'نقاطي', tree: 'شجرتك', gym: 'سجل التمرين', predict: 'توقعاتي', cards: 'كروت المراجعة', settings: 'الإعدادات', quote: 'اقتباس اليوم', trends: 'الاتجاهات', night: 'مراجعة الليلة', goals: 'أهدافي', habits: 'عاداتي', water: 'مية وحركة', mood: 'نومي وطاقتي', expenses: 'مصاريف اليوم', money: 'الفلوس', goal: 'هدف ١٠ سنين', back: 'الضهر', workout: 'تمرين البيت', games: 'الماتشات', lunch: 'الغداء', lesson: 'درس الفلوس', commit: 'الالتزامات', debts: 'الديون', zakat: 'الزكاة', question: 'سؤال اليوم', fb: 'فيسبوك', history: 'التاريخ', kid: 'ركن البنت', week: 'مراجعة الأسبوع', ideas: 'أفكار جديدة', wird: 'القرآن',quran: 'المصحف', am: 'أذكار الصباح', pm: 'أذكار المساء', full: 'الأذكار كاملة' };
 // ===== أيقونات SVG =====
 function svgIcon(key, cls) {
   const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
@@ -2332,7 +2446,8 @@ const MORE_GROUPS = [
   { t: 'دين', ic: '🕌', secs: ['salah', 'tasbeeh', 'wird', 'quran', 'am', 'pm', 'full'] },
   { t: 'فلوس', ic: '💰', secs: ['money', 'goal', 'expenses', 'commit', 'debts', 'zakat', 'rewards', 'lesson'] },
   { t: 'صحة', ic: '💚', secs: ['mood', 'trends', 'water', 'workout', 'back', 'gym', 'breath', 'focus', 'brain'] },
-  { t: 'عيلة', ic: '👨‍👩‍👧', secs: ['baby', 'kid', 'family', 'meals', 'lunch', 'games', 'predict'] },
+  { t: 'ترفيه', ic: '🎬', secs: ['cinema'] },
+  { t: 'عيلة', ic: '👨‍👩‍👧', secs: ['familyfun', 'baby', 'kid', 'family', 'meals', 'lunch', 'games', 'predict'] },
   { t: 'تطوير', ic: '🎯', secs: ['tree', 'quote', 'intention', 'goals', 'habits', 'matrix', 'precommit', 'question', 'night', 'gratitude', 'score', 'reading', 'cards', 'notes', 'wheel', 'calendar', 'stats', 'challenge', 'nowithout', 'deferred', 'week', 'history', 'ideas', 'fb', 'calc', 'settings'] },
 ];
 function buildMore() {
@@ -2417,6 +2532,8 @@ const HOME_APPS = [
   { t: 'الأذكار والصلاة', ic: '🕌', go: () => showArea('faith') },
   { t: 'القرآن', ic: '📖', go: () => showSection('quran') },
   { t: 'الكورة', ic: '⚽', go: () => showSection('games') },
+  { t: 'أفلام ومسلسلات', ic: '🎬', go: () => showArea('media') },
+  { t: 'نشاط العيلة', ic: '🎨', go: () => showSection('familyfun') },
   { t: 'الصحة والرياضة', ic: '💚', go: () => showArea('health') },
   { t: 'العيلة والبنت', ic: '👨‍👩‍👧', go: () => showArea('family') },
   { t: 'الأهداف والعادات', ic: '🎯', go: () => showSection('goals') },
@@ -2486,4 +2603,4 @@ if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
     setInterval(() => reg.update().catch(() => {}), 1800000);
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') reg.update().catch(() => {}); });
   }).catch(() => {});
-      }
+                                                                                                                                      }
