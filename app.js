@@ -1598,7 +1598,7 @@ function backup() {
 }
 
 // ---------- boot ----------
-const TITLES = { salah: 'صلواتي', tasbeeh: 'التسبيح', intention: 'نية وتعلّم', gratitude: 'الامتنان', baby: 'سجل البنت', family: 'ركن العيلة', meals: 'الأكل والشراء', focus: 'جلسات التركيز', breath: 'تنفس', notes: 'ملاحظات', calc: 'الحاسبة', brain: 'لعبة الذاكرة', matrix: 'مصفوفة المهام', precommit: 'التزام بكرة', wheel: 'عجلة الحياة', deferred: 'قايمة المؤجل', reading: 'القراءة', nowithout: 'أيام من غير', challenge: 'تحدي الشهر', calendar: 'تقويم الشهر', stats: 'إحصائيات الشهر', score: 'درجة الإنتاجية', rewards: 'نقاطي', tree: 'شجرتك', gym: 'سجل التمرين', predict: 'توقعاتي', cards: 'كروت المراجعة', settings: 'الإعدادات', quote: 'اقتباس اليوم', trends: 'الاتجاهات', night: 'مراجعة الليلة', goals: 'أهدافي', habits: 'عاداتي', water: 'مية وحركة', mood: 'نومي وطاقتي', expenses: 'مصاريف اليوم', money: 'الفلوس', goal: 'هدف ١٠ سنين', back: 'الضهر', workout: 'تمرين البيت', games: 'الماتشات', lunch: 'الغداء', lesson: 'درس الفلوس', question: 'سؤال اليوم', fb: 'فيسبوك', history: 'التاريخ', kid: 'ركن البنت', week: 'مراجعة الأسبوع', ideas: 'أفكار جديدة', wird: 'القرآن',quran: 'المصحف', am: 'أذكار الصباح', pm: 'أذكار المساء', full: 'الأذكار كاملة' };
+const TITLES = { salah: 'صلواتي', tasbeeh: 'التسبيح', intention: 'نية وتعلّم', gratitude: 'الامتنان', baby: 'سجل البنت', family: 'ركن العيلة', meals: 'الأكل والشراء', focus: 'جلسات التركيز', breath: 'تنفس', notes: 'ملاحظات', calc: 'الحاسبة', brain: 'لعبة الذاكرة', matrix: 'مصفوفة المهام', precommit: 'التزام بكرة', wheel: 'عجلة الحياة', deferred: 'قايمة المؤجل', reading: 'القراءة', nowithout: 'أيام من غير', challenge: 'تحدي الشهر', calendar: 'تقويم الشهر', stats: 'إحصائيات الشهر', score: 'درجة الإنتاجية', rewards: 'نقاطي', tree: 'شجرتك', gym: 'سجل التمرين', predict: 'توقعاتي', cards: 'كروت المراجعة', settings: 'الإعدادات', quote: 'اقتباس اليوم', trends: 'الاتجاهات', night: 'مراجعة الليلة', goals: 'أهدافي', habits: 'عاداتي', water: 'مية وحركة', mood: 'نومي وطاقتي', expenses: 'مصاريف اليوم', money: 'الفلوس', goal: 'هدف ١٠ سنين', back: 'الضهر', workout: 'تمرين البيت', games: 'الماتشات', lunch: 'الغداء', lesson: 'درس الفلوس', commit: 'الالتزامات', debts: 'الديون', zakat: 'الزكاة', question: 'سؤال اليوم', fb: 'فيسبوك', history: 'التاريخ', kid: 'ركن البنت', week: 'مراجعة الأسبوع', ideas: 'أفكار جديدة', wird: 'القرآن',quran: 'المصحف', am: 'أذكار الصباح', pm: 'أذكار المساء', full: 'الأذكار كاملة' };
 // ===== أيقونات SVG =====
 function svgIcon(key, cls) {
   const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
@@ -1974,6 +1974,86 @@ function addStartHints() {
   }
 }
 
+
+// ===== الالتزامات الشهرية =====
+BUILTIN.commit = () => {
+  const v = store.get('commit', { items: [] });
+  const db = moneyDB(); const cur = mKey(today());
+  const inc = ((db.months[cur] || {}).income || []).reduce((a, x) => a + num(x.a), 0);
+  const box = h('div', {});
+  const draw = () => {
+    const total = v.items.reduce((a, x) => a + num(x.amt), 0);
+    const left = inc - total;
+    box.replaceChildren(
+      h('div', { class: 'grid' },
+        h('div', { class: 'stat' }, h('small', {}, 'الدخل الشهري'), h('b', {}, fmt(inc))),
+        h('div', { class: 'stat' }, h('small', {}, 'الالتزامات'), h('b', {}, fmt(total))),
+        h('div', { class: 'stat' }, h('small', {}, 'الفاضي'), h('b', {}, left < 0 ? 'ناقص ' + fmt(Math.abs(left)) : fmt(left)))),
+      ...v.items.map((x, i) => h('div', { class: 'row' }, h('b', {}, x.name), h('span', {}, fmt(num(x.amt)) + ' جنيه'),
+        h('button', { type: 'button', class: 'x', 'aria-label': 'مسح', onclick: () => { v.items.splice(i, 1); store.set('commit', v); draw(); } }, '✕'))),
+      h('p', { class: 'note' }, inc ? (left < 0 ? 'التزاماتك أكبر من دخلك — دي أهم حاجة تصلحها.' : 'فاضل ' + fmt(left) + ' جنيه بعد الالتزامات.') : 'سجّل مصادر دخلك الأول في قسم «الفلوس» عشان تشوف الفاضي.'));
+  };
+  draw();
+  const nm = h('input', { type: 'text', placeholder: 'إيجار، قسط، نت…' });
+  const am = h('input', { type: 'text', inputmode: 'decimal', placeholder: 'المبلغ في الشهر' });
+  const add = () => { const n = nm.value.trim(), a = num(am.value); if (!n || a <= 0) return; v.items.push({ name: n, amt: a }); store.set('commit', v); nm.value = ''; am.value = ''; draw(); };
+  return sec('commit', 'الالتزامات الشهرية', 'اللي لازم يتدفع كل شهر', box,
+    h('label', { class: 'f' }, 'الاسم', nm), h('label', { class: 'f' }, 'المبلغ في الشهر', am),
+    h('button', { type: 'button', class: 'btn main', onclick: add }, 'أضف التزام'),
+    h('p', { class: 'note' }, 'ده اللي بيوريك أمان الدخل: الدخل الشهري ناقص الالتزامات الثابتة.'));
+};
+
+// ===== الديون =====
+BUILTIN.debts = () => {
+  const v = store.get('debts', { items: [] });
+  const box = h('div', {});
+  const draw = () => {
+    const total = v.items.reduce((a, x) => a + num(x.amt), 0);
+    const paid = v.items.filter(x => x.paid).reduce((a, x) => a + num(x.amt), 0);
+    box.replaceChildren(
+      h('div', { class: 'grid' },
+        h('div', { class: 'stat' }, h('small', {}, 'إجمالي الديون'), h('b', {}, fmt(total))),
+        h('div', { class: 'stat' }, h('small', {}, 'اللي اتسدد'), h('b', {}, fmt(paid))),
+        h('div', { class: 'stat' }, h('small', {}, 'الباقي'), h('b', {}, fmt(total - paid)))),
+      ...v.items.map((x, i) => h('div', { class: 'row' },
+        h('b', { style: x.paid ? 'text-decoration:line-through;opacity:.6' : '' }, x.name),
+        h('span', {}, fmt(num(x.amt)) + ' جنيه'),
+        h('button', { type: 'button', class: 'x', 'aria-label': 'تسديد', onclick: () => { x.paid = !x.paid; store.set('debts', v); draw(); } }, x.paid ? '↺' : '✓'),
+        h('button', { type: 'button', class: 'x', 'aria-label': 'مسح', onclick: () => { v.items.splice(i, 1); store.set('debts', v); draw(); } }, '✕'))),
+      h('p', { class: 'note' }, 'علّم ✓ أول ما تسدد، والباقي بيتحدّث لوحده.'));
+  };
+  draw();
+  const nm = h('input', { type: 'text', placeholder: 'لحد مين أو على إيه' });
+  const am = h('input', { type: 'text', inputmode: 'decimal', placeholder: 'المبلغ' });
+  const add = () => { const n = nm.value.trim(), a = num(am.value); if (!n || a <= 0) return; v.items.push({ name: n, amt: a, paid: false }); store.set('debts', v); nm.value = ''; am.value = ''; draw(); };
+  return sec('debts', 'الديون', 'اللي عليك للناس', box,
+    h('label', { class: 'f' }, 'الاسم', nm), h('label', { class: 'f' }, 'المبلغ', am),
+    h('button', { type: 'button', class: 'btn main', onclick: add }, 'أضف دين'));
+};
+
+// ===== حاسبة الزكاة =====
+BUILTIN.zakat = () => {
+  const v = store.get('zakat', { cash: '', gold: '', invest: '', gram: '', debts: '' });
+  const box = h('div', {});
+  const calc = () => {
+    const cash = num(v.cash), gold = num(v.gold), inv = num(v.invest), deb = num(v.debts), gram = num(v.gram);
+    const net = Math.max(0, cash + gold * gram + inv - deb);
+    const nisab = gram > 0 ? 85 * gram : 0;
+    const due = nisab > 0 && net >= nisab ? net * 0.025 : 0;
+    box.replaceChildren(
+      h('div', { class: 'grid' },
+        h('div', { class: 'stat' }, h('small', {}, 'صافي المال'), h('b', {}, fmt(Math.round(net)))),
+        h('div', { class: 'stat' }, h('small', {}, 'الزكاة (٢.٥٪)'), h('b', {}, fmt(Math.round(due))))),
+      h('p', { class: 'note' }, gram <= 0 ? 'اكتب سعر جرام الذهب النهاردة عشان نحسب النصاب (٨٥ جرام).' : net < nisab ? 'المال أقل من النصاب (' + fmt(Math.round(nisab)) + ' جنيه)، مفيش زكاة.' : 'المال وصل النصاب، والزكاة ٢.٥٪ من صافي المال.'));
+  };
+  calc();
+  const f = (label, key, ph) => field(label, v[key], t => { v[key] = t; store.set('zakat', v); calc(); }, { numeric: 1 });
+  return sec('zakat', 'حاسبة الزكاة', '٢.٥٪ على المال اللي عدّى النصاب', box,
+    f('كاش في البنك أو معاك', 'cash'), f('وزن الدهب بالجرام', 'gold'), f('سعر جرام الذهب النهاردة', 'gram'),
+    f('استثمارات أو أسهم', 'invest'), f('ديون عليك', 'debts'),
+    h('p', { class: 'note' }, 'حساب تقديري بيساعدك، مش فتوى. الدهب والعقارات والديون ليها تفاصيل، اسأل شيخك.'));
+};
+
 // ===== زر الإضافة السريعة (مصروف / مية / مهمة) =====
 function toast(msg) {
   let t = document.getElementById('qtoast');
@@ -2046,7 +2126,7 @@ function toggleQuick(force) {
 // ===== المزيد: ٥ مجموعات + بحث =====
 const MORE_GROUPS = [
   { t: 'دين', ic: '🕌', secs: ['salah', 'tasbeeh', 'wird', 'quran', 'am', 'pm', 'full'] },
-  { t: 'فلوس', ic: '💰', secs: ['money', 'goal', 'expenses', 'rewards', 'lesson'] },
+  { t: 'فلوس', ic: '💰', secs: ['money', 'goal', 'expenses', 'commit', 'debts', 'zakat', 'rewards', 'lesson'] },
   { t: 'صحة', ic: '💚', secs: ['mood', 'trends', 'water', 'workout', 'back', 'gym', 'breath', 'focus', 'brain'] },
   { t: 'عيلة', ic: '👨‍👩‍👧', secs: ['baby', 'kid', 'family', 'meals', 'lunch', 'games', 'predict'] },
   { t: 'تطوير', ic: '🎯', secs: ['tree', 'quote', 'intention', 'goals', 'habits', 'matrix', 'precommit', 'question', 'night', 'gratitude', 'score', 'reading', 'cards', 'notes', 'wheel', 'calendar', 'stats', 'challenge', 'nowithout', 'deferred', 'week', 'history', 'ideas', 'fb', 'calc', 'settings'] },
