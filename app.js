@@ -1,5 +1,5 @@
 'use strict';
-const APP_V = 'v55';
+const APP_V = 'v56';
 // ---------- helpers ----------
 const _rc = Element.prototype.replaceChildren;
 Element.prototype.replaceChildren = function (...k) { _rc.apply(this, k.flat(Infinity).filter(x => x != null && x !== false)); };
@@ -2979,32 +2979,110 @@ function buildMenu() {
 
 
 // ===== قراءة بالصوت (Web Speech API، مجاني وبدون مفتاح) =====
-let SPEAKING = false;
-function speakStop() {
-  SPEAKING = false;
-  try { window.speechSynthesis.cancel(); } catch (e) {}
+// ملاحظات آيفون: سفاري بيرجّع أصوات فاضية أول مرة، وبيقطع النص الطويل،
+// فلازم نقسّم النص لمقاطع صغيرة، ونتأكد إن فيه صوت عربي متسطب، ونقول للمستخدم
+// لو مفيش صوت بدل ما يفضل ساكت.
+let SPEAKING = false, SPEAK_QUEUE = [], SPEAK_UNLOCKED = false;
+function speakStatus(txt) {
+  const el = document.getElementById('speakstat');
+  if (el) { el.textContent = txt || ''; el.style.display = txt ? 'block' : 'none'; }
+}
+function speakSetBtn(label, pressed) {
   const b = document.getElementById('speakbtn');
-  if (b) { b.textContent = 'اسمع'; b.setAttribute('aria-pressed', 'false'); }
+  if (b) { b.textContent = label; b.setAttribute('aria-pressed', pressed ? 'true' : 'false'); }
+}
+function speakStop() {
+  SPEAKING = false; SPEAK_QUEUE = [];
+  try { window.speechSynthesis.cancel(); } catch (e) {}
+  speakSetBtn('اسمع', false);
+  speakStatus('');
+}
+function speakChunks(text) {
+  const clean = String(text || '').replace(/[\u200c\u200d\u200e\u200f]/g, '').replace(/\s+/g, ' ').trim();
+  if (!clean) return [];
+  const parts = clean.split(/(?<=[.؟!:،؛])\s+/);
+  const out = []; let cur = '';
+  for (const p of parts) {
+    if (cur && (cur + ' ' + p).length > 160) { out.push(cur); cur = p; }
+    else cur = cur ? cur + ' ' + p : p;
+  }
+  if (cur) out.push(cur);
+  const fin = [];
+  for (const c of out) {
+    if (c.length <= 200) { fin.push(c); continue; }
+    let w = '';
+    for (const word of c.split(' ')) {
+      if (w && (w + ' ' + word).length > 160) { fin.push(w); w = word; } else w = w ? w + ' ' + word : word;
+    }
+    if (w) fin.push(w);
+  }
+  return fin.slice(0, 40);
+}
+function speakVoice() {
+  const vs = window.speechSynthesis.getVoices() || [];
+  const ar = vs.filter(v => /^ar/i.test(v.lang || ''));
+  if (!ar.length) return null;
+  return ar.find(v => /[-_]eg/i.test(v.lang)) || ar.find(v => /[-_]sa/i.test(v.lang)) || ar[0];
 }
 function speakText(text, btn) {
-  if (!('speechSynthesis' in window)) { alert('المتصفح ده مش بيدعم القراءة بالصوت.'); return; }
+  if (!('speechSynthesis' in window) || !window.SpeechSynthesisUtterance) {
+    speakStatus('المتصفح ده مش بيدعم القراءة بالصوت. جرّب من سفاري أو كروم.');
+    return;
+  }
   if (SPEAKING) { speakStop(); return; }
-  const clean = String(text || '').replace(/\s+/g, ' ').trim();
-  if (!clean) return;
-  try {
-    const u = new SpeechSynthesisUtterance(clean.slice(0, 3500));
+  const chunks = speakChunks(text);
+  if (!chunks.length) { speakStatus('مفيش كلام أقراه في الصفحة دي.'); return; }
+  try { window.speechSynthesis.cancel(); } catch (e) {}
+  if (window.speechSynthesis.paused) { try { window.speechSynthesis.resume(); } catch (e) {} }
+  SPEAKING = true; SPEAK_QUEUE = chunks.slice();
+  speakSetBtn('وقّف', true);
+  speakStatus('بجهّز الصوت...');
+  let started = false;
+  const watchdog = setTimeout(() => {
+    if (!started && SPEAKING) {
+      const v = speakVoice();
+      speakStatus(v ? 'الصوت مش راضي يبدأ. اتأكد إن مفتاح الصامت (Silent) مقفول في الآيفون، وجرّب تاني.'
+                   : 'مفيش صوت عربي متسطب على الجهاز. من إعدادات الآيفون: Accessibility › Spoken Content › Voices › Arabic، وجرّب تاني.');
+      speakStop();
+    }
+  }, 2200);
+  const next = () => {
+    if (!SPEAKING) { clearTimeout(watchdog); return; }
+    const t = SPEAK_QUEUE.shift();
+    if (!t) { clearTimeout(watchdog); speakStop(); return; }
+    let u;
+    try { u = new SpeechSynthesisUtterance(t); } catch (e) { clearTimeout(watchdog); speakStop(); speakStatus('الصوت مش راضي يشتغل على الجهاز ده.'); return; }
     u.lang = 'ar-EG';
-    const vs = (window.speechSynthesis.getVoices() || []).filter(v => /^ar/i.test(v.lang));
-    const eg = vs.find(v => /eg|egypt/i.test(v.lang + ' ' + v.name));
-    if (eg || vs[0]) u.voice = eg || vs[0];
-    u.rate = 0.95;
-    u.onend = () => speakStop();
-    u.onerror = () => speakStop();
-    SPEAKING = true;
-    if (btn) { btn.textContent = 'وقّف'; btn.setAttribute('aria-pressed', 'true'); }
-    window.speechSynthesis.speak(u);
-  } catch (e) { speakStop(); }
+    const v = speakVoice();
+    if (v) { u.voice = v; u.lang = v.lang || 'ar-EG'; }
+    u.rate = 0.95; u.pitch = 1; u.volume = 1;
+    u.onstart = () => { started = true; speakStatus('بيقرا...'); };
+    u.onend = () => { if (SPEAKING) next(); };
+    u.onerror = (ev) => {
+      const err = (ev && ev.error) || '';
+      clearTimeout(watchdog);
+      if (err === 'interrupted' || err === 'canceled') { speakStop(); return; }
+      speakStop();
+      speakStatus(err === 'not-allowed'
+        ? 'سفاري منع الصوت. دوس على «اسمع» تاني.'
+        : 'الصوت وقف (' + (err || 'خطأ') + '). اتأكد إن مفتاح الصامت مقفول وجرّب تاني.');
+    };
+    try { window.speechSynthesis.speak(u); }
+    catch (e) { clearTimeout(watchdog); speakStop(); speakStatus('الصوت مش راضي يشتغل على الجهاز ده.'); }
+  };
+  next();
 }
+// فكّ حظر الصوت في سفاري من أول لمسة على الشاشة
+document.addEventListener('pointerdown', function unlockSpeak() {
+  if (SPEAK_UNLOCKED || !('speechSynthesis' in window)) return;
+  SPEAK_UNLOCKED = true;
+  try {
+    const u = new SpeechSynthesisUtterance(' ');
+    u.volume = 0; u.lang = 'ar-EG';
+    window.speechSynthesis.speak(u);
+    window.speechSynthesis.cancel();
+  } catch (e) {}
+}, { passive: true });
 
 // ===== ترجمة قصيرة (MyMemory، مجاني وبدون مفتاح) =====
 BUILTIN.translate = () => {
@@ -3157,6 +3235,7 @@ function openApp(key) {
       h('button', { type: 'button', class: 'btn', onclick: closeApp }, '‹ الرئيسية'),
       h('div', { class: 'apptitle' }, svgIcon(M.icon, 'appic'), h('b', {}, M.t)),
       h('button', { type: 'button', class: 'btn', id: 'speakbtn', 'aria-pressed': 'false', onclick: (ev) => speakText(body.innerText, ev.currentTarget) }, 'اسمع')),
+    h('div', { id: 'speakstat', class: 'note', style: 'display:none;padding:6px 12px;text-align:center' }),
     h('div', { class: 'appinner' }, M.secs.length > 1 ? tabs : h('div', {}), body));
   draw();
   document.body.appendChild(view);
@@ -3220,4 +3299,4 @@ if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
     setInterval(() => reg.update().catch(() => {}), 1800000);
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') reg.update().catch(() => {}); });
   }).catch(() => {});
-  }
+                          }
