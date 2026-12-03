@@ -1,4 +1,5 @@
 'use strict';
+const APP_V = 'v40';
 // ---------- helpers ----------
 const _rc = Element.prototype.replaceChildren;
 Element.prototype.replaceChildren = function (...k) { _rc.apply(this, k.flat(Infinity).filter(x => x != null && x !== false)); };
@@ -1578,6 +1579,7 @@ BUILTIN.settings = () => {
   return sec('settings', 'الإعدادات', 'الشكل',
     check('الوضع الليلي', v.dark, on => { v.dark = on; store.set('theme', v); apply(on); }),
     h('p', { class: 'note' }, 'الاختيار بيتحفظ وبيشتغل أول ما تفتح الموقع.'),
+    h('p', { class: 'note' }, 'النسخة ' + APP_V + ' · ' + (('serviceWorker' in navigator && navigator.serviceWorker.controller) ? 'محدّث' : 'أول تحميل')),
     h('button', { type: 'button', class: 'btn', style: 'margin-top:10px', onclick: () => showArea('tools') }, 'نسخة احتياطية (تصدير/استيراد)'));
 };
 
@@ -2224,7 +2226,7 @@ function boot() {
   for (const id of SECTIONS) {
     const c = CUSTOM.find(x => x.id === id);
     let el;
-    try { el = c ? customSection(c) : (BUILTIN[id] ? BUILTIN[id]() : null); } catch (e) { console.error(id, e); el = h('section', { class: 'card', id }, h('p', {}, 'القسم ' + id + ' فيه مشكلة.')); }
+    try { el = c ? customSection(c) : (BUILTIN[id] ? BUILTIN[id]() : null); } catch (e) { console.error(id, e); el = h('section', { class: 'card', id }, h('p', {}, 'القسم ' + id + ' فيه مشكلة.'), h('p', { class: 'note', dir: 'ltr', style: 'text-align:left;word-break:break-word' }, (e && (e.name || 'Error') ) + ': ' + String((e && e.message) || e).slice(0, 140)), h('p', { class: 'note' }, 'النسخة ' + APP_V)); }
     if (!el) continue; el.dataset.area = areaOf(id); root.append(el);
   }
   const bk = document.getElementById('backup'); bk.append(backup()); bk.dataset.area = 'tools';
@@ -2242,4 +2244,13 @@ function boot() {
 }
 boot();
 
-if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+  const hadCtrl = !!navigator.serviceWorker.controller;
+  let reloaded = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (!hadCtrl || reloaded) return; reloaded = true; location.reload(); });
+  navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(reg => {
+    reg.update().catch(() => {});
+    setInterval(() => reg.update().catch(() => {}), 1800000);
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') reg.update().catch(() => {}); });
+  }).catch(() => {});
+                                }
