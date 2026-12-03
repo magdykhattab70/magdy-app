@@ -1,5 +1,5 @@
 'use strict';
-const APP_V = 'v53';
+const APP_V = 'v54';
 // ---------- helpers ----------
 const _rc = Element.prototype.replaceChildren;
 Element.prototype.replaceChildren = function (...k) { _rc.apply(this, k.flat(Infinity).filter(x => x != null && x !== false)); };
@@ -315,6 +315,137 @@ const BODY_GROUPS = {
 // ترتيب الأسبوع: ٠ = الأحد
 const BODY_PLAN = ['chest', 'back', 'legs', 'shoulders', 'arms', 'core', 'cardio'];
 const BODY_NAMES = ['الأحد', 'الاتنين', 'التلات', 'الأربع', 'الخميس', 'الجمعة', 'السبت'];
+// ===== العيادة: المرضى والمواعيد وملاحظات الكشف =====
+function clinicData() {
+  const v = store.get('clinic', { p: [], a: [], v: [] });
+  if (!Array.isArray(v.p)) v.p = []; if (!Array.isArray(v.a)) v.a = []; if (!Array.isArray(v.v)) v.v = [];
+  return v;
+}
+function clinicSave(v) { store.set('clinic', v); }
+BUILTIN.clinic = () => {
+  const wrap = h('div', {});
+  let tab = 'today', openId = null;
+  const apptRow = (D, a, redraw) => {
+    const pt = D.p.find(x => x.id === a.pid);
+    return h('div', { class: 'goal' },
+      h('div', { class: 'goalhead' }, h('b', {}, (pt ? pt.name : 'مريض')), h('span', { class: 'note', style: 'margin:0' }, a.d + (a.t ? ' · ' + a.t : ''))),
+      a.note ? h('p', { class: 'note' }, a.note) : null,
+      h('div', { class: 'cnt', style: 'gap:6px' },
+        h('button', { type: 'button', class: 'btn', style: 'padding:6px 10px', onclick: () => {
+          D.v.push({ id: 'v' + Date.now(), pid: a.pid, d: a.d, note: a.note || '' });
+          const i = D.a.indexOf(a); if (i >= 0) D.a.splice(i, 1);
+          clinicSave(D); redraw();
+        } }, 'خلص الكشف ✓'),
+        h('button', { type: 'button', class: 'btn', style: 'padding:6px 10px', onclick: () => {
+          const i = D.a.indexOf(a); if (i >= 0) D.a.splice(i, 1); clinicSave(D); redraw();
+        } }, 'شيل')));
+  };
+  const patientCard = (D, id) => {
+    const pt = D.p.find(x => x.id === id) || { name: 'مريض', phone: '' };
+    const vs = D.v.filter(x => x.pid === id).sort((x, y) => (y.d || '').localeCompare(x.d || ''));
+    const as = D.a.filter(x => x.pid === id).sort((x, y) => (x.d + x.t).localeCompare(y.d + y.t));
+    const note = h('input', { type: 'text', placeholder: 'ملاحظة الكشف' });
+    const date = h('input', { type: 'date', value: today() });
+    const addV = () => {
+      if (!note.value.trim()) return;
+      D.v.push({ id: 'v' + Date.now(), pid: id, d: date.value || today(), note: note.value.trim() });
+      clinicSave(D); note.value = ''; draw();
+    };
+    inpEnter(note, addV);
+    return [
+      h('div', { class: 'cnt' }, h('button', { type: 'button', class: 'btn', onclick: () => { openId = null; draw(); } }, 'رجوع')),
+      h('div', { class: 'era' }, pt.name),
+      h('p', { class: 'note' }, pt.phone || 'من غير تليفون'),
+      h('div', { class: 'era' }, 'زيارة جديدة'),
+      h('label', { class: 'f' }, 'التاريخ', date),
+      h('label', { class: 'f' }, 'الملاحظة', note),
+      h('button', { type: 'button', class: 'btn main', onclick: addV }, 'سجّل الزيارة'),
+      h('div', { class: 'era' }, 'المواعيد · ' + fmt(as.length)),
+      ...(as.length ? as.map(a => h('div', { class: 'row' }, h('b', {}, a.d + (a.t ? ' · ' + a.t : '')), h('span', {}, a.note || ''))) : [h('p', { class: 'note' }, 'مفيش مواعيد.')]),
+      h('div', { class: 'era' }, 'الزيارات · ' + fmt(vs.length)),
+      ...(vs.length ? vs.map(v => h('div', { class: 'goal' }, h('div', { class: 'goalhead' }, h('b', {}, v.d), h('span', { class: 'note', style: 'margin:0' }, 'زيارة')), h('p', { class: 'note' }, v.note || ''))) : [h('p', { class: 'note' }, 'مفيش زيارات.')]),
+    ];
+  };
+  const draw = () => {
+    const D = clinicData();
+    const kids = [];
+    kids.push(h('div', { class: 'subtabs', style: 'flex-wrap:nowrap;overflow-x:auto;padding:2px 0 6px;scrollbar-width:none;white-space:nowrap' },
+      ...[['today', 'النهاردة'], ['appts', 'المواعيد'], ['pat', 'المرضى']].map(([k, l]) => h('button', {
+        type: 'button', class: 'subtab', 'aria-pressed': String(tab === k && !openId),
+        onclick: () => { tab = k; openId = null; draw(); },
+      }, l))));
+    if (openId) { kids.push(...patientCard(D, openId)); wrap.replaceChildren(...kids); return; }
+    if (tab === 'today') {
+      const d = today();
+      const list = D.a.filter(a => a.d === d).sort((x, y) => (x.t || '').localeCompare(y.t || ''));
+      kids.push(h('div', { class: 'era' }, 'مواعيد النهاردة · ' + fmt(list.length)));
+      if (!list.length) kids.push(h('p', { class: 'note' }, 'مفيش مواعيد النهاردة. ضيف من تاب «المواعيد».'));
+      for (const a of list) kids.push(apptRow(D, a, draw));
+      kids.push(h('div', { class: 'era' }, 'آخر زيارات'));
+      const vs = D.v.slice().sort((x, y) => (y.d || '').localeCompare(x.d || '')).slice(0, 5);
+      if (!vs.length) kids.push(h('p', { class: 'note' }, 'لسه مفيش زيارات متسجلة.'));
+      for (const v of vs) {
+        const pt = D.p.find(x => x.id === v.pid);
+        kids.push(h('div', { class: 'row' }, h('b', {}, (pt ? pt.name : 'مريض') + ' · ' + v.d), h('span', {}, (v.note || '').slice(0, 40))));
+      }
+    }
+    if (tab === 'appts') {
+      const d = today();
+      const up = D.a.filter(a => a.d >= d).sort((x, y) => (x.d + x.t).localeCompare(y.d + y.t));
+      const name = h('input', { type: 'text', placeholder: 'اسم المريض' });
+      const date = h('input', { type: 'date', value: d });
+      const time = h('input', { type: 'time', value: '18:00' });
+      const note = h('input', { type: 'text', placeholder: 'ملاحظة (اختياري)' });
+      const add = () => {
+        const n = name.value.trim(); if (!n) return;
+        let pt = D.p.find(x => x.name === n);
+        if (!pt) { pt = { id: 'p' + Date.now(), name: n, phone: '' }; D.p.push(pt); }
+        D.a.push({ id: 'a' + Date.now(), pid: pt.id, d: date.value || d, t: time.value || '', note: note.value.trim() });
+        clinicSave(D); name.value = ''; note.value = ''; draw();
+      };
+      inpEnter(name, add); inpEnter(note, add);
+      kids.push(h('div', { class: 'era' }, 'موعد جديد'),
+        h('label', { class: 'f' }, 'المريض', name),
+        h('label', { class: 'f' }, 'التاريخ', date),
+        h('label', { class: 'f' }, 'الساعة', time),
+        h('label', { class: 'f' }, 'ملاحظة', note),
+        h('button', { type: 'button', class: 'btn main', onclick: add }, 'أضف الموعد'));
+      kids.push(h('div', { class: 'era' }, 'المواعيد الجاية · ' + fmt(up.length)));
+      if (!up.length) kids.push(h('p', { class: 'note' }, 'مفيش مواعيد جاية.'));
+      for (const a of up) kids.push(apptRow(D, a, draw));
+    }
+    if (tab === 'pat') {
+      const nIn = h('input', { type: 'text', placeholder: 'اسم المريض' });
+      const phIn = h('input', { type: 'text', inputmode: 'tel', placeholder: 'التليفون (اختياري)' });
+      const add = () => {
+        const n = nIn.value.trim(); if (!n) return;
+        D.p.push({ id: 'p' + Date.now(), name: n, phone: phIn.value.trim() });
+        clinicSave(D); nIn.value = ''; phIn.value = ''; draw();
+      };
+      inpEnter(nIn, add); inpEnter(phIn, add);
+      kids.push(h('div', { class: 'era' }, 'مريض جديد'),
+        h('label', { class: 'f' }, 'الاسم', nIn), h('label', { class: 'f' }, 'التليفون', phIn),
+        h('button', { type: 'button', class: 'btn main', onclick: add }, 'أضف المريض'));
+      kids.push(h('div', { class: 'era' }, 'المرضى · ' + fmt(D.p.length)));
+      if (!D.p.length) kids.push(h('p', { class: 'note' }, 'لسه مفيش مرضى مسجلين.'));
+      for (const pt of D.p) {
+        const vc = D.v.filter(x => x.pid === pt.id).length;
+        kids.push(h('div', { class: 'goal' },
+          h('div', { class: 'goalhead' }, h('b', {}, pt.name), h('span', { class: 'note', style: 'margin:0' }, fmt(vc) + ' زيارة')),
+          h('p', { class: 'note' }, pt.phone || 'من غير تليفون'),
+          h('div', { class: 'cnt', style: 'gap:6px' },
+            h('button', { type: 'button', class: 'btn', style: 'padding:6px 10px', onclick: () => { openId = pt.id; draw(); } }, 'ملف المريض'),
+            h('button', { type: 'button', class: 'btn', style: 'padding:6px 10px', onclick: () => {
+              D.a.push({ id: 'a' + Date.now(), pid: pt.id, d: today(), t: '', note: 'كشف' }); clinicSave(D); tab = 'today'; draw();
+            } }, 'موعد النهاردة'))));
+      }
+    }
+    kids.push(h('p', { class: 'note' }, 'كل البيانات على جهازك بس. امسح نسخة احتياطية من الإعدادات لو عايز تنقلها.'));
+    wrap.replaceChildren(...kids);
+  };
+  draw();
+  return sec('clinic', 'العيادة', 'المرضى والمواعيد وملاحظات الكشف — كله على جهازك', wrap);
+};
 BUILTIN.body = () => {
   const log = store.get('body.log', {});
   const key = today();
@@ -2235,7 +2366,7 @@ function backup() {
 }
 
 // ---------- boot ----------
-const TITLES = { cinema: 'أفلام ومسلسلات', familyfun: 'نشاط الأسبوع للعيلة', salah: 'صلواتي', tasbeeh: 'التسبيح', intention: 'نية وتعلّم', gratitude: 'الامتنان', baby: 'سجل البنت', family: 'ركن العيلة', meals: 'الأكل والشراء', focus: 'جلسات التركيز', breath: 'تنفس', notes: 'ملاحظات', calc: 'الحاسبة', brain: 'لعبة الذاكرة', matrix: 'مصفوفة المهام', precommit: 'التزام بكرة', wheel: 'عجلة الحياة', deferred: 'قايمة المؤجل', reading: 'القراءة', nowithout: 'أيام من غير', challenge: 'تحدي الشهر', calendar: 'تقويم الشهر', stats: 'إحصائيات الشهر', score: 'درجة الإنتاجية', rewards: 'نقاطي', tree: 'شجرتك', gym: 'سجل التمرين', body: 'الجسم كامل', predict: 'توقعاتي', cards: 'كروت المراجعة', settings: 'الإعدادات', quote: 'اقتباس اليوم', trends: 'الاتجاهات', night: 'مراجعة الليلة', goals: 'أهدافي', habits: 'عاداتي', water: 'مية وحركة', mood: 'نومي وطاقتي', expenses: 'مصاريف اليوم', money: 'الفلوس', goal: 'هدف ١٠ سنين', back: 'الضهر', workout: 'تمرين البيت', games: 'الماتشات', lunch: 'الغداء', lesson: 'درس الفلوس', commit: 'الالتزامات', debts: 'الديون', zakat: 'الزكاة', question: 'سؤال اليوم', fb: 'فيسبوك', history: 'التاريخ', kid: 'ركن البنت', week: 'مراجعة الأسبوع', ideas: 'أفكار جديدة', wird: 'القرآن',quran: 'المصحف', am: 'أذكار الصباح', pm: 'أذكار المساء', full: 'الأذكار كاملة' };
+const TITLES = { cinema: 'أفلام ومسلسلات', familyfun: 'نشاط الأسبوع للعيلة', salah: 'صلواتي', tasbeeh: 'التسبيح', intention: 'نية وتعلّم', gratitude: 'الامتنان', baby: 'سجل البنت', family: 'ركن العيلة', meals: 'الأكل والشراء', focus: 'جلسات التركيز', breath: 'تنفس', notes: 'ملاحظات', calc: 'الحاسبة', brain: 'لعبة الذاكرة', matrix: 'مصفوفة المهام', precommit: 'التزام بكرة', wheel: 'عجلة الحياة', deferred: 'قايمة المؤجل', reading: 'القراءة', nowithout: 'أيام من غير', challenge: 'تحدي الشهر', calendar: 'تقويم الشهر', stats: 'إحصائيات الشهر', score: 'درجة الإنتاجية', rewards: 'نقاطي', tree: 'شجرتك', gym: 'سجل التمرين', body: 'الجسم كامل', clinic: 'العيادة', predict: 'توقعاتي', cards: 'كروت المراجعة', settings: 'الإعدادات', quote: 'اقتباس اليوم', trends: 'الاتجاهات', night: 'مراجعة الليلة', goals: 'أهدافي', habits: 'عاداتي', water: 'مية وحركة', mood: 'نومي وطاقتي', expenses: 'مصاريف اليوم', money: 'الفلوس', goal: 'هدف ١٠ سنين', back: 'الضهر', workout: 'تمرين البيت', games: 'الماتشات', lunch: 'الغداء', lesson: 'درس الفلوس', commit: 'الالتزامات', debts: 'الديون', zakat: 'الزكاة', question: 'سؤال اليوم', fb: 'فيسبوك', history: 'التاريخ', kid: 'ركن البنت', week: 'مراجعة الأسبوع', ideas: 'أفكار جديدة', wird: 'القرآن',quran: 'المصحف', am: 'أذكار الصباح', pm: 'أذكار المساء', full: 'الأذكار كاملة' };
 // ===== أيقونات SVG =====
 function svgIcon(key, cls) {
   const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
@@ -2862,7 +2993,8 @@ const MODULES = {
   calendar: { t: 'التقويم', icon: 'calendar', secs: ['calendar', 'stats', 'score', 'trends'] },
   notes: { t: 'ملاحظات وتذكير', icon: 'pen', secs: ['notes', 'ideas'] },
   planner: { t: 'مخطط المحتوى', icon: 'chat', secs: ['fb', 'history', 'ideas'] },
-  tools: { t: 'أدوات', icon: 'gear', secs: ['calc', 'brain', 'wheel', 'breath', 'focus', 'rewards', 'tree'] },
+  tools: { t: 'أدوات', icon: 'calc', secs: ['calc', 'brain', 'wheel', 'breath', 'focus', 'rewards', 'tree'] },
+  clinic: { t: 'العيادة', icon: 'person', secs: ['clinic'] },
   settings: { t: 'الإعدادات', icon: 'gear', secs: ['settings'] },
 };
 const HOME_APPS = [
@@ -2873,13 +3005,14 @@ const HOME_APPS = [
   { t: 'الكورة', icon: 'ball', app: 'games' },
   { t: 'أفلام ومسلسلات', icon: 'film', app: 'media' },
   { t: 'الصحة والرياضة', icon: 'dumbbell', app: 'health' },
+  { t: 'العيادة', icon: 'person', app: 'clinic' },
   { t: 'العيلة والبنت', icon: 'family', app: 'family' },
   { t: 'الأهداف والعادات', icon: 'target', app: 'goals' },
   { t: 'المهام', icon: 'grid', app: 'tasks' },
   { t: 'التقويم', icon: 'calendar', app: 'calendar' },
   { t: 'ملاحظات وتذكير', icon: 'pen', app: 'notes' },
   { t: 'مخطط المحتوى', icon: 'chat', app: 'planner' },
-  { t: 'أدوات', icon: 'gear', app: 'tools' },
+  { t: 'أدوات', icon: 'calc', app: 'tools' },
   { t: 'الإعدادات', icon: 'gear', app: 'settings' },
 ];
 let appScroll = 0;
@@ -2910,7 +3043,7 @@ function openApp(key) {
     h('div', { class: 'appbar' },
       h('button', { type: 'button', class: 'btn', onclick: closeApp }, '‹ الرئيسية'),
       h('div', { class: 'apptitle' }, svgIcon(M.icon, 'appic'), h('b', {}, M.t))),
-    h('div', { class: 'appinner' }, tabs, body));
+    h('div', { class: 'appinner' }, M.secs.length > 1 ? tabs : h('div', {}), body));
   draw();
   document.body.appendChild(view);
   document.documentElement.style.overflow = 'hidden';
@@ -2973,4 +3106,4 @@ if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
     setInterval(() => reg.update().catch(() => {}), 1800000);
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') reg.update().catch(() => {}); });
   }).catch(() => {});
-    }
+                                                                         }
