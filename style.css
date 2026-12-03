@@ -228,3 +228,24 @@ body[data-area=track] { --teal:#3f5a9e; --teal-d:#2e4476; --btn-hi:rgba(251,252,
 
 /* أدوات: محايد هادي */
 body[data-area=tools] { --teal:#5f7a6d; --teal-d:#485f54; }
+
+/* ===== أيقونات SVG ===== */
+.svgic { width:20px; height:20px; flex:none; }
+.svgic.big { width:30px; height:30px; }
+.navtab .svgic { width:22px; height:22px; }
+.menubtn .svgic { width:20px; height:20px; }
+
+/* ===== شريط الشجرة (ظاهر في كل الشاشات) ===== */
+.treestrip { display:flex; align-items:center; gap:8px; width:100%; margin:6px 0 2px; padding:8px 14px; border-radius:999px; border:1px solid var(--line); background:linear-gradient(165deg,var(--btn-hi),var(--btn-lo)); color:var(--ink); font-size:13px; font-weight:600; box-shadow:0 3px 8px rgba(44,56,51,.12), inset 0 1px 0 rgba(255,255,255,.9); }
+.treestrip .ts-bar { flex:1; height:6px; border-radius:999px; background:rgba(44,56,51,.10); overflow:hidden; }
+.treestrip .ts-bar > span { display:block; height:100%; border-radius:999px; background:linear-gradient(90deg,var(--teal),var(--teal-d)); }
+[data-theme=dark] .treestrip { background:linear-gradient(165deg,rgba(255,255,255,.12),rgba(255,255,255,.05)); }
+
+/* ===== كلمة النهاردة ===== */
+.dailyline { margin:14px 0 4px; }
+.dailyline .linetxt { font-size:17px; line-height:1.9; margin:4px 0 0; }
+
+/* ===== اقتراح النهاردة ===== */
+.suggest { border:1.5px dashed var(--teal); border-radius:18px; padding:10px 12px; margin:8px 0; background:rgba(255,255,255,.35); }
+.suggest .sg-t { font-size:16px; font-weight:700; margin:4px 0 2px; }
+[data-theme=dark] .suggest { background:rgba(255,255,255,.04); }
