@@ -8,7 +8,7 @@ BUILTIN.ai = () => {
   const ta = h('textarea', { rows: 4, placeholder: 'اكتب سؤالك أو الكلام اللي عايز تلخصه' });
   const out = h('div', {});
   const state = h('p', { class: 'note' }, '');
-  const refresh = () => { state.textContent = localStorage.getItem(KEY) ? 'المفتاح محفوظ على الجهاز ده.' : 'لسه مفيش مفتاح. من aistudio.google.com بيتعمل مفتاح مجاني.'; };
+  const refresh = () => { state.textContent = localStorage.getItem(KEY) ? 'المفتاح محفوظ على الجهاز ده.' : 'مفيش مفتاح بديل محفوظ. مش لازم.'; };
   refresh();
   const save = () => {
     const v = keyInp.value.trim();
@@ -18,30 +18,40 @@ BUILTIN.ai = () => {
     refresh();
   };
   const clear = () => { localStorage.removeItem(KEY); refresh(); };
+  const WORKER = 'https://magdy-ai.magdykhattab70.workers.dev';
+  const show = (t) => out.replaceChildren(h('div', { class: 'card' }, h('p', { style: 'font-size:15px;line-height:1.9;margin:0;white-space:pre-wrap' }, t)),
+    h('p', { class: 'note' }, 'رد آلي، راجعه قبل ما تعتمد عليه، خصوصًا في الصحة والفلوس.'));
+  const viaWorker = async (q) => {
+    const r = await fetch(WORKER, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ prompt: q }) });
+    const j = await r.json();
+    if (!j || !j.text) throw new Error('empty');
+    return j.text;
+  };
+  const viaGemini = async (q, k) => {
+    const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': k },
+      body: JSON.stringify({ contents: [{ parts: [{ text: 'جاوب بالعربي المصري باختصار وبشكل عملي.\n' + q }] }] })
+    });
+    const j = await r.json();
+    const t = j && j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts && j.candidates[0].content.parts[0].text;
+    if (!t) throw new Error('empty');
+    return t;
+  };
   const go = async () => {
-    const q = ta.value.trim();
-    const k = localStorage.getItem(KEY);
+    const q = ta.value.trim().slice(0, 2000);
     if (!q) return;
-    if (!k) { out.replaceChildren(h('p', { class: 'note' }, 'ضيف المفتاح الأول.')); return; }
     out.replaceChildren(h('p', { class: 'note' }, 'بفكر...'));
-    try {
-      const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': k },
-        body: JSON.stringify({ contents: [{ parts: [{ text: 'جاوب بالعربي المصري باختصار وبشكل عملي.\n' + q.slice(0, 4000) }] }] })
-      });
-      const j = await r.json();
-      const t = j && j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts && j.candidates[0].content.parts[0].text;
-      if (!t) throw new Error('empty');
-      out.replaceChildren(h('div', { class: 'card' }, h('p', { style: 'font-size:15px;line-height:1.9;margin:0;white-space:pre-wrap' }, t)),
-        h('p', { class: 'note' }, 'رد آلي، راجعه قبل ما تعتمد عليه، خصوصًا في الصحة والفلوس.'));
-    } catch (e) {
-      out.replaceChildren(h('p', { class: 'note' }, 'الرد مش راضي يجي. اتأكد من المفتاح والنت وجرّب تاني.'));
+    try { show(await viaWorker(q)); return; } catch (e) { /* جرّب المفتاح الشخصي لو موجود */ }
+    const k = localStorage.getItem(KEY);
+    if (k) {
+      try { show(await viaGemini(q, k)); return; } catch (e) { /* تحت */ }
     }
+    out.replaceChildren(h('p', { class: 'note' }, 'المساعد مش راضي يرد دلوقتي. الخدمة المجانية ليها حد يومي، جرّب تاني بعد شوية.'));
   };
   wrap.append(
-    h('p', { class: 'note' }, 'مساعد بيرد ويلخص ويشرح. بيشتغل بمفتاح مجاني من Google بتحطه بنفسك، والمفتاح بيفضل على جهازك ومش بيتبعت لأي حد غير Google.'),
-    h('label', { class: 'f' }, 'المفتاح', keyInp),
+    h('p', { class: 'note' }, 'مساعد بيرد ويلخص ويشرح بالعربي، مجاني وبيشتغل من غير أي إعداد. السؤال بيتبعت لخدمة Cloudflare AI. لو الحد اليومي خلص، تقدر تحط مفتاح Gemini مجاني بتاعك كبديل اختياري، وبيفضل على جهازك.'),
+    h('label', { class: 'f' }, 'مفتاح Gemini (اختياري)', keyInp),
     h('div', { class: 'cnt', style: 'gap:8px' },
       h('button', { type: 'button', class: 'btn', onclick: save }, 'احفظ المفتاح'),
       h('button', { type: 'button', class: 'btn', onclick: clear }, 'امسح المفتاح')),
