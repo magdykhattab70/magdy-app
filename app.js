@@ -1617,6 +1617,8 @@ function areaOf(id) {
   for (const [a, def] of Object.entries(AREAS)) if (def.secs.includes(id)) return a;
   return 'tools';
 }
+if (!TITLES.play) { TITLES.play = 'ألعاب'; ICONS.play = '🎮'; }
+if (typeof registerGames === 'function' && !BUILTIN.play) registerGames();
 function titleOf(id) { const c = CUSTOM.find(x => x.id === id); return c ? c.title : TITLES[id]; }
 function paint() {
   const a = currentArea;
