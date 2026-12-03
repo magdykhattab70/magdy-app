@@ -86,71 +86,130 @@ function sec(id, heading, label, ...kids) { return h('section', { class: 'card',
 // ---------- sections ----------
 const BUILTIN = {};
 
-// ----- money: professional personal finance tracker -----
+// ----- money: ميزانية شهرية بالشهر الحالي + تاريخ الشهور -----
+const MONTH_NAMES = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+function mKey(iso) { return iso.slice(0, 7); }
+function ar(n) { return String(n).replace(/[0-9]/g, d => '٠١٢٣٤٥٦٧٨٩'[+d]); }
+function mName(k) { return ar(+k.split('-')[1]); }
+function mLabel(k) { return mName(k) + ' / ' + ar(+k.split('-')[0]); }
+function moneyDB() {
+  const cur = mKey(today());
+  let db = store.get('money3', null);
+  if (!db) {
+    const old = store.get('money2', null) || {};
+    db = { months: {}, order: [] };
+    db.months[cur] = {
+      income: old.income || [], budgets: old.budgets || {},
+      certs: old.certs || '٠', gold: old.gold || '٠', reserve: old.reserve || '٠', other: old.other || '٠', gam3eya: old.gam3eya || '٠',
+    };
+    db.order.push(cur);
+    store.set('money3', db);
+  }
+  if (!db.months[cur]) {
+    const lastKey = db.order[db.order.length - 1];
+    const src = db.months[lastKey] || { income: [], budgets: {} };
+    db.months[cur] = {
+      income: (src.income || []).map(x => ({ t: x.t, a: x.a })),
+      budgets: Object.assign({}, src.budgets || {}),
+      certs: src.certs || '٠', gold: src.gold || '٠', reserve: src.reserve || '٠', other: src.other || '٠', gam3eya: src.gam3eya || '٠',
+    };
+    db.order.push(cur);
+    store.set('money3', db);
+  }
+  return db;
+}
 BUILTIN.money = () => {
-  const old = store.get('money', {});
-  const v = store.get('money2', {
-    income: old.income ? [{ t: 'الدخل (مثال، عدّله)', a: old.income }] : [],
-    budgets: {},
-    certs: '٠', gold: '٠', reserve: old.reserve || '٠', other: '٠', gam3eya: old.gamea || '٠',
-  });
+  const db = moneyDB();
+  const cur = mKey(today());
+  let view = cur;
+  let panel = null;
+  const wrap = h('div', {});
   const exp = store.get('expenses', { items: [] });
-  const mk = today().split('-').slice(0, 2).join('-');
-  const monthExp = exp.items.filter(x => x.d.startsWith(mk));
-  const actualByCat = {}; for (const x of monthExp) actualByCat[x.cat] = (actualByCat[x.cat] || 0) + x.amt;
   const SAVINGS_CATS = ['جمعية', 'ادخار', 'دهب'];
-  const view = h('div', {}), incBox = h('div', {}), budBox = h('div', {}), nwBox = h('div', {});
-  const incomeTotal = () => v.income.reduce((a, x) => a + num(x.a), 0);
-  const budgetTotal = () => EXP_CATS.reduce((a, c) => a + num(v.budgets[c] || '٠'), 0);
-  const spentTotal = () => monthExp.reduce((a, x) => a + x.amt, 0);
-  const drawView = () => {
-    const inc = incomeTotal(), spent = spentTotal(), bud = budgetTotal();
-    const savSpend = monthExp.filter(x => !SAVINGS_CATS.includes(x.cat)).reduce((a, x) => a + x.amt, 0);
+  const m = () => db.months[view] || db.months[cur];
+  const isCur = () => view === cur;
+  const monthExp = () => exp.items.filter(x => (x.d || '').startsWith(view));
+  const spentOf = () => monthExp().reduce((a, x) => a + x.amt, 0);
+  const incomeTotal = () => (m().income || []).reduce((a, x) => a + num(x.a), 0);
+  const budgetTotal = () => EXP_CATS.reduce((a, c) => a + num((m().budgets || {})[c] || '٠'), 0);
+
+  const st = (l, x, note) => h('div', { class: 'stat' }, h('small', {}, l), h('b', {}, x), note ? h('small', { style: 'color:var(--teal-d)' }, note) : null);
+
+  const draw = () => {
+    const kids = [];
+    // مفتاح الشهور
+    const keys = db.order.slice().reverse().slice(0, 6);
+    kids.push(h('div', { class: 'subtabs', style: 'margin:2px 0 8px' }, ...keys.map(k =>
+      h('button', { type: 'button', class: 'subtab', 'aria-pressed': String(k === view), onclick: () => { view = k; panel = null; draw(); window.scrollTo(0, 0); } }, h('span', {}, mLabel(k))))));
+    if (!isCur()) kids.push(h('p', { class: 'note', style: 'margin:0 0 6px' }, 'ده شهر فات — بتشوف أرقامه زي ما كانت، والتعديل على شهر ' + mName(cur) + ' بس.'));
+
+    // الملخص
+    const inc = incomeTotal(), spent = spentOf(), bud = budgetTotal();
+    const savSpend = monthExp().filter(x => !SAVINGS_CATS.includes(x.cat)).reduce((a, x) => a + x.amt, 0);
     const rate = inc > 0 ? Math.round((inc - savSpend) / inc * 100) : 0;
-    const st = (l, x) => h('div', { class: 'stat' }, h('small', {}, l), h('b', {}, x));
-    view.replaceChildren(h('div', { class: 'grid' },
+    kids.push(h('div', { class: 'grid' },
       st('دخل الشهر', fmt(inc)),
       st('مصروف فعلي', fmt(spent)),
-      st('الباقي', fmt(inc - spent)),
-      st('معدل الادخار (تقدير)', fmt(rate) + '٪'),
-      st('موزّع في الميزانية', fmt(bud)),
-      st('لسه متوزّعش', fmt(inc - bud))));
+      st('الباقي', fmt(inc - spent), inc - spent < 0 ? 'عدّيت الدخل' : ''),
+      st('معدل الادخار (تقدير)', fmt(rate) + '٪')));
+    kids.push(h('p', { class: 'note', style: 'margin:2px 0 8px' }, 'المصروف بيتجمع أوتوماتيك من "مصاريف اليوم". لسه متوزّع: ' + fmt(inc - bud) + ' جنيه.'));
+
+    // أزرار الأقسام (واحد مفتوح بس)
+    const toggle = (k, label) => h('button', { type: 'button', class: 'subtab', 'aria-pressed': String(panel === k), onclick: () => { panel = panel === k ? null : k; draw(); } }, h('span', {}, label));
+    kids.push(h('div', { class: 'subtabs', style: 'margin:0 0 8px' }, toggle('income', 'مصادر الدخل'), toggle('budget', 'ميزانية الخانات'), toggle('worth', 'صافي الثروة')));
+
+    if (panel === 'income') {
+      const box = h('div', {});
+      const drawInc = () => box.replaceChildren(...(m().income || []).map((x, i) => h('div', { class: 'goal' },
+        h('div', { class: 'goalhead' }, h('b', {}, x.t), isCur() ? h('button', { type: 'button', class: 'x', 'aria-label': 'مسح', onclick: () => { m().income.splice(i, 1); store.set('money3', db); draw(); } }, '✕') : null),
+        isCur() ? field('المبلغ الشهري', x.a, t => { x.a = t; store.set('money3', db); draw(); }, { numeric: 1 })
+          : h('p', { class: 'note' }, fmt(num(x.a)) + ' جنيه'))));
+      if (!(m().income || []).length) box.replaceChildren(h('p', { class: 'note' }, 'مفيش مصادر دخل مسجلة للشهر ده.'));
+      drawInc();
+      kids.push(h('div', { class: 'era' }, 'مصادر الدخل'));
+      kids.push(box);
+      if (isCur()) {
+        const t = h('input', { type: 'text', placeholder: 'مصدر الدخل (مثال: مرتب، شغل حر)' });
+        const add = () => { const n = t.value.trim(); if (!n) return; m().income.push({ t: n, a: '٠' }); store.set('money3', db); t.value = ''; draw(); };
+        inpEnter(t, add);
+        kids.push(h('label', { class: 'f' }, 'إضافة مصدر', t), h('button', { type: 'button', class: 'btn main', onclick: add }, 'أضف'));
+      }
+    }
+
+    if (panel === 'budget') {
+      const byCat = {}; for (const x of monthExp()) byCat[x.cat] = (byCat[x.cat] || 0) + x.amt;
+      const b = m().budgets || (m().budgets = {});
+      kids.push(h('div', { class: 'era' }, 'ميزانية شهر ' + mName(view) + ' مقابل الفعلي'));
+      kids.push(...EXP_CATS.map(c => {
+        const bud = num(b[c] || '٠'), act = byCat[c] || 0, left = bud - act;
+        const pct = bud > 0 ? Math.min(100, act / bud * 100) : (act > 0 ? 100 : 0);
+        return h('div', { class: 'budrow' },
+          h('div', { class: 'cnt', style: 'justify-content:space-between' }, h('b', {}, c), h('span', { class: 'note', style: 'margin:0' }, fmt(act) + (bud > 0 ? ' / ' + fmt(bud) : ''))),
+          h('div', { class: 'bar' }, h('span', { style: 'width:' + pct + '%' + (left < 0 ? ';background:linear-gradient(90deg,#b35c5c,#c98989)' : '') })),
+          left < 0 ? h('p', { class: 'note', style: 'color:#b35c5c' }, 'عدّيت الميزانية بـ ' + fmt(-left)) : null,
+          isCur() ? field('ميزانية الشهر', b[c] || '', t => { b[c] = t; store.set('money3', db); draw(); }, { numeric: 1 }) : null);
+      }));
+    }
+
+    if (panel === 'worth') {
+      const parts = [['شهادات', 'certs'], ['دهب', 'gold'], ['كاش احتياطي', 'reserve'], ['أصول تانية', 'other']];
+      const total = parts.reduce((a, [, k]) => a + num(m()[k]), 0);
+      kids.push(h('div', { class: 'era' }, 'صافي الثروة (تقدير)'));
+      kids.push(...parts.map(([l, k]) => isCur()
+        ? field(l, m()[k], t => { m()[k] = t; store.set('money3', db); draw(); }, { numeric: 1 })
+        : h('div', { class: 'row' }, h('span', {}, l), h('b', {}, fmt(num(m()[k]))))));
+      kids.push(h('div', { class: 'row' }, h('b', {}, 'الإجمالي: ' + fmt(total) + ' جنيه')));
+      kids.push(isCur() ? field('قسط الجمعية الشهري', m().gam3eya, t => { m().gam3eya = t; store.set('money3', db); draw(); }, { numeric: 1 })
+        : h('div', { class: 'row' }, h('span', {}, 'قسط الجمعية'), h('b', {}, fmt(num(m().gam3eya)))));
+    }
+
+    kids.push(h('p', { class: 'note' }, 'كل شهر لوحده، والشهور اللي فاتت محفوظة هنا كتاريخ. أول ما يبدأ شهر جديد بيبدأ فاضي وبياخد مصادر الدخل وخانات الميزانية من الشهر اللي قبله. كل الأرقام تقديرات تعليمية على جهازك، مش توصية مالية.'));
+    wrap.replaceChildren(...kids);
   };
-  const drawInc = () => incBox.replaceChildren(...v.income.map((x, i) => h('div', { class: 'goal' },
-    h('div', { class: 'goalhead' }, h('b', {}, x.t), h('button', { type: 'button', class: 'x', 'aria-label': 'مسح', onclick: () => { v.income.splice(i, 1); store.set('money2', v); drawAll(); } }, '✕')),
-    field('المبلغ الشهري', x.a, t => { x.a = t; store.set('money2', v); drawView(); }, { numeric: 1 }))));
-  const drawBud = () => budBox.replaceChildren(...EXP_CATS.map(c => {
-    const b = num(v.budgets[c] || '٠'), a = actualByCat[c] || 0, left = b - a;
-    const pct = b > 0 ? Math.min(100, a / b * 100) : (a > 0 ? 100 : 0);
-    return h('div', { class: 'budrow' },
-      h('div', { class: 'cnt', style: 'justify-content:space-between' }, h('b', {}, c), h('span', { class: 'note', style: 'margin:0' }, fmt(a) + (b > 0 ? ' / ' + fmt(b) : ''))),
-      h('div', { class: 'bar' }, h('span', { style: 'width:' + pct + '%' + (left < 0 ? ';background:linear-gradient(90deg,#b35c5c,#c98989)' : '') })),
-      b > 0 && left < 0 ? h('p', { class: 'note', style: 'color:#b35c5c' }, 'عدّيت الميزانية بـ ' + fmt(-left)) : null,
-      field('ميزانية الشهر', v.budgets[c] || '', t => { v.budgets[c] = t; store.set('money2', v); drawView(); }, { numeric: 1 }));
-  }));
-  const drawNw = () => {
-    const parts = [['شهادات', 'certs'], ['دهب', 'gold'], ['كاش احتياطي', 'reserve'], ['أصول تانية', 'other']];
-    const total = parts.reduce((a, [, k]) => a + num(v[k]), 0);
-    nwBox.replaceChildren(
-      ...parts.map(([l, k]) => field(l, v[k], t => { v[k] = t; store.set('money2', v); drawNw(); drawView(); }, { numeric: 1 })),
-      h('div', { class: 'row' }, h('b', {}, 'صافي الثروة (تقدير): ' + fmt(total) + ' جنيه')),
-      h('div', { class: 'row' }, h('b', {}, 'الجمعية (منفصلة عن الكاش الحر): ' + fmt(num(v.gam3eya)) + ' جنيه/شهر')),
-      field('قسط الجمعية الشهري', v.gam3eya, t => { v.gam3eya = t; store.set('money2', v); drawNw(); }, { numeric: 1 }));
-  };
-  const drawAll = () => { drawView(); drawInc(); drawBud(); drawNw(); };
-  drawAll();
-  const t = h('input', { type: 'text', placeholder: 'مصدر الدخل (مثال: مرتب، شغل حر)' });
-  const add = () => { const n = t.value.trim(); if (!n) return; v.income.push({ t: n, a: '٠' }); store.set('money2', v); t.value = ''; drawInc(); };
-  inpEnter(t, add);
-  return sec('money', 'الفلوس', 'ميزانية الشهر',
-    h('div', { class: 'callout' }, 'نظام الميزانية الصفرية: كل جنيه ليه مهمة. وزّع دخلك على الخانات تحت، والتطبيق بيقارن ميزانيتك بالمصروف الفعلي من قسم "مصاريف اليوم". الجمعية والادخار والدهب خاناتهم منفصلة. أي رقم افتراضي مجرد مثال تقدر تعدّله.'),
-    view,
-    h('div', { class: 'era' }, 'مصادر الدخل'), incBox, h('label', { class: 'f' }, 'إضافة مصدر', t), h('button', { type: 'button', class: 'btn main', onclick: add }, 'أضف'),
-    h('div', { class: 'era' }, 'الميزانية مقابل الفعلي (الشهر ده)'), budBox,
-    h('div', { class: 'era' }, 'صافي الثروة'), nwBox,
-    h('p', { class: 'note' }, 'كل الأرقام تقديرات تعليمية على جهازك بس، مش توصية مالية. البيانات بتتصدّر من آخر الصفحة.'));
+  draw();
+  return sec('money', 'ميزانية شهر ' + mName(cur), 'الفلوس', wrap,
+    h('div', { class: 'callout' }, 'الشهر بيتغيّر لوحده: العنوان دايماً على شهر ' + mLabel(cur) + '، والشهور اللي فاتت بتتحفظ وبتتقري من الأزرار فوق.'));
 };
-function inpEnter(inp, fn) { inp.addEventListener('keydown', e => { if (e.key === 'Enter') fn(); }); }
 
 // ----- 10-year goal: progress toward 20-25k EGP/month net (estimates clearly marked) -----
 BUILTIN.goal = () => {
