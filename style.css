@@ -360,3 +360,23 @@ body[data-area=tools] .tabbar { background:rgba(237,241,239,.82); }
 .prayercard .pt.now b, .prayercard .pt.now span { color:var(--teal-d); }
 [data-theme=dark] .prayercard .pt { background:rgba(255,255,255,.07); }
 [data-theme=dark] .prayercard .pt.now { background:rgba(127,169,155,.30); }
+
+/* زر الإضافة السريعة */
+.qfab { position:fixed; left:14px; bottom:calc(env(safe-area-inset-bottom, 0px) + 76px); z-index:60; width:54px; height:54px; border-radius:50%; border:1px solid rgba(255,255,255,.5); background:linear-gradient(165deg,var(--teal),var(--teal-d)); color:#fff; font-size:26px; line-height:1; font-weight:600; box-shadow:0 8px 20px rgba(44,56,51,.28), inset 0 1px 0 rgba(255,255,255,.45); transition:transform .2s var(--ease), box-shadow .3s var(--ease); }
+.qfab:active { transform:scale(.94); }
+.qfab.open { opacity:0; pointer-events:none; transform:scale(.9); }
+.qsheet { position:fixed; left:10px; right:10px; bottom:calc(env(safe-area-inset-bottom, 0px) + 74px); z-index:59; padding:14px 16px 16px; border-radius:22px; border:1px solid var(--glass-brd); background:rgba(250,252,250,.96); backdrop-filter:blur(18px) saturate(1.2); -webkit-backdrop-filter:blur(18px) saturate(1.2); box-shadow:0 16px 40px rgba(30,45,40,.22); transform:translateY(14px); opacity:0; pointer-events:none; transition:transform .25s var(--ease), opacity .2s var(--ease); }
+.qsheet.on { transform:none; opacity:1; pointer-events:auto; }
+[data-theme=dark] .qsheet { background:rgba(26,34,31,.96); }
+.qhead { display:flex; align-items:center; justify-content:space-between; margin-bottom:8px; }
+.qhead b { font-size:16px; }
+.qclose { border:0; background:transparent; font-size:18px; color:var(--ink2); padding:4px 8px; }
+.qrow { display:flex; gap:8px; align-items:center; margin:4px 0 8px; }
+.qamt { flex:1; min-width:0; padding:11px 12px; border-radius:12px; border:1px solid var(--glass-brd); background:rgba(255,255,255,.8); font:inherit; font-size:15px; color:var(--ink); }
+.qcats { display:flex; flex-wrap:wrap; gap:6px; }
+.qcat { padding:6px 11px; border-radius:999px; border:1px solid var(--glass-brd); background:rgba(255,255,255,.6); color:var(--ink2); font-size:12.5px; font-weight:600; }
+.qcat[aria-pressed=true] { background:rgba(127,169,155,.32); color:var(--teal-d); border-color:rgba(127,169,155,.5); }
+.qquick { display:flex; gap:8px; }
+.qquick .btn { flex:1; }
+.qtoast { position:fixed; left:50%; transform:translateX(-50%) translateY(10px); bottom:calc(env(safe-area-inset-bottom, 0px) + 140px); z-index:70; padding:10px 16px; border-radius:999px; background:rgba(38,54,48,.92); color:#fff; font-size:13.5px; font-weight:600; opacity:0; pointer-events:none; transition:opacity .2s var(--ease), transform .2s var(--ease); }
+.qtoast.on { opacity:1; transform:translateX(-50%) translateY(0); }
