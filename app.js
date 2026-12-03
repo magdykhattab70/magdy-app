@@ -1,5 +1,5 @@
 'use strict';
-const APP_V = 'v47';
+const APP_V = 'v48';
 // ---------- helpers ----------
 const _rc = Element.prototype.replaceChildren;
 Element.prototype.replaceChildren = function (...k) { _rc.apply(this, k.flat(Infinity).filter(x => x != null && x !== false)); };
@@ -1763,98 +1763,175 @@ BUILTIN.cards = () => {
 
 
 // ===== أفلام ومسلسلات =====
-// مسلسلات: مواعيد الحلقات من TVmaze (مجاني، بدون مفتاح) — النوع والبلد واللغة من نفس المصدر.
-// أفلام: مستنية مفتاح TMDB المجاني (بيغطي الأفلام والأعمال العربية ومزوّدي المشاهدة).
-// مفيش أي موقع قرصنة: كل عنوان بنعرض قناته/منصته الرسمية ولينك JustWatch للبدائل القانونية في مصر.
+// الأفلام والمسلسلات ونوعها وبلد المنشأ من TMDB (مفتاح مجاني في config.js)،
+// ومزوّدي المشاهدة القانونيين في مصر من نفس المصدر (منطقة EG).
+// حلقات النهاردة من TVmaze (مجاني بدون مفتاح).
+// مفيش أي موقع قرصنة: كل عنوان بيفتح صفحة المشاهدة الرسمية على TMDB لمصر أو JustWatch.
+const TMDB_OK = (typeof TMDB_KEY !== 'undefined') && !!TMDB_KEY;
+const TMDB_IMG = 'https://image.tmdb.org/t/p/w200';
+const TMDB_ATTR = 'This product uses the TMDB API but is not endorsed or certified by TMDB';
+const TMDB_GIDS = {
+  movie: [28, 12, 16, 35, 80, 99, 18, 10751, 14, 36, 27, 10402, 9648, 10749, 878, 53, 10752, 37],
+  tv: [10759, 16, 35, 80, 99, 18, 10751, 10762, 9648, 10765, 10768, 37],
+};
+const CIN_ORIGINS = [['ar', 'عربي'], ['en', 'أجنبي'], ['ko', 'كوري'], ['gb', 'بريطاني']];
 const GENRE_AR = {
   Action: 'أكشن', Horror: 'رعب', Comedy: 'كوميدي', Drama: 'دراما', History: 'تاريخي', Fantasy: 'فانتازيا',
   'Science-Fiction': 'خيال علمي', Documentary: 'وثائقي', Family: 'عائلي', Romance: 'رومانسي',
   Crime: 'جريمة', Mystery: 'غموض', Adventure: 'مغامرة', Thriller: 'إثارة', Music: 'موسيقى', War: 'حرب', Western: 'غربي',
 };
 const ORIGINS = [['us', 'أجنبي', 'US'], ['kr', 'كوري', 'KR'], ['gb', 'بريطاني', 'GB'], ['ar', 'عربي', null]];
-const ALL_GENRES = ['كل الأنواع', 'أكشن', 'دراما', 'كوميدي', 'رعب', 'تاريخي', 'فانتازيا', 'خيال علمي', 'غموض', 'جريمة', 'رومانسي', 'عائلي', 'وثائقي'];
 function jwLink(t) { return 'https://www.justwatch.com/eg/search?q=' + encodeURIComponent(t); }
-function tvCache(key, hours) {
-  const c = store.get('tv.' + key, null);
-  if (c && c.at && (Date.now() - c.at) < hours * 3600000) return c.list;
-  return null;
+async function tmdbGet(path, params) {
+  if (!TMDB_OK) throw new Error('مفتاح TMDB مش متسجل في config.js');
+  const q = new URLSearchParams(Object.assign({ api_key: TMDB_KEY, language: 'ar-EG' }, params || {}));
+  const r = await fetch('https://api.themoviedb.org/3' + path + '?' + q.toString(), { cache: 'no-store' });
+  if (!r.ok) throw new Error('TMDB رفض الطلب (' + r.status + ')');
+  return r.json();
+}
+function tmdbGenres(kind) {
+  const c = store.get('tm.g.' + kind, null);
+  if (c && c.at && Date.now() - c.at < 7 * 864e5 && c.list && c.list.length) return Promise.resolve(c.list);
+  return tmdbGet('/genre/' + kind + '/list').then(j => {
+    const list = (j.genres || []).filter(g => TMDB_GIDS[kind].indexOf(g.id) >= 0);
+    store.set('tm.g.' + kind, { at: Date.now(), list });
+    return list;
+  });
 }
 BUILTIN.cinema = () => {
   const wrap = h('div', {});
-  const st = { kind: 'tv', origin: 'us', genre: 'كل الأنواع', list: null, loading: false, err: '' };
-  const iso = (() => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); })();
-  const load = async () => {
-    if (st.kind === 'movie') { st.list = null; st.err = ''; draw(); return; }
-    st.loading = true; st.err = ''; draw();
+  const st = { kind: 'tv', origin: 'ar', genre: 0, sort: 'pop', eg: false, q: '', list: null, page: 1, loading: false, err: '', genres: [], more: false };
+  const iso = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  const gName = id => { const g = st.genres.find(x => x.id === id); return g ? g.name : ''; };
+  const params = () => {
+    const p = { include_adult: false, page: st.page, 'vote_count.gte': 10 };
+    if (st.q) return p;
+    p.sort_by = 'popularity.desc';
+    if (st.origin === 'ar') p.with_original_language = 'ar';
+    else if (st.origin === 'en') p.with_original_language = 'en';
+    else if (st.origin === 'ko') p.with_original_language = 'ko';
+    else if (st.origin === 'gb') p.with_origin_country = 'GB';
+    if (st.genre) p.with_genres = st.genre;
+    if (st.eg) { p.watch_region = 'EG'; p.with_watch_monetization_types = 'flatrate|free|ads'; }
+    if (st.sort === 'new') {
+      const a = st.kind === 'movie' ? 'primary_release_date' : 'first_air_date';
+      p[a + '.gte'] = iso(new Date(Date.now() - 240 * 864e5));
+      p[a + '.lte'] = iso(new Date());
+      p.sort_by = a + '.desc';
+    }
+    return p;
+  };
+  const load = async (append) => {
+    st.loading = true; st.err = '';
+    if (!append) { st.list = null; st.page = 1; }
+    draw();
     try {
-      const key = 'tv.' + st.origin + iso;
-      let list = tvCache(key, 3);
-      if (!list) {
-        const url = st.origin === 'ar'
-          ? '/schedule/web?date=' + iso + '&embed=show'
-          : '/schedule?country=' + st.origin.toUpperCase() + '&date=' + iso + '&embed=show';
-        const r = await fetch('https://api.tvmaze.com' + url);
-        if (!r.ok) throw new Error('TVmaze رفض (' + r.status + ')');
-        const raw = await r.json();
-        list = (raw || []).map(x => {
-          const sh = (x._embedded && x._embedded.show) || x.show;
-          if (!sh) return null;
-          if (['Scripted', 'Animation', 'Documentary', 'Reality'].indexOf(sh.type) < 0) return null;
-          if (st.origin === 'ar' && sh.language !== 'Arabic') return null;
-          return {
-            show: sh.name,
-            ep: x.name || (x.number ? 'حلقة ' + x.number : ''),
-            time: x.airstamp ? new Intl.DateTimeFormat('ar-EG', { hour: '2-digit', minute: '2-digit', timeZone: 'Africa/Cairo' }).format(new Date(x.airstamp)) : '',
-            where: (sh.network && sh.network.name) || (sh.webChannel && sh.webChannel.name) || '',
-            genres: (sh.genres || []).map(g => GENRE_AR[g] || g),
-            stamp: x.airstamp ? Date.parse(x.airstamp) : 0,
-          };
-        }).filter(Boolean).sort((a, b) => a.stamp - b.stamp).slice(0, 60);
-        store.set(key, { at: Date.now(), list });
-      }
-      st.list = list;
-    } catch (e) { st.err = (e && e.message) || 'خطأ في الشبكة'; st.list = null; }
+      if (!st.genres.length) st.genres = await tmdbGenres(st.kind);
+      const path = st.q ? '/search/' + st.kind : '/discover/' + st.kind;
+      const pp = params(); if (st.q) pp.query = st.q;
+      const key = 'tm.' + [st.kind, st.origin, st.genre, st.sort, st.eg ? 'eg' : 'all', st.q, st.page].join('.');
+      let j = append ? null : store.get(key, null);
+      if (j && j.at && Date.now() - j.at < 6 * 36e5 && j.data) j = j.data;
+      else { j = await tmdbGet(path, pp); store.set(key, { at: Date.now(), data: j }); }
+      const rows = (j.results || []).filter(x => !x.media_type || x.media_type === st.kind).map(x => ({
+        id: x.id, t: x.title || x.name || '', y: (x.release_date || x.first_air_date || '').slice(0, 4),
+        v: x.vote_average || 0, g: (x.genre_ids || []).map(gName).filter(Boolean).slice(0, 3),
+        o: (x.overview || '').slice(0, 130), p: x.poster_path || '',
+      })).filter(x => x.t);
+      st.list = append ? (st.list || []).concat(rows) : rows;
+      st.more = (j.total_pages || 0) > st.page;
+    } catch (e) { st.err = (e && e.message) || 'خطأ في الشبكة'; }
     st.loading = false; draw();
   };
   const draw = () => {
     const kids = [];
     kids.push(h('div', { class: 'subtabs' }, ...[['tv', 'مسلسلات'], ['movie', 'أفلام']].map(([k, l]) => h('button', {
       type: 'button', class: 'subtab', 'aria-pressed': String(st.kind === k),
-      onclick: () => { if (st.kind === k) return; st.kind = k; st.list = null; st.err = ''; load(); },
+      onclick: () => { if (st.kind === k) return; st.kind = k; st.genre = 0; st.list = null; st.err = ''; st.genres = []; load(); },
     }, l))));
-    if (st.kind === 'movie') {
+    if (!TMDB_OK) {
       kids.push(h('div', { class: 'callout' },
-        h('b', {}, 'قسم الأفلام لسه مستني مفتاح TMDB'),
-        h('p', { class: 'note', style: 'color:var(--ink)' }, 'TMDB مجاني بالكامل وبيغطي الأفلام + الأعمال العربية + مزوّدي المشاهدة القانونيين في مصر. أول ما المفتاح يوصل، القسم ده بيشتغل بنفس الشكل: نوع ← بلد المنشأ ← نوع الفيلم.'),
+        h('b', {}, 'القسم محتاج مفتاح TMDB المجاني'),
+        h('p', { class: 'note', style: 'color:var(--ink)' }, 'المفتاح بيتحط في config.js في سطر TMDB_KEY. TMDB مجاني بالكامل وبيغطي الأفلام والمسلسلات العربية ومزوّدي المشاهدة في مصر.'),
         h('p', { class: 'note' }, link('https://www.justwatch.com/eg/movies', 'أماكن مشاهدة الأفلام القانونية في مصر (JustWatch)'))));
       wrap.replaceChildren(...kids); return;
     }
-    kids.push(h('div', { class: 'subtabs' }, ...ORIGINS.map(([k, l]) => h('button', {
-      type: 'button', class: 'subtab', 'aria-pressed': String(st.origin === k),
-      onclick: () => { if (st.origin === k) return; st.origin = k; st.list = null; st.err = ''; load(); },
-    }, l))));
-    kids.push(h('div', { class: 'subtabs', style: 'flex-wrap:wrap' }, ...ALL_GENRES.map(g => h('button', {
-      type: 'button', class: 'subtab', 'aria-pressed': String(st.genre === g),
-      onclick: () => { st.genre = g; draw(); },
-    }, g))));
-    if (st.loading) kids.push(h('p', { class: 'note' }, 'بجيب المواعيد...'));
-    if (st.err) kids.push(h('div', { class: 'callout' }, h('p', {}, 'مش عارف أجيب المواعيد دلوقتي.'), h('p', { class: 'note', dir: 'ltr', style: 'text-align:left' }, st.err), h('button', { type: 'button', class: 'btn', onclick: load }, 'حاول تاني')));
-    if (st.list && !st.loading) {
-      const items = st.list.filter(e => st.genre === 'كل الأنواع' || (e.genres || []).indexOf(st.genre) >= 0);
-      if (!items.length) kids.push(h('p', { class: 'note' }, st.origin === 'ar' ? 'مفيش أعمال عربية متسجلة النهاردة على TVmaze — تغطيته للعربي ضعيفة، وهتتحسن مع TMDB.' : 'مفيش حلقات بالنوع ده النهاردة. جرّب نوع تاني أو بكرة.'));
-      for (const e of items) {
-        kids.push(h('div', { class: 'goal' },
-          h('div', { class: 'goalhead' }, h('b', {}, e.show), h('span', { class: 'note', style: 'margin:0' }, e.time)),
-          h('p', { class: 'note' }, (e.ep ? e.ep + ' · ' : '') + (e.where ? 'على ' + e.where : 'منصة رقمية') + (e.genres.length ? ' · ' + e.genres.join(' / ') : '')),
-          h('div', { class: 'cnt', style: 'gap:6px;flex-wrap:wrap' },
-            h('a', { class: 'btn', style: 'padding:6px 10px;text-decoration:none', href: jwLink(e.show), target: '_blank', rel: 'noopener noreferrer' }, 'أماكن المشاهدة القانونية'))));
-      }
-      kids.push(h('p', { class: 'note' }, 'المواعيد من TVmaze (مجاني). «أماكن المشاهدة» بيفتح JustWatch اللي بيوريك المنصات القانونية في مصر — مفيش أي لينكات قرصنة.'));
+    const sin = h('input', { type: 'text', placeholder: 'اسم فيلم أو مسلسل', value: st.q });
+    const go = () => { const v = sin.value.trim(); if (v === st.q) return; st.q = v; st.list = null; load(); };
+    inpEnter(sin, go);
+    kids.push(h('div', { class: 'cnt', style: 'gap:6px;margin:2px 0 8px' }, sin, h('button', { type: 'button', class: 'btn', onclick: go }, 'دوّر')));
+    if (!st.q) {
+      kids.push(h('div', { class: 'subtabs', style: 'flex-wrap:wrap' }, ...CIN_ORIGINS.map(([k, l]) => h('button', {
+        type: 'button', class: 'subtab', 'aria-pressed': String(st.origin === k),
+        onclick: () => { if (st.origin === k) return; st.origin = k; st.list = null; st.err = ''; load(); },
+      }, l))));
+      kids.push(h('div', { class: 'subtabs' }, ...[['pop', 'الأكثر شعبية'], ['new', 'الأحدث']].map(([k, l]) => h('button', {
+        type: 'button', class: 'subtab', 'aria-pressed': String(st.sort === k),
+        onclick: () => { if (st.sort === k) return; st.sort = k; st.list = null; st.err = ''; load(); },
+      }, l))));
+      const chips = [h('button', { type: 'button', class: 'subtab', 'aria-pressed': String(st.genre === 0), onclick: () => { st.genre = 0; st.list = null; load(); } }, 'كل الأنواع')]
+        .concat(st.genres.map(g => h('button', {
+          type: 'button', class: 'subtab', 'aria-pressed': String(st.genre === g.id),
+          onclick: () => { if (st.genre === g.id) return; st.genre = g.id; st.list = null; load(); },
+        }, g.name)));
+      kids.push(h('div', { class: 'subtabs', style: 'flex-wrap:nowrap;overflow-x:auto;padding:2px 0 6px;scrollbar-width:none;white-space:nowrap' }, ...chips));
+      kids.push(h('div', { class: 'subtabs', style: 'flex-wrap:nowrap;overflow-x:auto;padding:2px 0 6px;scrollbar-width:none;white-space:nowrap' },
+        h('button', {
+          type: 'button', class: 'subtab', 'aria-pressed': String(st.eg),
+          onclick: () => { st.eg = !st.eg; st.list = null; load(); },
+        }, 'متاح في مصر بس'),
+        h('a', { class: 'subtab', href: 'https://www.justwatch.com/eg/' + (st.kind === 'movie' ? 'movies' : 'tv-shows'), target: '_blank', rel: 'noopener noreferrer', style: 'text-decoration:none' }, 'كل المنصات في مصر')));
     }
+    if (st.loading) kids.push(h('p', { class: 'note' }, 'بجيب من TMDB...'));
+    if (st.err) kids.push(h('div', { class: 'callout' }, h('p', {}, 'مش عارف أجيب القايمة دلوقتي.'), h('p', { class: 'note', dir: 'ltr', style: 'text-align:left' }, st.err), h('button', { type: 'button', class: 'btn', onclick: () => load() }, 'حاول تاني')));
+    if (st.list && !st.loading) {
+      if (!st.list.length) kids.push(h('p', { class: 'note' }, st.q ? 'مفيش نتيجة بالاسم ده. جرّب اسم تاني بالإنجليزي أو العربي.' : 'مفيش نتايج بالفلتر ده. جرّب نوع أو بلد تاني.'));
+      for (const e of st.list) {
+        kids.push(h('div', { class: 'goal', style: 'display:flex;gap:10px;align-items:flex-start' },
+          e.p ? h('img', { src: TMDB_IMG + e.p, alt: '', loading: 'lazy', style: 'width:56px;height:84px;object-fit:cover;border-radius:8px;flex:0 0 auto' })
+            : h('div', { style: 'width:56px;height:84px;border-radius:8px;flex:0 0 auto;background:rgba(44,56,51,.09)' }),
+          h('div', { style: 'min-width:0;flex:1' },
+            h('div', { class: 'goalhead' }, h('b', {}, e.t), e.v ? h('span', { class: 'note', style: 'margin:0' }, '★ ' + e.v.toFixed(1)) : ''),
+            h('p', { class: 'note' }, [e.y, e.g.join(' / ')].filter(Boolean).join(' · ') || 'من غير تاريخ'),
+            e.o ? h('p', { class: 'note' }, e.o + (e.o.length >= 130 ? '…' : '')) : '',
+            h('div', { class: 'cnt', style: 'gap:6px;flex-wrap:wrap' },
+              h('a', { class: 'btn', style: 'padding:6px 10px;text-decoration:none', href: 'https://www.themoviedb.org/' + st.kind + '/' + e.id + '/watch?locale=EG', target: '_blank', rel: 'noopener noreferrer' }, 'فين يتفرج في مصر'),
+              h('a', { class: 'btn', style: 'padding:6px 10px;text-decoration:none', href: jwLink(e.t), target: '_blank', rel: 'noopener noreferrer' }, 'بدائل قانونية')))));
+      }
+      if (st.more) kids.push(h('div', { class: 'cnt', style: 'margin-top:10px' }, h('button', { type: 'button', class: 'btn', onclick: () => { st.page++; load(true); } }, 'شوف كمان')));
+      kids.push(h('p', { class: 'note' }, '«فين يتفرج في مصر» بيفتح صفحة المشاهدة الرسمية على TMDB لمصر (اشتراك/إيجار/مجاني حسب المنصة). القسم ده مافيهوش أي لينكات قرصنة.'));
+    }
+    if (st.kind === 'tv') kids.push(tvToday());
+    kids.push(h('p', { class: 'note', dir: 'ltr', style: 'text-align:left;opacity:.75;font-size:11px' }, TMDB_ATTR));
     wrap.replaceChildren(...kids);
   };
+  const tvToday = () => {
+    const box = h('div', {});
+    const btn = h('button', { type: 'button', class: 'btn', onclick: async () => {
+      btn.disabled = true; btn.textContent = 'بجيب حلقات النهاردة...';
+      try {
+        const iso2 = iso(new Date());
+        const r = await fetch('https://api.tvmaze.com/schedule/web?date=' + iso2 + '&embed=show');
+        if (!r.ok) throw new Error('TVmaze ' + r.status);
+        const raw = await r.json();
+        const list = (raw || []).map(x => {
+          const sh = (x._embedded && x._embedded.show) || x.show;
+          if (!sh) return null;
+          if (['Scripted', 'Animation', 'Documentary', 'Reality'].indexOf(sh.type) < 0) return null;
+          return { show: sh.name, ep: x.name || (x.number ? 'حلقة ' + x.number : ''), lang: sh.language || '', net: (sh.network && sh.network.name) || (sh.webChannel && sh.webChannel.name) || '' };
+        }).filter(Boolean).slice(0, 24);
+        box.replaceChildren(...(list.length ? list.map(e => h('div', { class: 'goal' },
+          h('div', { class: 'goalhead' }, h('b', {}, e.show), h('span', { class: 'note', style: 'margin:0' }, e.lang)),
+          h('p', { class: 'note' }, (e.ep ? e.ep + ' · ' : '') + (e.net ? 'على ' + e.net : 'منصة رقمية')),
+          h('div', { class: 'cnt' }, h('a', { class: 'btn', style: 'padding:6px 10px;text-decoration:none', href: jwLink(e.show), target: '_blank', rel: 'noopener noreferrer' }, 'أماكن المشاهدة القانونية'))))
+          : [h('p', { class: 'note' }, 'TVmaze ماسجلش حلقات النهاردة.')]));
+        btn.remove();
+      } catch (e) { btn.disabled = false; btn.textContent = 'حاول تاني'; box.replaceChildren(h('p', { class: 'note', dir: 'ltr', style: 'text-align:left' }, String(e.message || e))); }
+    } }, 'حلقات النهاردة (TVmaze)');
+    return h('div', { class: 'callout', style: 'margin-top:12px' }, h('b', {}, 'مواعيد الحلقات'), h('p', { class: 'note' }, 'TVmaze بيقول الحلقات اللي بتنزل النهاردة على القنوات والمنصات.'), btn, box);
+  };
   draw(); load();
-  return sec('cinema', 'أفلام ومسلسلات', 'مسلسلات بمواعيدها · أفلام (قريب)', wrap);
+  return sec('cinema', 'أفلام ومسلسلات', 'أفلام ومسلسلات · نوع · بلد المنشأ · فين تتفرج قانوني في مصر', wrap);
 };
 
 // ===== نشاط الأسبوع للعيلة =====
@@ -2654,4 +2731,4 @@ if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
     setInterval(() => reg.update().catch(() => {}), 1800000);
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') reg.update().catch(() => {}); });
   }).catch(() => {});
-                                                                                                                                                                           }
+    }
