@@ -42,6 +42,10 @@ function credit(key, on) {
 }
 function renderAch() {
   const a = ach(); const p = Math.min(100, a.total); const todayN = a.date === today() ? a.keys.length : 0;
+  if (typeof treeStrip !== 'undefined' && treeStrip) {
+    const st = a.total < 20 ? 'بذرة' : a.total < 60 ? 'شتلة' : a.total < 150 ? 'نبتة' : a.total < 400 ? 'شجرة' : 'شجرة كبيرة';
+    treeStrip.replaceChildren(svgIcon('tree', 'svgic'), h('span', { class: 'ts-t' }, 'شجرتك: ' + st + ' (' + fmt(a.total) + ' نقطة)'), h('span', { class: 'ts-bar' }, h('span', { style: 'width:' + Math.min(100, a.total / 4) + '%' })));
+  }
   achEl.replaceChildren(
     h('p', { class: 'label' }, 'كل حاجة بتخلصها بتزود واحد في المية'),
     h('h2', {}, 'إنجازك'),
@@ -433,6 +437,26 @@ BUILTIN.night = () => {
 };
 
 // goals with small steps and progress bars
+function suggestBlock(kind, lib, onAdd) {
+  const key = 'suggest_' + kind;
+  const st = store.get(key, { date: '', idx: 0, added: false });
+  if (st.date !== today()) { st.date = today(); st.idx = dayIndex() % lib.length; st.added = false; store.set(key, st); }
+  const box = h('div', { class: 'suggest' });
+  const draw = () => {
+    if (st.added) { box.replaceChildren(h('p', { class: 'note' }, 'اتضاف. اقتراح جديد بكرة إن شاء الله.')); return; }
+    const item = lib[st.idx % lib.length];
+    box.replaceChildren(
+      h('p', { class: 'label' }, kind === 'goal' ? 'هدف مقترح النهاردة' : 'عادة مقترحة النهاردة'),
+      h('p', { class: 'sg-t' }, item.t),
+      kind === 'habit' ? h('p', { class: 'note' }, 'الإشارة: ' + item.cue + ' — أصغر نسخة: ' + item.tiny + ' — ليه: ' + item.why) : null,
+      kind === 'goal' && item.steps ? h('p', { class: 'note' }, 'خطوات جاهزة: ' + item.steps.join('، ')) : null,
+      h('div', {},
+        h('button', { type: 'button', class: 'btn main', onclick: () => { onAdd(item); st.added = true; store.set(key, st); draw(); } }, 'ضيفه'),
+        h('button', { type: 'button', class: 'btn', onclick: () => { st.idx = (st.idx + 1) % lib.length; store.set(key, st); draw(); } }, 'اقتراح تاني')));
+  };
+  draw();
+  return box;
+}
 BUILTIN.goals = () => {
   const v = store.get('goals', { list: [] });
   const box = h('div', {});
@@ -451,7 +475,9 @@ BUILTIN.goals = () => {
   const inp = h('input', { type: 'text', placeholder: 'هدف جديد...' });
   const add = () => { const t = inp.value.trim(); if (!t) return; v.list.push({ t, steps: [] }); store.set('goals', v); inp.value = ''; draw(); };
   inp.addEventListener('keydown', e => { if (e.key === 'Enter') add(); });
-  return sec('goals', 'أهدافي', 'كل هدف لخطوات صغيرة', box, h('label', { class: 'f' }, 'إضافة هدف', inp), h('button', { type: 'button', class: 'btn main', onclick: add }, 'أضف هدف'),
+  return sec('goals', 'أهدافي', 'كل هدف لخطوات صغيرة',
+    suggestBlock('goal', GOALS_LIB, item => { v.list.push({ t: item.t, steps: (item.steps || []).map(s => ({ t: s, d: false })) }); store.set('goals', v); draw(); }),
+    box, h('label', { class: 'f' }, 'إضافة هدف', inp), h('button', { type: 'button', class: 'btn main', onclick: add }, 'أضف هدف'),
     h('p', { class: 'note' }, 'كل خطوة تخلصها بتتحسب مهمة في الإنجاز (+١٪). البيانات على جهازك بس.'));
 };
 
@@ -478,7 +504,9 @@ BUILTIN.habits = () => {
   const inp = h('input', { type: 'text', placeholder: 'عادة جديدة...' });
   const add = () => { const t = inp.value.trim(); if (!t) return; v.list.push({ t, days: {} }); store.set('habits', v); inp.value = ''; draw(); };
   inp.addEventListener('keydown', e => { if (e.key === 'Enter') add(); });
-  return sec('habits', 'عاداتي', 'علّم عليها كل يوم', box, h('label', { class: 'f' }, 'إضافة عادة', inp), h('button', { type: 'button', class: 'btn main', onclick: add }, 'أضف عادة'),
+  return sec('habits', 'عاداتي', 'علّم عليها كل يوم',
+    suggestBlock('habit', HABITS_LIB, item => { v.list.push({ t: item.t, days: {}, cue: item.cue, tiny: item.tiny, why: item.why }); store.set('habits', v); draw(); }),
+    box, h('label', { class: 'f' }, 'إضافة عادة', inp), h('button', { type: 'button', class: 'btn main', onclick: add }, 'أضف عادة'),
     h('p', { class: 'note' }, 'عدد الأيام ورا بعض بيظهر جنب كل عادة، و"إجازة أسبوعية" مرة في الأسبوع بتحمي السلسلة من غير ما تكسرها. صمم كل عادة بإشارتها وأصغر نسخة وسببها. كل عادة تعلمها مهمة (+١٪).'));
 };
 
@@ -1268,8 +1296,19 @@ function backup() {
 
 // ---------- boot ----------
 const TITLES = { salah: 'صلواتي', tasbeeh: 'التسبيح', intention: 'نية وتعلّم', gratitude: 'الامتنان', baby: 'سجل البنت', family: 'ركن العيلة', meals: 'الأكل والشراء', focus: 'جلسات التركيز', breath: 'تنفس', notes: 'ملاحظات', calc: 'الحاسبة', brain: 'لعبة الذاكرة', matrix: 'مصفوفة المهام', precommit: 'التزام بكرة', wheel: 'عجلة الحياة', deferred: 'قايمة المؤجل', reading: 'القراءة', nowithout: 'أيام من غير', challenge: 'تحدي الشهر', calendar: 'تقويم الشهر', stats: 'إحصائيات الشهر', score: 'درجة الإنتاجية', rewards: 'نقاطي', tree: 'شجرتك', gym: 'سجل التمرين', predict: 'توقعاتي', cards: 'كروت المراجعة', settings: 'الإعدادات', quote: 'اقتباس اليوم', night: 'مراجعة الليلة', goals: 'أهدافي', habits: 'عاداتي', water: 'مية وحركة', mood: 'نومي وطاقتي', expenses: 'مصاريف اليوم', money: 'الفلوس', goal: 'هدف ١٠ سنين', back: 'الضهر', games: 'الماتشات', lunch: 'الغداء', lesson: 'درس الفلوس', question: 'سؤال اليوم', fb: 'فيسبوك', history: 'التاريخ', kid: 'ركن البنت', week: 'مراجعة الأسبوع', ideas: 'أفكار جديدة', wird: 'القرآن',quran: 'المصحف', am: 'أذكار الصباح', pm: 'أذكار المساء', full: 'الأذكار كاملة' };
+// ===== أيقونات SVG =====
+function svgIcon(key, cls) {
+  const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('fill', 'none');
+  s.setAttribute('stroke', 'currentColor'); s.setAttribute('stroke-width', '1.8');
+  s.setAttribute('stroke-linecap', 'round'); s.setAttribute('stroke-linejoin', 'round');
+  s.setAttribute('aria-hidden', 'true'); s.setAttribute('class', cls || 'svgic');
+  s.innerHTML = SVGS[ICON_SVG[key] || key] || SVGS.sparkle;
+  return s;
+}
+
 // ===== التنقل بالشاشات =====
-let tabBar, moreGrid, backRowEl, backTitleEl, menuEl, backGo = null, currentArea = 'home', menuMode = false;
+let tabBar, moreGrid, backRowEl, backTitleEl, menuEl, backGo = null, currentArea = 'home', menuMode = false, treeStrip = null;
 const SECTION_THEME = { mood: 'night' };
 function areaOf(id) {
   for (const [a, def] of Object.entries(AREAS)) if (def.secs.includes(id)) return a;
@@ -1285,6 +1324,7 @@ function paint() {
   menuEl.style.display = (a === 'home' && !menuMode) ? '' : 'none';
   moreGrid.style.display = (a === 'more' && !menuMode) ? '' : 'none';
   backRowEl.style.display = (sub || menuMode) ? '' : 'none';
+  if (treeStrip) treeStrip.style.display = (a === 'home' && !menuMode) ? 'none' : '';
   document.querySelectorAll('#sections > section').forEach(s => {
     s.style.display = menuMode ? (s.id === currentSection ? '' : 'none') : (s.dataset.area === a ? '' : 'none');
   });
@@ -1311,34 +1351,44 @@ function showSection(id) {
   try { history.replaceState(null, '', '#' + id); } catch (e) {}
 }
 function buildTabs() {
-  const TABS = [['home', 'الرئيسية', '🏠'], ['money', 'الفلوس', '💰'], ['faith', 'الدين', '🕌'], ['health', 'الصحة', '💚'], ['more', 'المزيد', '✨']];
+  const TABS = [['home', 'الرئيسية'], ['money', 'الفلوس'], ['faith', 'الدين'], ['health', 'الصحة'], ['more', 'المزيد']];
   tabBar = h('nav', { class: 'tabbar', 'aria-label': 'التنقل' });
-  for (const [a, t, ic] of TABS) {
+  for (const [a, t] of TABS) {
     tabBar.append(h('button', { type: 'button', class: 'navtab', 'data-tab': a, 'aria-pressed': 'false', onclick: () => showArea(a) },
-      h('span', { class: 'ic' }, ic), h('span', { class: 'lbl' }, t)));
+      svgIcon(a), h('span', { class: 'lbl' }, t)));
   }
   document.body.append(tabBar);
   moreGrid = h('div', { class: 'moregrid', id: 'moregrid', style: 'display:none' });
   for (const [a, def] of Object.entries(AREAS)) {
     if (MAIN_AREAS.includes(a)) continue;
     moreGrid.append(h('button', { type: 'button', class: 'moretile', onclick: () => showArea(a) },
-      h('span', { class: 'ic' }, def.ic), h('b', {}, def.t), h('span', { class: 'note' }, fmt(def.secs.length) + ' أقسام')));
+      svgIcon(a, 'svgic big'), h('b', {}, def.t), h('span', { class: 'note' }, fmt(def.secs.length) + ' أقسام')));
   }
   backTitleEl = h('b', {});
   backRowEl = h('div', { class: 'backrow', id: 'backrow', style: 'display:none' },
     h('button', { type: 'button', class: 'btn', onclick: () => { if (backGo) backGo(); } }, '‹ رجوع'), backTitleEl);
+  treeStrip = h('button', { type: 'button', class: 'treestrip', id: 'treestrip', style: 'display:none', onclick: () => showSection('tree') });
   const main = document.querySelector('main'), sections = document.getElementById('sections');
   main.insertBefore(backRowEl, sections);
+  main.insertBefore(treeStrip, sections);
   main.insertBefore(moreGrid, sections);
+}
+function dailyLine() {
+  const a = ach(); const todayN = a.date === today() ? a.keys.length : 0;
+  if (todayN >= 5) return LINES_PROGRESS[dayIndex() % LINES_PROGRESS.length];
+  return LINES[dayIndex() % LINES.length];
 }
 function buildMenu() {
   menuEl = h('div', { class: 'menu', id: 'menu' });
+  menuEl.append(h('div', { class: 'card dailyline' },
+    h('p', { class: 'label' }, 'كلمة ليك'),
+    h('p', { class: 'linetxt' }, dailyLine())));
   for (const [a, def] of Object.entries(AREAS)) {
     menuEl.append(h('h3', { class: 'menuh' }, def.ic + ' ' + def.t));
     const grid = h('div', { class: 'menugrid' });
     for (const id of def.secs) {
       grid.append(h('button', { type: 'button', class: 'menubtn', onclick: () => showSection(id) },
-        h('span', { class: 'ic' }, ICONS[id] || '▫️'), h('span', { class: 't' }, titleOf(id))));
+        svgIcon(id), h('span', { class: 't' }, titleOf(id))));
     }
     menuEl.append(grid);
   }
