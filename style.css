@@ -298,3 +298,24 @@ body[data-area=tools] .tabbar { background:rgba(237,241,239,.82); }
 .bpara.sel { background:rgba(71,114,98,.14); box-shadow:inset 0 0 0 1.5px rgba(71,114,98,.4); }
 .readnav { display:flex; gap:8px; justify-content:space-between; align-items:center; margin:8px 0; }
 .readnav .btn { flex:1; padding:10px 8px; font-size:14px; }
+
+/* ===== إشارة إتمام العدّ (اهتزاز خفيف + وميض) ===== */
+@keyframes tapPop { 0% { transform:scale(1); box-shadow:0 0 0 0 rgba(71,114,98,.5); } 45% { transform:scale(1.04); box-shadow:0 0 0 14px rgba(71,114,98,0); } 100% { transform:scale(1); box-shadow:0 0 0 0 rgba(71,114,98,0); } }
+.tap.pop { animation:tapPop .55s var(--ease); }
+
+/* ===== غلاف الرئيسية: الصورة بتدوب في الخلفية ===== */
+.hero { position:relative; margin:-4px 0 4px; padding:0; display:block; isolation:isolate; }
+.heroimg { display:block; width:100%; height:330px; object-fit:cover; object-position:50% 6%; border-radius:26px 26px 0 0;
+  filter:saturate(.86) contrast(1.02) brightness(1.03);
+  -webkit-mask-image:linear-gradient(180deg, rgba(0,0,0,1) 0%, rgba(0,0,0,1) 46%, rgba(0,0,0,.72) 68%, rgba(0,0,0,.28) 86%, rgba(0,0,0,0) 100%);
+  mask-image:linear-gradient(180deg, rgba(0,0,0,1) 0%, rgba(0,0,0,1) 46%, rgba(0,0,0,.72) 68%, rgba(0,0,0,.28) 86%, rgba(0,0,0,0) 100%); }
+.hero::before { content:''; position:absolute; left:0; right:0; top:0; height:330px; z-index:1; pointer-events:none; border-radius:26px 26px 0 0;
+  background:radial-gradient(120% 66% at 50% 2%, rgba(71,114,98,.20), rgba(71,114,98,0) 60%),
+    linear-gradient(180deg, rgba(238,243,240,0) 42%, rgba(238,243,240,.35) 66%, rgba(238,243,240,.8) 84%, rgba(238,243,240,1) 100%); }
+.herotext { position:relative; z-index:2; width:100%; padding:0 16px 4px; text-align:center; margin-top:-34px; }
+.herotext h1 { margin:0; font-size:30px; letter-spacing:.4px; color:var(--teal-d); }
+.herotext .greet { margin:4px 0 0; font-size:17px; color:var(--ink); }
+.herotext .sub { margin:4px 0 0; font-size:13px; color:var(--ink2); }
+[data-theme=dark] .hero::before { background:radial-gradient(120% 66% at 50% 2%, rgba(71,114,98,.3), rgba(0,0,0,0) 60%), linear-gradient(180deg, rgba(20,27,24,0) 40%, rgba(20,27,24,.55) 66%, rgba(20,27,24,.92) 86%, rgba(20,27,24,1) 100%); }
+[data-theme=dark] .heroimg { filter:saturate(.8) brightness(.82); }
+[data-theme=dark] .herotext h1 { color:#dcece4; }
