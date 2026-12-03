@@ -160,14 +160,14 @@ main { padding-bottom:118px; }
 .navtab .ic { font-size:20px; line-height:1.2; }
 .navtab[aria-pressed=true] { background:linear-gradient(160deg,var(--teal),var(--teal-d)); color:#fff; box-shadow:0 5px 14px rgba(71,114,98,.35), inset 0 1px 0 rgba(255,255,255,.35), inset 0 -2px 5px rgba(0,0,0,.14); }
 .moregrid { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin:16px 0 6px; }
-.moretile { display:flex; flex-direction:column; align-items:center; gap:4px; padding:18px 8px 14px; border-radius:20px; border:1px solid var(--line); background:linear-gradient(165deg,rgba(255,255,255,.95),rgba(233,240,235,.9)); color:var(--ink); transition:transform .18s var(--ease), box-shadow .3s var(--ease); }
+.moretile { display:flex; flex-direction:column; align-items:center; gap:4px; padding:18px 8px 14px; border-radius:20px; border:1px solid var(--line); background:linear-gradient(165deg,var(--btn-hi),var(--btn-lo)); color:var(--ink); transition:transform .18s var(--ease), box-shadow .3s var(--ease); }
 .moretile .ic { font-size:28px; }
 .moretile .note { font-size:11px; color:var(--ink2); }
 .backrow { display:flex; align-items:center; gap:10px; margin:4px 0 0; }
 
 /* ===== أزرار بارزة 3D ===== */
 .btn, .seg button, .tile, .tap, .calday:not(.plain), .moretile, .check .box { box-shadow:0 3px 8px rgba(44,56,51,.14), 0 1px 2px rgba(44,56,51,.10), inset 0 1px 0 rgba(255,255,255,.9), inset 0 -2px 5px rgba(44,56,51,.06); }
-.btn, .seg button, .tile, .tap, .calday:not(.plain) { background:linear-gradient(165deg,rgba(255,255,255,.94),rgba(233,240,235,.82)); }
+.btn, .seg button, .tile, .tap, .calday:not(.plain) { background:linear-gradient(165deg,var(--btn-hi),var(--btn-lo)); }
 .btn:active, .seg button:active, .tile:active, .tap:active, .calday:not(.plain):active, .moretile:active, .navtab:active { transform:translateY(1px) scale(.97); box-shadow:0 1px 3px rgba(44,56,51,.12), inset 0 2px 7px rgba(44,56,51,.14), inset 0 1px 0 rgba(255,255,255,.3); }
 .btn.main, .seg button[aria-pressed=true], .tap[data-done=true], .calday.on { box-shadow:0 5px 14px rgba(71,114,98,.38), inset 0 1px 0 rgba(255,255,255,.35), inset 0 -2px 6px rgba(0,0,0,.15); }
 .check .box { background:linear-gradient(165deg,#ffffff,#e9f0eb); }
@@ -177,3 +177,54 @@ main { padding-bottom:118px; }
 [data-theme=dark] .moretile { color:var(--ink); }
 [data-theme=dark] .moretile .note { color:var(--ink2); }
 [data-theme=dark] .check .box { background:linear-gradient(165deg,rgba(255,255,255,.14),rgba(255,255,255,.06)); }
+
+/* ===== قايمة الرئيسية: كل الأقسام أزرار بارزة ===== */
+.menuh { margin:16px 4px 6px; font-size:14px; color:var(--ink2); font-weight:700; }
+.menugrid { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+.menubtn { display:flex; align-items:center; gap:9px; min-height:50px; padding:10px 12px; border-radius:16px; border:1px solid var(--line); background:linear-gradient(165deg,var(--btn-hi),var(--btn-lo)); color:var(--ink); font-size:14px; font-weight:600; text-align:right; box-shadow:0 3px 8px rgba(44,56,51,.14), 0 1px 2px rgba(44,56,51,.10), inset 0 1px 0 rgba(255,255,255,.9), inset 0 -2px 5px rgba(44,56,51,.06); transition:transform .18s var(--ease), box-shadow .3s var(--ease); }
+.menubtn .ic { font-size:20px; flex:none; }
+.menubtn:active { transform:translateY(1px) scale(.97); box-shadow:0 1px 3px rgba(44,56,51,.12), inset 0 2px 7px rgba(44,56,51,.14), inset 0 1px 0 rgba(255,255,255,.3); }
+[data-theme=dark] .menubtn { background:linear-gradient(165deg,rgba(255,255,255,.12),rgba(255,255,255,.05)); color:var(--ink); box-shadow:0 3px 8px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.12), inset 0 -2px 5px rgba(0,0,0,.2); }
+
+
+/* ===== هوية لونية لكل شاشة ===== */
+body { --btn-hi: rgba(255,255,255,.94); --btn-lo: rgba(233,240,235,.85); }
+
+/* الفلوس: تيل عميق وذهبي */
+html:not([data-theme=dark]) body[data-area=money] { background:linear-gradient(160deg,#f6f3e8 0%,#eef2ec 45%,#f7efdc 100%) fixed, var(--bg); }
+body[data-area=money] { --teal:#0e6e5c; --teal-d:#0a4f43; --btn-hi:rgba(255,252,242,.95); --btn-lo:rgba(238,228,200,.85); }
+
+/* الدين: ذهبي دافي وكريمي مع أخضر عميق */
+html:not([data-theme=dark]) body[data-area=faith] { background:linear-gradient(160deg,#fbf7ec 0%,#f6efdc 45%,#f2e8cf 100%) fixed, var(--bg); }
+body[data-area=faith] { --teal:#1f6b4a; --teal-d:#154f38; --btn-hi:rgba(255,253,244,.95); --btn-lo:rgba(240,230,200,.85); }
+
+/* الصحة: أخضر منعش */
+html:not([data-theme=dark]) body[data-area=health] { background:linear-gradient(160deg,#eefaf3 0%,#e8f5f0 45%,#e4f3f6 100%) fixed, var(--bg); }
+body[data-area=health] { --teal:#2f9e5f; --teal-d:#1f7a48; --btn-hi:rgba(246,254,249,.95); --btn-lo:rgba(220,240,226,.85); }
+
+/* النوم والمزاج: أزرق ليلي هادي */
+html:not([data-theme=dark]) body[data-area=night] { background:linear-gradient(160deg,#ebf0fb 0%,#e6ecf8 45%,#e1e8f6 100%) fixed, var(--bg); }
+body[data-area=night] { --teal:#3b5ba9; --teal-d:#2b4480; --btn-hi:rgba(250,252,255,.95); --btn-lo:rgba(223,231,247,.85); }
+
+/* التعلم والقراءة: ورق */
+html:not([data-theme=dark]) body[data-area=learn] { background:linear-gradient(160deg,#f9f4e8 0%,#f5eddb 45%,#f0e6cf 100%) fixed, var(--bg); }
+body[data-area=learn] { --teal:#8a6d3b; --teal-d:#6b5330; --btn-hi:rgba(255,253,246,.95); --btn-lo:rgba(240,231,208,.85); }
+
+/* العيلة والأكل: دفء شهي */
+html:not([data-theme=dark]) body[data-area=family] { background:linear-gradient(160deg,#fdf4ea 0%,#fcebde 45%,#f9e4cf 100%) fixed, var(--bg); }
+body[data-area=family] { --teal:#c05621; --teal-d:#96420f; --btn-hi:rgba(255,249,242,.95); --btn-lo:rgba(247,227,205,.85); }
+
+/* كورة: أخضر الملعب */
+html:not([data-theme=dark]) body[data-area=football] { background:linear-gradient(160deg,#ecf7ee 0%,#e4f3e7 45%,#ddefe2 100%) fixed, var(--bg); }
+body[data-area=football] { --teal:#1e7d3c; --teal-d:#125c2b; --btn-hi:rgba(245,252,246,.95); --btn-lo:rgba(217,236,217,.85); }
+
+/* تاريخ: ورق قديم وسيبيا */
+html:not([data-theme=dark]) body[data-area=history] { background:linear-gradient(160deg,#f6efdb 0%,#f1e7cd 45%,#ecdcba 100%) fixed, var(--bg); }
+body[data-area=history] { --teal:#8d6e4a; --teal-d:#6d543a; --ink:#463524; --ink2:#7d6c53; --btn-hi:rgba(255,252,242,.95); --btn-lo:rgba(239,226,194,.85); }
+
+/* تتبع وإحصائيات: نيلي هادي */
+html:not([data-theme=dark]) body[data-area=track] { background:linear-gradient(160deg,#eef1f9 0%,#e9edf6 45%,#e3e8f3 100%) fixed, var(--bg); }
+body[data-area=track] { --teal:#3f5a9e; --teal-d:#2e4476; --btn-hi:rgba(251,252,255,.95); --btn-lo:rgba(221,228,242,.85); }
+
+/* أدوات: محايد هادي */
+body[data-area=tools] { --teal:#5f7a6d; --teal-d:#485f54; }
