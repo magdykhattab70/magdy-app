@@ -1,5 +1,5 @@
 'use strict';
-const APP_V = 'v51';
+const APP_V = 'v52';
 // ---------- helpers ----------
 const _rc = Element.prototype.replaceChildren;
 Element.prototype.replaceChildren = function (...k) { _rc.apply(this, k.flat(Infinity).filter(x => x != null && x !== false)); };
@@ -302,6 +302,60 @@ async function loadDay(key) {
   for (const f of out) { const r = [teamRank(f.home), teamRank(f.away)].filter(x => x >= 0); f.rank = r.length ? Math.min(...r) : -1; }
   return { failed, list: out };
 }
+// ===== الجسم كامل: خطة أسبوعية بالمجموعات العضلية، تمارين بيت، ومتابعة يومية =====
+const BODY_GROUPS = {
+  chest: { t: 'صدر', ic: '🫁', ex: [['ضغط عادي', '٣ × ١٠'], ['ضغط واسع', '٣ × ٨'], ['ضغط مائل (إيدك على كنبة)', '٣ × ١٠'], ['فتح بالدمبل أو ازازة مية', '٣ × ١٢']] },
+  back: { t: 'ظهر', ic: '🔙', ex: [['سحب بمطاطة أو فوطة', '٣ × ١٢'], ['تجديف بالدمبل', '٣ × ١٠'], ['سوبرمان على الأرض', '٣ × ١٢'], ['عقلة (أو تعليق ٢٠ ثانية)', '٣ × ٥']] },
+  legs: { t: 'رجل', ic: '🦵', ex: [['سكوات', '٣ × ١٥'], ['لانجز', '٣ × ١٠ لكل رجل'], ['رفع الحوض (جسر)', '٣ × ١٥'], ['رفع السمانة', '٣ × ٢٠']] },
+  shoulders: { t: 'كتف', ic: '💪', ex: [['ضغط كتف بالدمبل', '٣ × ١٠'], ['رفرفة جانبي', '٣ × ١٢'], ['رفرفة أمامي', '٣ × ١٢'], ['سحب الحبل للوش', '٣ × ١٢']] },
+  arms: { t: 'ذراع', ic: '🦾', ex: [['بايسبس بالدمبل', '٣ × ١٢'], ['ترايسبس خلف الراس', '٣ × ١٢'], ['ديب على الكرسي', '٣ × ١٠'], ['قبضة ضيقة (ضغط)', '٣ × ١٠']] },
+  core: { t: 'بطن', ic: '🎯', ex: [['بلانك', '٣ × ٣٠ ثانية'], ['كرانش', '٣ × ١٥'], ['رفع رجل', '٣ × ١٢'], ['ماونتن كلايمر', '٣ × ٢٠']] },
+  cardio: { t: 'كارديو', ic: '🏃', ex: [['مشي سريع', '٢٠ دقيقة'], ['نطة حبل أو نطة بالراحة', '٣ × ٦٠ ثانية'], ['درج سلم', '٥ أدوار']] },
+};
+// ترتيب الأسبوع: ٠ = الأحد
+const BODY_PLAN = ['chest', 'back', 'legs', 'shoulders', 'arms', 'core', 'cardio'];
+const BODY_NAMES = ['الأحد', 'الاتنين', 'التلات', 'الأربع', 'الخميس', 'الجمعة', 'السبت'];
+BUILTIN.body = () => {
+  const log = store.get('body.log', {});
+  const key = today();
+  const day = new Date().getDay();
+  const gid = BODY_PLAN[day];
+  const G = BODY_GROUPS[gid];
+  const done = log[key] || {};
+  const box = h('div', {});
+  const draw = () => {
+    const ticked = G.ex.filter((_, i) => done[gid + ':' + i]).length;
+    const pct = Math.round(ticked / G.ex.length * 100);
+    box.replaceChildren(
+      h('div', { class: 'goal' },
+        h('div', { class: 'goalhead' }, h('b', {}, G.ic + ' ' + G.t + ' النهاردة'), h('span', { class: 'note', style: 'margin:0' }, BODY_NAMES[day])),
+        h('div', { class: 'bar' }, h('span', { style: 'width:' + pct + '%' })),
+        h('p', { class: 'note' }, fmt(ticked) + ' من ' + fmt(G.ex.length) + ' (' + fmt(pct) + '٪)')),
+      ...G.ex.map(([name, reps], i) => {
+        const k = gid + ':' + i;
+        const on = !!done[k];
+        return h('div', { class: 'goal', style: 'display:flex;gap:10px;align-items:center' },
+          h('button', { type: 'button', class: 'btn' + (on ? ' main' : ''), style: 'padding:6px 10px', onclick: () => {
+            done[k] = !done[k]; log[key] = done; store.set('body.log', log); draw();
+          } }, on ? '✓' : '○'),
+          h('div', { style: 'min-width:0;flex:1' },
+            h('b', {}, name),
+            h('p', { class: 'note', style: 'margin:0' }, reps)));
+      }),
+      h('p', { class: 'note' }, 'التمارين كلها في البيت من غير جيم. لو عندك ألم في الضهر أو الركبة، وقّف وارجع لدكتور.'));
+  };
+  draw();
+  const weekBox = h('div', {});
+  const drawWeek = () => {
+    weekBox.replaceChildren(...BODY_PLAN.map((g, i) => h('div', { class: 'row' + (i === day ? ' star' : '') },
+      h('b', {}, BODY_NAMES[i] + ' · ' + BODY_GROUPS[g].ic + ' ' + BODY_GROUPS[g].t),
+      h('span', {}, i === day ? 'النهاردة' : BODY_GROUPS[g].ex.length + ' تمارين'))));
+  };
+  drawWeek();
+  return sec('body', 'الجسم كامل', 'خطة الأسبوع بالمجموعات العضلية، تمارين بيت، ومتابعة يومية', box,
+    h('div', { class: 'era' }, 'خطة الأسبوع'), weekBox,
+    h('p', { class: 'note' }, 'كل يوم مجموعة عضلية مختلفة. اللي مش لاحق عليه، امشي ٢٠ دقيقة بدل التمرين.'));
+};
 BUILTIN.games = () => {
   const out = h('div', {}); const cache = {}; let off = 0, onlyTop = false, comp = 'كل البطولات';
   const chipsBox = h('div', { class: 'subtabs', style: 'flex-wrap:nowrap;overflow-x:auto;padding:2px 0 6px;scrollbar-width:none;white-space:nowrap' });
@@ -2181,7 +2235,7 @@ function backup() {
 }
 
 // ---------- boot ----------
-const TITLES = { cinema: 'أفلام ومسلسلات', familyfun: 'نشاط الأسبوع للعيلة', salah: 'صلواتي', tasbeeh: 'التسبيح', intention: 'نية وتعلّم', gratitude: 'الامتنان', baby: 'سجل البنت', family: 'ركن العيلة', meals: 'الأكل والشراء', focus: 'جلسات التركيز', breath: 'تنفس', notes: 'ملاحظات', calc: 'الحاسبة', brain: 'لعبة الذاكرة', matrix: 'مصفوفة المهام', precommit: 'التزام بكرة', wheel: 'عجلة الحياة', deferred: 'قايمة المؤجل', reading: 'القراءة', nowithout: 'أيام من غير', challenge: 'تحدي الشهر', calendar: 'تقويم الشهر', stats: 'إحصائيات الشهر', score: 'درجة الإنتاجية', rewards: 'نقاطي', tree: 'شجرتك', gym: 'سجل التمرين', predict: 'توقعاتي', cards: 'كروت المراجعة', settings: 'الإعدادات', quote: 'اقتباس اليوم', trends: 'الاتجاهات', night: 'مراجعة الليلة', goals: 'أهدافي', habits: 'عاداتي', water: 'مية وحركة', mood: 'نومي وطاقتي', expenses: 'مصاريف اليوم', money: 'الفلوس', goal: 'هدف ١٠ سنين', back: 'الضهر', workout: 'تمرين البيت', games: 'الماتشات', lunch: 'الغداء', lesson: 'درس الفلوس', commit: 'الالتزامات', debts: 'الديون', zakat: 'الزكاة', question: 'سؤال اليوم', fb: 'فيسبوك', history: 'التاريخ', kid: 'ركن البنت', week: 'مراجعة الأسبوع', ideas: 'أفكار جديدة', wird: 'القرآن',quran: 'المصحف', am: 'أذكار الصباح', pm: 'أذكار المساء', full: 'الأذكار كاملة' };
+const TITLES = { cinema: 'أفلام ومسلسلات', familyfun: 'نشاط الأسبوع للعيلة', salah: 'صلواتي', tasbeeh: 'التسبيح', intention: 'نية وتعلّم', gratitude: 'الامتنان', baby: 'سجل البنت', family: 'ركن العيلة', meals: 'الأكل والشراء', focus: 'جلسات التركيز', breath: 'تنفس', notes: 'ملاحظات', calc: 'الحاسبة', brain: 'لعبة الذاكرة', matrix: 'مصفوفة المهام', precommit: 'التزام بكرة', wheel: 'عجلة الحياة', deferred: 'قايمة المؤجل', reading: 'القراءة', nowithout: 'أيام من غير', challenge: 'تحدي الشهر', calendar: 'تقويم الشهر', stats: 'إحصائيات الشهر', score: 'درجة الإنتاجية', rewards: 'نقاطي', tree: 'شجرتك', gym: 'سجل التمرين', body: 'الجسم كامل', predict: 'توقعاتي', cards: 'كروت المراجعة', settings: 'الإعدادات', quote: 'اقتباس اليوم', trends: 'الاتجاهات', night: 'مراجعة الليلة', goals: 'أهدافي', habits: 'عاداتي', water: 'مية وحركة', mood: 'نومي وطاقتي', expenses: 'مصاريف اليوم', money: 'الفلوس', goal: 'هدف ١٠ سنين', back: 'الضهر', workout: 'تمرين البيت', games: 'الماتشات', lunch: 'الغداء', lesson: 'درس الفلوس', commit: 'الالتزامات', debts: 'الديون', zakat: 'الزكاة', question: 'سؤال اليوم', fb: 'فيسبوك', history: 'التاريخ', kid: 'ركن البنت', week: 'مراجعة الأسبوع', ideas: 'أفكار جديدة', wird: 'القرآن',quran: 'المصحف', am: 'أذكار الصباح', pm: 'أذكار المساء', full: 'الأذكار كاملة' };
 // ===== أيقونات SVG =====
 function svgIcon(key, cls) {
   const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
@@ -2801,7 +2855,7 @@ const MODULES = {
   quran: { t: 'القرآن', ic: '📖', secs: ['quran', 'wird'] },
   games: { t: 'الكورة', ic: '⚽', secs: ['games', 'predict'] },
   media: { t: 'أفلام ومسلسلات', ic: '🎬', secs: ['cinema', 'familyfun'] },
-  health: { t: 'الصحة والرياضة', ic: '💚', secs: ['workout', 'back', 'water', 'mood', 'gym'] },
+  health: { t: 'الصحة والرياضة', ic: '💚', secs: ['body', 'workout', 'back', 'water', 'mood', 'gym'] },
   family: { t: 'العيلة والبنت', ic: '👨‍👩‍👧', secs: ['baby', 'kid', 'family', 'familyfun', 'meals', 'lunch'] },
   goals: { t: 'الأهداف والعادات', ic: '🎯', secs: ['goals', 'habits', 'challenge', 'nowithout', 'deferred'] },
   tasks: { t: 'المهام', ic: '✅', secs: ['matrix', 'precommit', 'week', 'night'] },
@@ -2919,4 +2973,4 @@ if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
     setInterval(() => reg.update().catch(() => {}), 1800000);
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') reg.update().catch(() => {}); });
   }).catch(() => {});
-                     }
+                                                                    }
