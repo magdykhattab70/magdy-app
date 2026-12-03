@@ -38,6 +38,7 @@ function credit(key, on) {
   if (on && !has) { a.keys.push(key); a.total += 1; }
   if (!on && has) { a.keys = a.keys.filter(k => k !== key); a.total = Math.max(0, a.total - 1); }
   store.set('ach', a); renderAch();
+  const sc = store.get('score', { days: {} }); sc.days[today()] = a.keys.length; store.set('score', sc);
 }
 function renderAch() {
   const a = ach(); const p = Math.min(100, a.total); const todayN = a.date === today() ? a.keys.length : 0;
@@ -81,33 +82,104 @@ function sec(id, heading, label, ...kids) { return h('section', { class: 'card',
 // ---------- sections ----------
 const BUILTIN = {};
 
+// ----- money: professional personal finance tracker -----
 BUILTIN.money = () => {
-  const v = store.get('money', { income: '٢٥٠٠٠', expenses: '١٠٠٠٠', last: '١٢٠٠٠', gamea: '٢٠٠٠', reserve: '٣٠٠٠٠' });
-  const stats = h('div', {}); const facts = h('div', {});
-  const draw = () => {
-    const net = num(v.income) - num(v.expenses), gam = num(v.gamea), free = net - gam, diff = net - num(v.last);
-    const st = (l, x, ltr) => h('div', { class: 'stat' }, h('small', {}, l), h('b', ltr ? { class: 'ltr' } : {}, x));
-    stats.replaceChildren(h('div', { class: 'grid' }, st('الدخل', fmt(num(v.income))), st('المصروفات', fmt(num(v.expenses))), st('الصافي', fmt(net)), st('عن الشهر اللي فات', (diff >= 0 ? '+' : '-') + fmt(Math.abs(diff)), true)));
-    facts.replaceChildren(
-      h('div', { class: 'row' }, h('b', {}, 'الجمعية (شهريًا): ' + fmt(gam))),
-      h('div', { class: 'row' }, h('b', {}, 'الاحتياطي (كاش): ' + fmt(num(v.reserve)))),
-      h('div', { class: 'row' }, h('b', {}, 'فلوس حرة بعد الجمعية: ' + fmt(free))),
-      h('p', { class: 'note' }, 'الجمعية والاحتياطي بره الفلوس الحرة.'));
+  const old = store.get('money', {});
+  const v = store.get('money2', {
+    income: old.income ? [{ t: 'الدخل (مثال، عدّله)', a: old.income }] : [],
+    budgets: {},
+    certs: '٠', gold: '٠', reserve: old.reserve || '٠', other: '٠', gam3eya: old.gamea || '٠',
+  });
+  const exp = store.get('expenses', { items: [] });
+  const mk = today().split('-').slice(0, 2).join('-');
+  const monthExp = exp.items.filter(x => x.d.startsWith(mk));
+  const actualByCat = {}; for (const x of monthExp) actualByCat[x.cat] = (actualByCat[x.cat] || 0) + x.amt;
+  const SAVINGS_CATS = ['جمعية', 'ادخار', 'دهب'];
+  const view = h('div', {}), incBox = h('div', {}), budBox = h('div', {}), nwBox = h('div', {});
+  const incomeTotal = () => v.income.reduce((a, x) => a + num(x.a), 0);
+  const budgetTotal = () => EXP_CATS.reduce((a, c) => a + num(v.budgets[c] || '٠'), 0);
+  const spentTotal = () => monthExp.reduce((a, x) => a + x.amt, 0);
+  const drawView = () => {
+    const inc = incomeTotal(), spent = spentTotal(), bud = budgetTotal();
+    const savSpend = monthExp.filter(x => !SAVINGS_CATS.includes(x.cat)).reduce((a, x) => a + x.amt, 0);
+    const rate = inc > 0 ? Math.round((inc - savSpend) / inc * 100) : 0;
+    const st = (l, x) => h('div', { class: 'stat' }, h('small', {}, l), h('b', {}, x));
+    view.replaceChildren(h('div', { class: 'grid' },
+      st('دخل الشهر', fmt(inc)),
+      st('مصروف فعلي', fmt(spent)),
+      st('الباقي', fmt(inc - spent)),
+      st('معدل الادخار (تقدير)', fmt(rate) + '٪'),
+      st('موزّع في الميزانية', fmt(bud)),
+      st('لسه متوزّعش', fmt(inc - bud))));
   };
-  const set = k => x => { v[k] = x; store.set('money', v); draw(); };
-  draw();
-  return sec('money', 'الفلوس', 'الشهر ده', h('div', { class: 'callout' }, 'الأرقام دي أمثلة. غيّرها بأرقامك وهتتحفظ على جهازك بس.'), stats, facts,
-    field('الدخل', v.income, set('income'), { numeric: 1 }), field('المصروفات', v.expenses, set('expenses'), { numeric: 1 }), field('صافي الشهر اللي فات', v.last, set('last'), { numeric: 1 }),
-    field('قسط الجمعية الشهري', v.gamea, set('gamea'), { numeric: 1 }), field('الاحتياطي الكاش', v.reserve, set('reserve'), { numeric: 1 }));
+  const drawInc = () => incBox.replaceChildren(...v.income.map((x, i) => h('div', { class: 'goal' },
+    h('div', { class: 'goalhead' }, h('b', {}, x.t), h('button', { type: 'button', class: 'x', 'aria-label': 'مسح', onclick: () => { v.income.splice(i, 1); store.set('money2', v); drawAll(); } }, '✕')),
+    field('المبلغ الشهري', x.a, t => { x.a = t; store.set('money2', v); drawView(); }, { numeric: 1 }))));
+  const drawBud = () => budBox.replaceChildren(...EXP_CATS.map(c => {
+    const b = num(v.budgets[c] || '٠'), a = actualByCat[c] || 0, left = b - a;
+    const pct = b > 0 ? Math.min(100, a / b * 100) : (a > 0 ? 100 : 0);
+    return h('div', { class: 'budrow' },
+      h('div', { class: 'cnt', style: 'justify-content:space-between' }, h('b', {}, c), h('span', { class: 'note', style: 'margin:0' }, fmt(a) + (b > 0 ? ' / ' + fmt(b) : ''))),
+      h('div', { class: 'bar' }, h('span', { style: 'width:' + pct + '%' + (left < 0 ? ';background:linear-gradient(90deg,#b35c5c,#c98989)' : '') })),
+      b > 0 && left < 0 ? h('p', { class: 'note', style: 'color:#b35c5c' }, 'عدّيت الميزانية بـ ' + fmt(-left)) : null,
+      field('ميزانية الشهر', v.budgets[c] || '', t => { v.budgets[c] = t; store.set('money2', v); drawView(); }, { numeric: 1 }));
+  }));
+  const drawNw = () => {
+    const parts = [['شهادات', 'certs'], ['دهب', 'gold'], ['كاش احتياطي', 'reserve'], ['أصول تانية', 'other']];
+    const total = parts.reduce((a, [, k]) => a + num(v[k]), 0);
+    nwBox.replaceChildren(
+      ...parts.map(([l, k]) => field(l, v[k], t => { v[k] = t; store.set('money2', v); drawNw(); drawView(); }, { numeric: 1 })),
+      h('div', { class: 'row' }, h('b', {}, 'صافي الثروة (تقدير): ' + fmt(total) + ' جنيه')),
+      h('div', { class: 'row' }, h('b', {}, 'الجمعية (منفصلة عن الكاش الحر): ' + fmt(num(v.gam3eya)) + ' جنيه/شهر')),
+      field('قسط الجمعية الشهري', v.gam3eya, t => { v.gam3eya = t; store.set('money2', v); drawNw(); }, { numeric: 1 }));
+  };
+  const drawAll = () => { drawView(); drawInc(); drawBud(); drawNw(); };
+  drawAll();
+  const t = h('input', { type: 'text', placeholder: 'مصدر الدخل (مثال: مرتب، شغل حر)' });
+  const add = () => { const n = t.value.trim(); if (!n) return; v.income.push({ t: n, a: '٠' }); store.set('money2', v); t.value = ''; drawInc(); };
+  inpEnter(t, add);
+  return sec('money', 'الفلوس', 'ميزانية الشهر',
+    h('div', { class: 'callout' }, 'نظام الميزانية الصفرية: كل جنيه ليه مهمة. وزّع دخلك على الخانات تحت، والتطبيق بيقارن ميزانيتك بالمصروف الفعلي من قسم "مصاريف اليوم". الجمعية والادخار والدهب خاناتهم منفصلة. أي رقم افتراضي مجرد مثال تقدر تعدّله.'),
+    view,
+    h('div', { class: 'era' }, 'مصادر الدخل'), incBox, h('label', { class: 'f' }, 'إضافة مصدر', t), h('button', { type: 'button', class: 'btn main', onclick: add }, 'أضف'),
+    h('div', { class: 'era' }, 'الميزانية مقابل الفعلي (الشهر ده)'), budBox,
+    h('div', { class: 'era' }, 'صافي الثروة'), nwBox,
+    h('p', { class: 'note' }, 'كل الأرقام تقديرات تعليمية على جهازك بس، مش توصية مالية. البيانات بتتصدّر من آخر الصفحة.'));
 };
+function inpEnter(inp, fn) { inp.addEventListener('keydown', e => { if (e.key === 'Enter') fn(); }); }
 
+// ----- 10-year goal: progress toward 20-25k EGP/month net (estimates clearly marked) -----
 BUILTIN.goal = () => {
-  const v = store.get('goal', { now: '٣٥٠٠٠٠', target: '١٠٠٠٠٠٠٠' });
-  const big = h('p', { class: 'big' }), bar = h('span'), note = h('p', { class: 'note' });
-  const draw = () => { const t = num(v.target), p = t > 0 ? Math.min(100, num(v.now) / t * 100) : 0; big.textContent = fmt(p) + '٪'; bar.style.width = p + '%'; note.textContent = fmt(num(v.now)) + ' من ' + fmt(t); };
-  const set = k => x => { v[k] = x; store.set('goal', v); draw(); }; draw();
-  return sec('goal', 'هدف العشر سنين', '٢٠٣٦', h('div', { class: 'callout' }, 'الهدف: دخل يمشي لوحده ويبقى العلاج الطبيعي اختياري. الرقمين مثال، حط رقمك الحقيقي.'), big, h('div', { class: 'bar' }, bar), note,
-    field('رأس المال دلوقتي', v.now, set('now'), { numeric: 1 }), field('الهدف', v.target, set('target'), { numeric: 1 }));
+  const old = store.get('goal', {});
+  const v = store.get('goal2', { capital: old.now || '٣٥٠٠٠٠', monthly: '٥٠٠٠', target: '٢٥٠٠٠', years: '١٠', ret: '٨' });
+  const out = h('div', {});
+  const draw = () => {
+    const cap = num(v.capital), m = num(v.monthly), t = num(v.target), yrs = Math.max(1, Math.round(num(v.years))), r = num(v.ret) / 100;
+    const rm = r / 12, n = yrs * 12;
+    const fv = rm > 0 ? cap * Math.pow(1 + rm, n) + m * ((Math.pow(1 + rm, n) - 1) / rm) : cap + m * n;
+    const passive = fv * 0.04 / 12;
+    const pct = t > 0 ? Math.min(100, passive / t * 100) : 0;
+    const needed = t * 12 / 0.04;
+    const st = (l, x) => h('div', { class: 'stat' }, h('small', {}, l), h('b', {}, x));
+    out.replaceChildren(
+      h('div', { class: 'grid' },
+        st('المتوقع بعد ' + fmt(yrs) + ' سنين', fmt(fv)),
+        st('دخل شهري متوقع (تقدير)', fmt(passive)),
+        st('الهدف الشهري', fmt(t)),
+        st('رأس المال المطلوب (تقدير)', fmt(needed))),
+      h('div', { class: 'bar' }, h('span', { style: 'width:' + pct + '%' })),
+      h('p', { class: 'note' }, 'وصلت ' + fmt(pct) + '٪ من الهدف بالتقديرات الحالية. الفرض: عائد ' + fmt(num(v.ret)) + '٪ سنوي، وسحب آمن ٤٪ في السنة.'));
+  };
+  const set = k => x => { v[k] = x; store.set('goal2', v); draw(); };
+  draw();
+  return sec('goal', 'هدف العشر سنين', '٢٠ ل٢٥ ألف جنيه صافي في الشهر',
+    h('div', { class: 'callout' }, 'الهدف: دخل يمشي لوحده ٢٠ ل٢٥ ألف جنيه في الشهر خلال ١٠ سنين. الأرقام تحت كلها قابلة للتعديل، وأي نتيجة هي تقدير تقريبي مش وعد ولا توصية مالية.'),
+    out,
+    field('رأس المال دلوقتي', v.capital, set('capital'), { numeric: 1 }),
+    field('إيداع شهري ثابت', v.monthly, set('monthly'), { numeric: 1 }),
+    field('الهدف الشهري', v.target, set('target'), { numeric: 1 }),
+    field('عدد السنين', v.years, set('years'), { numeric: 1 }),
+    field('العائد السنوي المتوقع ٪', v.ret, set('ret'), { numeric: 1 }));
 };
 
 function dailyChecklist(storeKey, items, creditPrefix) {
@@ -118,7 +190,19 @@ function dailyChecklist(storeKey, items, creditPrefix) {
   const list = items.map((t, i) => check(t, get().done.includes(i), on => { const v = get(); v.done = on ? [...v.done, i] : v.done.filter(x => x !== i); store.set(storeKey, v); credit(creditPrefix + i, on); draw(); }));
   return [cnt, ...list];
 }
-BUILTIN.back = () => sec('back', 'تمارين الضهر النهاردة', '٥ دقايق قبل النوم', ...dailyChecklist('back', STRETCHES, 'back'));
+BUILTIN.back = () => {
+  const v = store.get('pt', { date: '', reps: 0 });
+  if (v.date !== today()) { v.date = today(); v.reps = 0; }
+  const ex = STRETCHES[dayIndex() % STRETCHES.length];
+  const out = h('b', { class: 'big', style: 'font-size:34px' });
+  const draw = () => { out.textContent = fmt(v.reps) + ' \u200e/\u200e ' + fmt(30); };
+  draw();
+  return sec('back', 'تمارين الضهر النهاردة', '٥ دقايق قبل النوم',
+    h('p', {}, 'تمرين النهاردة: ', h('b', {}, ex)),
+    h('button', { type: 'button', class: 'tap wide', onclick: () => { v.reps = Math.min(99, v.reps + 1); credit('pt', v.reps >= 30); store.set('pt', v); draw(); } }, out),
+    h('p', { class: 'note' }, 'اضغط على العدّاد مع كل عدّة. الهدف ٣٠ عدّة في اليوم (أو زي ما دكتورك قال)، وبيتصفّر كل يوم.'),
+    ...dailyChecklist('back', STRETCHES, 'back'));
+};
 
 // ----- football fixtures (ESPN public scoreboard + TheSportsDB free key). No secret keys. -----
 const dayKey = d => new Intl.DateTimeFormat('en-CA', { timeZone: TIMEZONE }).format(d);
@@ -184,24 +268,47 @@ BUILTIN.lunch = () => {
   return sec('lunch', 'غداء النهاردة', 'شرقي وغربي، من غير شوربة العدس ومكرونة البشاميل', box, h('button', { type: 'button', class: 'btn', onclick: () => { v.shift++; store.set('lunch', v); draw(); } }, 'فكرة تانية'), h('p', { class: 'note' }, 'القايمة بتتعدل من ملف config.js.'));
 };
 
+// ----- rotating weekly money lessons -----
+const LESSONS = [
+  { t: 'الدرس ١: المثلث المالي', body: ['أي مكان تحط فيه فلوسك ليه تلات حاجات: الأمان، والعائد، وسهولة السحب. غالبًا مش هتلاقي الثلاثة كاملين مع بعض.', 'قاعدة ال٧٢: اقسم ٧٢ على العائد السنوي بالمية، والناتج عدد السنين اللي فلوسك بتتضاعف فيها تقريبًا.'] },
+  { t: 'الدرس ٢: ادفع لنفسك الأول', body: ['أول ما الدخل يوصل، حوّل جزء الادخار قبل ما تصرف أي حاجة. اللي بيفضل آخر الشهر مش بيتدخر.', 'نسبة بسيطة ثابتة كل شهر أحسن من نسبة كبيرة مرة واحدة ومترجعش.'] },
+  { t: 'الدرس ٣: صندوق الطوارئ', body: ['قبل أي استثمار، كوّن احتياطي كاش يكفي من ٣ ل٦ شهور مصاريف.', 'الاحتياطي ده مكانه فلوس سائلة سهلة السحب، مش استثمار. هدفه الأمان مش العائد.'] },
+  { t: 'الدرس ٤: التضخم', body: ['الفلوس القاعدة بتخسر من قيمتها مع الوقت. لو التضخم ١٠٪ وفلوسك بتجيب ٥٪، انت بتخسر فعليًا ٥٪ في السنة.', 'قارن أي عائد بالتضخم عشان تعرف العائد الحقيقي.'] },
+];
 BUILTIN.lesson = () => {
+  const wk = Math.floor(dayIndex() / 7);
+  const L = LESSONS[wk % LESSONS.length];
   let yrs = 8; const out = h('p', { class: 'big', style: 'font-size:22px' });
-  const draw = () => { out.textContent = fmt(yrs) + '٪ يضاعف الفلوس في حوالي ' + fmt(72 / yrs) + ' سنة'; }; draw();
-  const sl = stepper('العائد السنوي بالمية (مثال)', yrs, 2, 30, x => { yrs = x; draw(); });
-  const get = () => store.get('lesson', { date: '' });
-  return sec('lesson', 'درس الفلوس', 'الدرس ١',
-    h('p', {}, 'أي مكان تحط فيه فلوسك ليه تلات حاجات: الأمان، والعائد، وسهولة السحب. غالبًا مش هتلاقي الثلاثة كاملين مع بعض.'),
-    h('p', {}, 'قاعدة ال٧٢: اقسم ٧٢ على العائد السنوي بالمية، والناتج هو عدد السنين اللي فلوسك بتتضاعف فيها تقريبًا.'),
-    sl, out, h('p', { class: 'note' }, 'تقدير تعليمي مش وعد بعائد.'),
-    check('خلصت الدرس', get().date === today(), on => { store.set('lesson', { date: on ? today() : '' }); credit('lesson', on); }));
+  const drawCalc = () => { out.textContent = fmt(yrs) + '٪ يضاعف الفلوس في حوالي ' + fmt(72 / yrs) + ' سنة'; };
+  drawCalc();
+  const get = () => store.get('lesson', { week: -1 });
+  const done = get().week === wk;
+  return sec('lesson', 'درس الفلوس', 'درس جديد كل أسبوع',
+    h('p', { class: 'era' }, L.t), ...L.body.map(p => h('p', {}, p)),
+    stepper('العائد السنوي بالمية (مثال)', yrs, 2, 30, x => { yrs = x; drawCalc(); }), out,
+    h('p', { class: 'note' }, 'تقدير تعليمي مش وعد بعائد.'),
+    check('خلصت درس الأسبوع', done, on => { store.set('lesson', { week: on ? wk : -1 }); credit('lesson', on); }));
 };
 
+
+// @question
 BUILTIN.question = () => {
+  const q = QUESTIONS[dayIndex() % QUESTIONS.length];
   const v = store.get('q', { date: '', a: '' });
-  return sec('question', 'سؤال اليوم', 'سؤال بسيط كل يوم', h('p', {}, QUESTIONS[dayIndex() % QUESTIONS.length]),
-    field('إجابتك', v.date === today() ? v.a : '', x => { store.set('q', { date: today(), a: x }); credit('question', x.trim().length > 0); }, { area: 1 }),
-    h('p', { class: 'note' }, 'الإجابة بتتحفظ على جهازك بس.'));
+  const hist = store.get('qh', { list: [] });
+  const past = h('div', {});
+  const drawPast = () => past.replaceChildren(hist.list.filter(x => x.d !== today()).slice(-7).reverse().map(x => h('div', { class: 'row' }, h('b', {}, x.q), h('span', {}, x.a))));
+  drawPast();
+  return sec('question', 'سؤال اليوم', 'سؤال بسيط كل يوم', h('p', {}, q),
+    field('إجابتك', v.date === today() ? v.a : '', x => {
+      store.set('q', { date: today(), a: x }); credit('question', x.trim().length > 0);
+      const i = hist.list.findIndex(r => r.d === today());
+      if (x.trim()) { const rec = { d: today(), q, a: x }; if (i >= 0) hist.list[i] = rec; else hist.list.push(rec); store.set('qh', hist); drawPast(); }
+    }, { area: 1 }),
+    h('p', { class: 'note' }, 'الإجابة بتتحفظ على جهازك بس.'),
+    hist.list.filter(x => x.d !== today()).length ? h('div', {}, h('div', { class: 'era' }, 'ملخص إجاباتك الأسبوع ده'), past) : null);
 };
+
 
 function notesSection(id, title, label, store_key, fields, intro) {
   const v = store.get(store_key, {});
@@ -209,7 +316,16 @@ function notesSection(id, title, label, store_key, fields, intro) {
 }
 BUILTIN.fb = () => notesSection('fb', 'فيسبوك', 'جدول النشر والأفكار', 'fb', [['ideas', 'أفكار بوستات'], ['sched', 'جدول النشر']]);
 BUILTIN.kid = () => notesSection('kid', 'ركن البنت', 'ملاحظات وذكريات', 'kid', [['note', 'ملاحظة']], 'اكتب هنا اللي تحب تفتكره: حاجة جديدة عملتها، أكلة جربتها، سؤال لدكتورها. أي قرار في أكلها أو صحتها لدكتورها.');
-BUILTIN.week = () => notesSection('week', 'مراجعة الأسبوع', 'كل جمعة أو سبت', 'week', [['win', 'إيه اللي مشي كويس؟'], ['hard', 'إيه اللي وقف؟'], ['next', 'هعمل إيه الأسبوع الجاي؟']]);
+// @week
+BUILTIN.week = () => {
+  const v = store.get('week', {});
+  const save = () => { store.set('week', v); credit('week', !!((v.win || '').trim() && (v.hard || '').trim() && (v.next || '').trim())); };
+  return sec('week', 'مراجعة الأسبوع', 'كل جمعة',
+    h('p', { class: 'note' }, 'يوم الجمعة تحديدًا: راجع أسبوعك في ٣ سطور. لو كتبتهم بتتحسب مهمة (+١٪).'),
+    field('إيه اللي مشي كويس؟', v.win || '', x => { v.win = x; save(); }, { area: 1 }),
+    field('إيه اللي وقف؟', v.hard || '', x => { v.hard = x; save(); }, { area: 1 }),
+    field('هعمل إيه الأسبوع الجاي؟', v.next || '', x => { v.next = x; save(); }, { area: 1 }));
+};
 
 // ----- history: links, and a button that embeds a YouTube playlist (works over http/https only) -----
 function ytId(url) { const m = /[?&]list=([\w-]+)/.exec(url); return m ? m[1] : null; }
@@ -255,45 +371,9 @@ function unitPage(unit, n, total) {
 }
 let reader = { page: store.get('read', { page: 1 }).page, end: null, fs: store.get('fs', { v: 24 }).v };
 let readerBox;
-function drawReader() {
-  if (!readerBox) return;
-  const p = reader.page, { s, e } = pageRange(p), out = [];
-  for (let su = s[0]; su <= Math.min(114, e[0]); su++) {
-    const S = Q.surahs[su - 1];
-    const from = su === s[0] ? s[1] : 1, to = su === e[0] ? e[1] - 1 : S.ayat.length;
-    if (to < from) continue;
-    if (from === 1) { out.push(h('div', { class: 'surah' }, 'سورة ' + S.name)); if (S.bism) out.push(h('div', { class: 'bism' }, Q.bismillah)); }
-    const para = h('p', { class: 'ayat', lang: 'ar', style: 'font-size:' + reader.fs + 'px' });
-    for (let a = from; a <= to; a++) para.append(S.ayat[a - 1] + ' ', h('span', { class: 'anum' }, '﴿' + fmt(a) + '﴾'), ' ');
-    out.push(para);
-  }
-  const inRange = reader.end && p >= reader.start && p <= reader.end;
-  const go = n => { reader.page = Math.max(1, Math.min(604, n)); store.set('read', { page: reader.page }); drawReader(); readerBox.scrollIntoView({ block: 'start' }); };
-  const nav = h('div', { class: 'readnav' }, h('button', { type: 'button', class: 'btn', onclick: () => go(p + 1) }, 'الصفحة اللي بعدها ›'), h('button', { type: 'button', class: 'btn', onclick: () => go(p - 1) }, '‹ الصفحة اللي قبلها'));
-  readerBox.replaceChildren(
-    h('div', { class: 'cnt' }, h('b', {}, 'صفحة ' + fmt(p) + ' من ٦٠٤'), h('span', { class: 'note', style: 'margin:0 auto 0 0' }, 'جزء ' + fmt(juzOf(p)))),
-    reader.end ? h('p', { class: 'note' }, (inRange ? 'ده جزء من ورد النهاردة: صفحات ' : 'ورد النهاردة: صفحات ') + fmt(reader.start) + ' إلى ' + fmt(reader.end)) : null,
-    ...out, nav,
-    h('div', { class: 'seg' }, h('button', { type: 'button', onclick: () => { reader.fs = Math.min(44, reader.fs + 3); store.set('fs', { v: reader.fs }); drawReader(); } }, 'حجم الخط ＋'), h('button', { type: 'button', onclick: () => { reader.fs = Math.max(16, reader.fs - 3); store.set('fs', { v: reader.fs }); drawReader(); } }, 'حجم الخط －')));
-}
+let drawReader = () => {};
 function juzOf(p) { let j = 1; for (let i = 0; i < 30; i++) if (pageOf(Q.juz[i][0], Q.juz[i][1]) <= p) j = i + 1; return j; }
 function openReader(start, end) { reader.page = start; reader.start = start; reader.end = end; store.set('read', { page: start }); drawReader(); const el = document.getElementById('quran'); if (el) el.scrollIntoView({ behavior: 'smooth' }); }
-BUILTIN.quran = () => {
-  readerBox = h('div', { class: 'reader' });
-  const jumpBox = h('div', {}); let mode = null;
-  const showJump = m => {
-    mode = mode === m ? null : m;
-    if (!mode) { jumpBox.replaceChildren(); return; }
-    const pick = p => { reader.end = null; reader.page = p; store.set('read', { page: p }); jumpBox.replaceChildren(); mode = null; drawReader(); readerBox.scrollIntoView({ behavior: 'smooth' }); };
-    const items = mode === 'surah' ? Q.surahs.map(S => [S.name, () => pick(pageOf(S.n, 1))]) : Array.from({ length: 30 }, (_, i) => ['جزء ' + fmt(i + 1), () => pick(pageOf(Q.juz[i][0], Q.juz[i][1]))]);
-    jumpBox.replaceChildren(h('div', { class: 'tiles' }, ...items.map(([t, f]) => h('button', { type: 'button', class: 'tile', onclick: f }, t))));
-  };
-  drawReader();
-  return sec('quran', 'المصحف', 'اقرأ هنا، الصفحة بصفحة',
-    h('div', { class: 'seg' }, h('button', { type: 'button', onclick: () => showJump('surah') }, 'اختار سورة'), h('button', { type: 'button', onclick: () => showJump('juz') }, 'اختار جزء')),
-    jumpBox, readerBox,
-    h('p', { class: 'note' }, 'نص القرآن (الرسم العثماني) من ', link('https://tanzil.net', 'Tanzil Project'), '، النسخة ١٫١، ترخيص Creative Commons Attribution 3.0. النص كما هو من غير أي تعديل. ٦٢٣٦ آية في ١١٤ سورة. تقسيم الصفحات حسب مصحف المدينة.'));
-};
 const UNITS = { page: { label: 'صفحة', total: 604 }, juz: { label: 'جزء', total: 30 }, hizb: { label: 'حزب', total: 60 }, custom: { label: 'وحدة مخصصة', total: 100 } };
 BUILTIN.wird = () => {
   const w = store.get('wird', { unit: 'page', total: '604', per: '5', done: 0, date: '' });
@@ -314,7 +394,8 @@ BUILTIN.wird = () => {
   const drawInputs = () => inputs.replaceChildren(
     seg(Object.entries(UNITS).map(([k, x]) => [k, x.label]), w.unit, v => { w.unit = v; w.done = 0; w.date = ''; w.total = String(UNITS[v].total); store.set('wird', w); drawInputs(); draw(); }),
     w.unit === 'custom' ? stepper('عدد الوحدات في المصحف', Math.round(num(w.total)), 1, 604, x => { w.total = String(x); store.set('wird', w); draw(); }) : null,
-    stepper('ورد اليوم (كام ' + (UNITS[w.unit] || UNITS.page).label + ')', Math.round(num(w.per)), 1, 100, x => { w.per = String(x); store.set('wird', w); draw(); }));
+    stepper('ورد اليوم (كام ' + (UNITS[w.unit] || UNITS.page).label + ')', Math.round(num(w.per)), 1, 100, x => { w.per = String(x); store.set('wird', w); draw(); }),
+    check('وضع رمضان (جزء كامل كل يوم)', w.unit === 'juz' && num(w.per) === 1, on => { if (on) { w.unit = 'juz'; w.per = '1'; w.total = '30'; } store.set('wird', w); drawInputs(); draw(); }));
   drawInputs(); draw();
   return sec('wird', 'القرآن الكريم، الورد', 'قسّم المصحف زي ما تحب (صفحة أو جزء أو حزب)', inputs, view);
 };
@@ -324,30 +405,847 @@ function counts(key) {
   const get = () => { const v = store.get(key, { date: '', c: {} }); return v.date === today() ? v : { date: today(), c: {} }; };
   return { get, set(id, n) { const v = get(); v.c[id] = n; store.set(key, v); return v.c; } };
 }
-function dhikrItem(it, st, onChange) {
-  const tap = h('button', { type: 'button', class: 'tap', dir: 'ltr' }), draw = () => { const c = st.get().c[it.id] || 0; const d = c >= it.n; tap.dataset.done = String(d); tap.textContent = (d ? '✓ ' : '') + fmt(Math.min(c, it.n)) + ' \u200e/\u200e ' + fmt(it.n); };
-  const bump = n => { const c = st.set(it.id, n); draw(); onChange(c); };
-  tap.addEventListener('click', () => bump(Math.min(it.n, (st.get().c[it.id] || 0) + 1))); draw();
-  return h('div', { class: 'dhikr' }, h('p', { class: 'txt', lang: 'ar' }, it.t), h('p', { class: 'note' }, link('https://sunnah.com/hisn:' + it.id, 'المصدر والتخريج (حصن المسلم)')),
-    h('div', { class: 'cnt' }, tap, h('button', { type: 'button', class: 'reset', onclick: () => bump(0) }, 'إعادة')));
+// ----- batch 1// ----- batch 1: daily-life trackers -----
+const dsDate = ds => { const p = ds.split('-').map(Number); return new Date(p[0], p[1] - 1, p[2]); };
+const dayName = ds => new Intl.DateTimeFormat('ar-EG', { weekday: 'narrow' }).format(dsDate(ds));
+const last7 = () => { const out = []; for (let i = 6; i >= 0; i--) { const d = new Date(); d.setDate(d.getDate() - i); out.push(d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate()); } return out; };
+
+// quote of the day: ayat taken verbatim from the app's own verified Tanzil data
+const QUOTE_REFS = [[2, 152], [2, 286], [3, 139], [13, 28], [20, 46], [39, 53], [40, 60], [65, 3], [94, 5], [94, 6]];
+BUILTIN.quote = () => {
+  const [s, a] = QUOTE_REFS[dayIndex() % QUOTE_REFS.length];
+  const S = Q.surahs[s - 1];
+  return sec('quote', 'اقتباس اليوم', 'آية من القرآن الكريم',
+    h('p', { class: 'qtxt', lang: 'ar' }, S.ayat[a - 1] + ' ', h('span', { class: 'anum' }, '﴿' + fmt(a) + '﴾')),
+    h('p', { class: 'note' }, 'سورة ' + S.name + '، آية ' + fmt(a) + '. النص حرفي من المصحف الموجود في الموقع نفسه (Tanzil، الرسم العثماني).'));
+};
+
+// nightly review: 3 questions, saved per day
+BUILTIN.night = () => {
+  const v = store.get('night', { date: '', a1: '', a2: '', a3: '' });
+  if (v.date !== today()) { v.date = today(); v.a1 = v.a2 = v.a3 = ''; }
+  const save = () => { store.set('night', v); credit('night', !!(v.a1.trim() && v.a2.trim() && v.a3.trim())); };
+  return sec('night', 'مراجعة الليلة', '٣ أسئلة قبل النوم',
+    field('إيه أحسن حاجة حصلت النهاردة؟', v.a1, x => { v.a1 = x; save(); }, { area: 1 }),
+    field('إيه اللي كان ممكن يكون أحسن؟', v.a2, x => { v.a2 = x; save(); }, { area: 1 }),
+    field('إيه أهم حاجة لبكرة؟', v.a3, x => { v.a3 = x; save(); }, { area: 1 }),
+    h('p', { class: 'note' }, 'لو جاوبت على الثلاثة بتتحسب مهمة في الإنجاز. الكلام بيتحفظ على جهازك بس.'));
+};
+
+// goals with small steps and progress bars
+BUILTIN.goals = () => {
+  const v = store.get('goals', { list: [] });
+  const box = h('div', {});
+  const draw = () => box.replaceChildren(...v.list.map((g, gi) => {
+    const dn = g.steps.filter(s => s.d).length, pct = g.steps.length ? Math.round(dn / g.steps.length * 100) : 0;
+    const inp = h('input', { type: 'text', placeholder: 'خطوة جديدة...' });
+    const addStep = () => { const t = inp.value.trim(); if (!t) return; g.steps.push({ t, d: false }); store.set('goals', v); draw(); };
+    inp.addEventListener('keydown', e => { if (e.key === 'Enter') addStep(); });
+    return h('div', { class: 'goal' },
+      h('div', { class: 'goalhead' }, h('b', {}, g.t), h('button', { type: 'button', class: 'x', 'aria-label': 'مسح الهدف', onclick: () => { v.list.splice(gi, 1); store.set('goals', v); draw(); } }, '✕')),
+      g.steps.length ? [h('div', { class: 'bar' }, h('span', { style: 'width:' + pct + '%' })), h('p', { class: 'note' }, fmt(dn) + ' من ' + fmt(g.steps.length) + ' خطوة (' + fmt(pct) + '٪)')] : h('p', { class: 'note' }, 'قسّم الهدف لخطوات صغيرة تحت.'),
+      ...g.steps.map((s, si) => check(s.t, s.d, on => { s.d = on; store.set('goals', v); credit('goal' + gi + 's' + si, on); draw(); })),
+      h('label', { class: 'f' }, 'إضافة خطوة', inp));
+  }));
+  draw();
+  const inp = h('input', { type: 'text', placeholder: 'هدف جديد...' });
+  const add = () => { const t = inp.value.trim(); if (!t) return; v.list.push({ t, steps: [] }); store.set('goals', v); inp.value = ''; draw(); };
+  inp.addEventListener('keydown', e => { if (e.key === 'Enter') add(); });
+  return sec('goals', 'أهدافي', 'كل هدف لخطوات صغيرة', box, h('label', { class: 'f' }, 'إضافة هدف', inp), h('button', { type: 'button', class: 'btn main', onclick: add }, 'أضف هدف'),
+    h('p', { class: 'note' }, 'كل خطوة تخلصها بتتحسب مهمة في الإنجاز (+١٪). البيانات على جهازك بس.'));
+};
+
+// @habits
+BUILTIN.habits = () => {
+  const v = store.get('habits', { list: [] });
+  const box = h('div', {});
+  const streak = hb => { let n = 0; const d = new Date(); if (!hb.days[today()]) d.setDate(d.getDate() - 1); for (;;) { const k = d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); if (!hb.days[k]) break; n++; d.setDate(d.getDate() - 1); } return n; };
+  const draw = () => box.replaceChildren(...v.list.map((hb, i) => {
+    const st = streak(hb);
+    const wk = String(Math.floor(dayIndex() / 7));
+    const restUsed = hb.lastRest === wk;
+    return h('div', { class: 'habit' },
+      check(hb.t, !!hb.days[today()], on => { const days = { ...hb.days }; if (on) days[today()] = 1; else delete days[today()]; hb.days = days; store.set('habits', v); credit('habit' + i, on); draw(); }),
+      h('div', { class: 'habitrow' }, h('span', { class: 'streak' }, st > 0 ? fmt(st) + ' يوم ورا بعض' : 'ابدأ النهاردة'),
+        h('span', {},
+          h('button', { type: 'button', class: 'btn', disabled: (restUsed || hb.days[today()]) ? true : null, onclick: () => { hb.days = { ...hb.days, [today()]: 2 }; hb.lastRest = wk; store.set('habits', v); draw(); } }, 'إجازة أسبوعية'),
+          h('button', { type: 'button', class: 'x', 'aria-label': 'مسح العادة', onclick: () => { v.list.splice(i, 1); store.set('habits', v); draw(); } }, '✕'))),
+      field('الإشارة (بعد إيه بتحصل؟)', hb.cue || '', x => { hb.cue = x; store.set('habits', v); }),
+      field('أصغر نسخة منها', hb.tiny || '', x => { hb.tiny = x; store.set('habits', v); }),
+      field('ليه؟', hb.why || '', x => { hb.why = x; store.set('habits', v); }));
+  }));
+  draw();
+  const inp = h('input', { type: 'text', placeholder: 'عادة جديدة...' });
+  const add = () => { const t = inp.value.trim(); if (!t) return; v.list.push({ t, days: {} }); store.set('habits', v); inp.value = ''; draw(); };
+  inp.addEventListener('keydown', e => { if (e.key === 'Enter') add(); });
+  return sec('habits', 'عاداتي', 'علّم عليها كل يوم', box, h('label', { class: 'f' }, 'إضافة عادة', inp), h('button', { type: 'button', class: 'btn main', onclick: add }, 'أضف عادة'),
+    h('p', { class: 'note' }, 'عدد الأيام ورا بعض بيظهر جنب كل عادة، و"إجازة أسبوعية" مرة في الأسبوع بتحمي السلسلة من غير ما تكسرها. صمم كل عادة بإشارتها وأصغر نسخة وسببها. كل عادة تعلمها مهمة (+١٪).'));
+};
+
+// water / movement / steps (manual), reset every day
+BUILTIN.water = () => {
+  const get = () => { const w = store.get('water', { date: '', cups: 0, move: '٠', steps: '٠' }); return w.date === today() ? w : { date: today(), cups: 0, move: '٠', steps: '٠' }; };
+  const w = get();
+  const save = () => { store.set('water', w); credit('water', w.cups >= 8); credit('move', num(w.move) >= 20); credit('steps', num(w.steps) >= 5000); };
+  return sec('water', 'مية وحركة', 'بتتصفّر كل يوم',
+    stepper('أكواب المية (الهدف ٨)', w.cups, 0, 30, x => { w.cups = x; save(); }),
+    field('دقايق الحركة (الهدف ٢٠)', w.move, x => { w.move = x; save(); }, { numeric: 1 }),
+    field('الخطوات (الهدف ٥٠٠٠)', w.steps, x => { w.steps = x; save(); }, { numeric: 1 }),
+    h('p', { class: 'note' }, 'كل هدف توصله بيتحسب مهمة (+١٪): ٨ أكواب مية، ٢٠ دقيقة حركة، ٥٠٠٠ خطوة. سجّل بإيدك من عدّاد موبايلك.'));
+};
+
+// @mood
+const RATE5 = [[1, '١'], [2, '٢'], [3, '٣'], [4, '٤'], [5, '٥']];
+BUILTIN.mood = () => {
+  const all = store.get('mood', { days: {} });
+  const chart = h('div', {});
+  const save = (k, x) => { all.days[today()] = { ...all.days[today()], [k]: x }; store.set('mood', all); const t = all.days[today()]; credit('mood', !!(t.s && t.e && t.m)); drawChart(); };
+  const actSummary = () => {
+    const by = {};
+    for (const t of Object.values(all.days)) if (t.act && t.m) { const a = t.act.trim(); if (a) (by[a] = by[a] || []).push(t.m); }
+    const rows = Object.entries(by).map(([a, ms]) => [a, ms.reduce((x, y) => x + y, 0) / ms.length, ms.length]).sort((x, y) => y[2] - x[2]).slice(0, 4);
+    return rows.length ? rows.map(([a, m, n]) => a + ': ' + m.toFixed(1) + ' (' + fmt(n) + ' يوم)').join(' · ') : '';
+  };
+  const drawChart = () => chart.replaceChildren(
+    h('div', { class: 'bars7' }, ...last7().map(ds => {
+      const t = all.days[ds] || {};
+      return h('div', { class: 'day7' },
+        h('div', { class: 'cols' }, ...[['s', 'c1'], ['e', 'c2'], ['m', 'c3']].map(([k, c]) => h('i', { class: c, style: 'height:' + Math.max(3, (t[k] || 0) / 5 * 100) + '%' }))),
+        h('small', {}, dayName(ds)));
+    })),
+    h('p', { class: 'note' }, 'آخر ٧ أيام: أول عمود النوم، التاني الطاقة، التالت المزاج (من ٥).'),
+    actSummary() ? h('p', { class: 'note' }, 'مزاجك حسب النشاط: ' + actSummary()) : null);
+  drawChart();
+  const t = () => all.days[today()] || {};
+  return sec('mood', 'نومي وطاقتي ومزاجي', 'قيّم يومك من ١ ل٥',
+    h('p', { class: 'label' }, 'النوم الليلة اللي فاتت'), seg(RATE5, t().s, x => save('s', x)),
+    h('p', { class: 'label' }, 'طاقتك النهاردة'), seg(RATE5, t().e, x => save('e', x)),
+    h('p', { class: 'label' }, 'مزاجك النهاردة'), seg(RATE5, t().m, x => save('m', x)),
+    field('أكتر نشاط أثر في مزاجك (اختياري)', t().act || '', x => { all.days[today()] = { ...all.days[today()], act: x }; store.set('mood', all); drawChart(); }),
+    chart,
+    h('p', { class: 'note' }, 'لو قيّمت الثلاثة بتتحسب مهمة (+١٪). القياس على جهازك بس.'));
+};
+
+// expense log with a monthly pie
+const EXP_CATS = ['أكل', 'مواصلات', 'بيت وفواتير', 'صحة', 'ترفيه', 'عيلة', 'جمعية', 'ادخار', 'دهب', 'تاني'];
+const EXP_COLORS = ['#5e8f7e', '#9fb3c8', '#d9c9a3', '#c9a697', '#8db3a2', '#7fa3b8', '#a9c3a9', '#d4a373', '#94a1b2', '#b9c4bd'];
+BUILTIN.expenses = () => {
+  const v = store.get('expenses', { items: [] });
+  const box = h('div', {}), piebox = h('div', {});
+  const monthKey = () => today().split('-').slice(0, 2).join('-');
+  const draw = () => {
+    const tdy = v.items.filter(x => x.d === today());
+    const mitems = v.items.filter(x => x.d.split('-').slice(0, 2).join('-') === monthKey());
+    const tsum = tdy.reduce((a, x) => a + x.amt, 0), msum = mitems.reduce((a, x) => a + x.amt, 0);
+    box.replaceChildren(
+      h('div', { class: 'grid' },
+        h('div', { class: 'stat' }, h('small', {}, 'مصاريف النهاردة'), h('b', {}, fmt(tsum))),
+        h('div', { class: 'stat' }, h('small', {}, 'مصاريف الشهر ده'), h('b', {}, fmt(msum)))),
+      ...tdy.map(x => h('div', { class: 'row' }, h('b', {}, fmt(x.amt) + ' جنيه · ' + x.cat), h('span', {}, x.note || ''),
+        h('button', { type: 'button', class: 'x', 'aria-label': 'مسح', onclick: () => { v.items.splice(v.items.indexOf(x), 1); store.set('expenses', v); draw(); } }, '✕'))));
+    const byCat = {}; for (const x of mitems) byCat[x.cat] = (byCat[x.cat] || 0) + x.amt;
+    const parts = Object.entries(byCat).sort((a, b) => b[1] - a[1]);
+    if (!parts.length || msum <= 0) { piebox.replaceChildren(h('p', { class: 'note' }, 'سجّل أول مصروف ويظهر التوزيع هنا.')); return; }
+    let acc = 0;
+    const stops = parts.map(([c, s]) => { const i = Math.max(0, EXP_CATS.indexOf(c)); const from = acc / msum * 100; acc += s; return EXP_COLORS[i] + ' ' + from + '% ' + (acc / msum * 100) + '%'; });
+    piebox.replaceChildren(
+      h('div', { class: 'pie', style: 'background:conic-gradient(' + stops.join(',') + ')', role: 'img', 'aria-label': 'توزيع مصاريف الشهر' }),
+      h('div', { class: 'legend' }, ...parts.map(([c, s]) => h('span', {}, h('i', { style: 'background:' + EXP_COLORS[Math.max(0, EXP_CATS.indexOf(c))] }), c + ' ' + fmt(s)))));
+  };
+  draw();
+  const amt = h('input', { type: 'text', inputmode: 'decimal' });
+  const note = h('input', { type: 'text' });
+  let cat = EXP_CATS[0];
+  const add = () => { const a = num(amt.value); if (a <= 0) return; v.items.push({ d: today(), amt: a, cat, note: note.value.trim() }); store.set('expenses', v); amt.value = ''; note.value = ''; draw(); };
+  return sec('expenses', 'مصاريف اليوم', 'سجّل كل مصروف',
+    box,
+    h('label', { class: 'f' }, 'المبلغ بالجنيه', amt),
+    h('p', { class: 'label', style: 'margin:10px 0 0' }, 'النوع'), seg(EXP_CATS.map(c => [c, c]), cat, x => { cat = x; }),
+    h('label', { class: 'f' }, 'ملاحظة (اختياري)', note),
+    h('button', { type: 'button', class: 'btn main', onclick: add }, 'سجّل'),
+    h('div', { class: 'era' }, 'توزيع الشهر'), piebox,
+    h('p', { class: 'note' }, 'البيانات على جهازك بس، وتقدر تصدّرها نسخة احتياطية من آخر الصفحة.'));
+};
+
+// ----- full mushaf reader: Madina pages (604), framed page, header, bookmark, swipe -----
+function mushafPageHTML(p) {
+  const { s, e } = pageRange(p), out = [];
+  for (let su = s[0]; su <= Math.min(114, e[0]); su++) {
+    const S = Q.surahs[su - 1];
+    const from = su === s[0] ? s[1] : 1, to = su === e[0] ? e[1] - 1 : S.ayat.length;
+    if (to < from) continue;
+    if (from === 1) { out.push({ t: 'surah', x: 'سُورَةُ ' + S.name }); if (S.bism) out.push({ t: 'bism', x: Q.bismillah }); }
+    let txt = '';
+    for (let a = from; a <= to; a++) txt += S.ayat[a - 1] + ' ﴿' + fmt(a) + '﴾ ';
+    out.push({ t: 'ayat', x: txt });
+  }
+  return out;
 }
-function adhkarSet(id, title, label, storeKey, creditKey, chapter) {
-  const items = ITEMS.filter(i => i.c === chapter), st = counts(storeKey), p = h('p', {});
-  const upd = c => { const dn = items.filter(x => (c[x.id] || 0) >= x.n).length; p.textContent = fmt(dn) + ' من ' + fmt(items.length) + ' ذكر خلصوا. العداد بيبدأ من الأول كل يوم.'; credit(creditKey, dn === items.length); };
-  p.textContent = fmt(items.filter(x => (st.get().c[x.id] || 0) >= x.n).length) + ' من ' + fmt(items.length) + ' ذكر خلصوا. العداد بيبدأ من الأول كل يوم.';
-  return sec(id, title, label, p, ...items.map(it => dhikrItem(it, st, upd)), h('p', { class: 'note' }, 'النص من حصن المسلم على ', link('https://sunnah.com/hisn', 'sunnah.com'), '. العدد مأخوذ من نص الذكر نفسه، فراجع النص لو فيه اختلاف.'));
+function mushafSurahOf(p) { return Q.surahs[pageRange(p).s[0] - 1].name; }
+BUILTIN.quran = () => {
+  readerBox = h('div', { class: 'mushaf' });
+  const jumpBox = h('div', {}); let mode = null;
+  const go = n => { reader.page = Math.max(1, Math.min(604, n)); store.set('read', { page: reader.page }); drawReader(); };
+  const showJump = m => {
+    mode = mode === m ? null : m;
+    if (!mode) { jumpBox.replaceChildren(); return; }
+    const pick = p => { reader.end = null; go(p); jumpBox.replaceChildren(); mode = null; };
+    const items = mode === 'surah' ? Q.surahs.map(S => [S.name, () => pick(pageOf(S.n, 1))]) : Array.from({ length: 30 }, (_, i) => ['جزء ' + fmt(i + 1), () => pick(pageOf(Q.juz[i][0], Q.juz[i][1]))]);
+    jumpBox.replaceChildren(h('div', { class: 'tiles mushafidx' }, ...items.map(([t, f]) => h('button', { type: 'button', class: 'tile', onclick: f }, t))));
+  };
+  let tx = null;
+  readerBox.addEventListener('touchstart', e => { tx = e.touches[0].clientX; }, { passive: true });
+  readerBox.addEventListener('touchend', e => { if (tx == null) return; const dx = e.changedTouches[0].clientX - tx; tx = null; if (Math.abs(dx) > 60) go(reader.page + (dx > 0 ? 1 : -1)); }, { passive: true });
+  drawReader = function () {
+    if (!readerBox) return;
+    const p = reader.page;
+    const inRange = reader.end && p >= reader.start && p <= reader.end;
+    const bm = store.get('bookmark', { page: 0 });
+    const parts = mushafPageHTML(p);
+    const page = h('div', { class: 'mpage' },
+      h('div', { class: 'mhead' }, h('span', {}, 'سُورَةُ ' + mushafSurahOf(p)), h('span', {}, 'الجزء ' + fmt(juzOf(p)))),
+      h('div', { class: 'mbody' }, ...parts.map(x => x.t === 'surah' ? h('div', { class: 'surah' }, x.x) : x.t === 'bism' ? h('div', { class: 'bism' }, x.x) : h('p', { class: 'ayat', lang: 'ar', style: 'font-size:' + reader.fs + 'px' }, x.x))),
+      h('div', { class: 'mfoot' }, fmt(p)));
+    readerBox.replaceChildren(
+      reader.end ? h('p', { class: 'note', style: 'text-align:center' }, (inRange ? 'ده جزء من ورد النهاردة: صفحات ' : 'ورد النهاردة: صفحات ') + fmt(reader.start) + ' إلى ' + fmt(reader.end)) : null,
+      page,
+      h('div', { class: 'readnav' },
+        h('button', { type: 'button', class: 'btn', onclick: () => go(p + 1) }, 'التالية ›'),
+        h('button', { type: 'button', class: 'btn', onclick: () => { store.set('bookmark', { page: p }); msg.textContent = 'اتحفظت العلامة في صفحة ' + fmt(p) + '.'; } }, '☆ علامة'),
+        h('button', { type: 'button', class: 'btn', onclick: () => go(p - 1) }, '‹ السابقة')),
+      h('div', { class: 'seg', style: 'justify-content:center' },
+        h('button', { type: 'button', onclick: () => { reader.fs = Math.min(44, reader.fs + 3); store.set('fs', { v: reader.fs }); drawReader(); } }, 'الخط ＋'),
+        h('button', { type: 'button', onclick: () => { reader.fs = Math.max(16, reader.fs - 3); store.set('fs', { v: reader.fs }); drawReader(); } }, 'الخط －'),
+        bm.page ? h('button', { type: 'button', onclick: () => go(bm.page) }, 'افتح العلامة (' + fmt(bm.page) + ')') : null));
+  };
+  const msg = h('p', { class: 'note', style: 'text-align:center' });
+  drawReader();
+  return sec('quran', 'المصحف', 'مصحف كامل، ٦٠٤ صفحة',
+    h('div', { class: 'seg' },
+      h('button', { type: 'button', onclick: () => showJump('surah') }, 'فهرس السور'),
+      h('button', { type: 'button', onclick: () => showJump('juz') }, 'فهرس الأجزاء')),
+    jumpBox, readerBox, msg,
+    h('p', { class: 'note' }, 'قلب الصفحة بالأسهم أو بالسحب على الموبايل. بيفتح على آخر صفحة وقفت عندها، وزرار النجمة بيحفظ علامة.'),
+    h('p', { class: 'note' }, 'نص القرآن (الرسم العثماني) من ', link('https://tanzil.net', 'Tanzil Project'), '، النسخة ١٫١، ترخيص Creative Commons Attribution 3.0، من غير أي تعديل. حدود الصفحات الـ٦٠٤ مطابقة لمصحف المدينة، لكن تقسيم الأسطر داخل الصفحة مش متوفر في البيانات، فالصفحة بتتعرض كتلة نص واحدة متقاربة مش سطر بسطر زي المطبوع.'));
+};
+
+// ----- adhkar: one dhikr per card, next/prev, chapter list -----
+function dhikrDeck(id, title, label, storeKey, creditKey, items, srcNote) {
+  const st = counts(storeKey);
+  let idx = 0;
+  const card = h('div', {});
+  const doneN = c => items.filter(x => (c[x.id] || 0) >= x.n).length;
+  const draw = () => {
+    const it = items[Math.min(idx, items.length - 1)];
+    const c = st.get().c, cur = c[it.id] || 0, dn = cur >= it.n;
+    const tapb = h('button', { type: 'button', class: 'tap wide', 'data-done': String(dn), onclick: () => { st.set(it.id, Math.min(it.n, cur + 1)); credit(creditKey, doneN(st.get().c) === items.length); draw(); } }, (dn ? '✓ ' : '') + fmt(Math.min(cur, it.n)) + ' \u200e/\u200e ' + fmt(it.n));
+    card.replaceChildren(
+      h('div', { class: 'cnt', style: 'justify-content:space-between' },
+        h('span', { class: 'note', style: 'margin:0' }, fmt(idx + 1) + ' من ' + fmt(items.length)),
+        h('span', { class: 'note', style: 'margin:0' }, 'خلصوا: ' + fmt(doneN(c)))),
+      h('p', { class: 'txt dhikrtxt', lang: 'ar' }, it.t),
+      h('p', { class: 'note' }, link('https://sunnah.com/hisn:' + it.id, 'المصدر والتخريج (حصن المسلم)')),
+      tapb,
+      h('div', { class: 'readnav' },
+        h('button', { type: 'button', class: 'btn', onclick: () => { idx = Math.min(items.length - 1, idx + 1); draw(); } }, 'اللي بعده ›'),
+        h('button', { type: 'button', class: 'reset', onclick: () => { st.set(it.id, 0); credit(creditKey, false); draw(); } }, 'إعادة'),
+        h('button', { type: 'button', class: 'btn', onclick: () => { idx = Math.max(0, idx - 1); draw(); } }, '‹ اللي قبله')));
+  };
+  draw();
+  return sec(id, title, label, card,
+    h('p', { class: 'note' }, 'ذكر واحد في كل مرة. العداد بيبدأ من الأول كل يوم. ' + (srcNote || '')));
 }
-BUILTIN.am = () => adhkarSet('am', 'أذكار الصباح', 'عداد', 'am', 'am', 26);
-BUILTIN.pm = () => adhkarSet('pm', 'أذكار المساء', 'عداد', 'pm', 'pm', 26);
+BUILTIN.am = () => dhikrDeck('am', 'أذكار الصباح', 'عداد ذكر بذكر', 'am', 'am', ITEMS.filter(i => i.c === 26), 'النص من حصن المسلم على sunnah.com.');
+BUILTIN.pm = () => dhikrDeck('pm', 'أذكار المساء', 'عداد ذكر بذكر', 'pm', 'pm', ITEMS.filter(i => i.c === 26), 'نفس باب الصباح والمساء من حصن المسلم على sunnah.com، النص واحد.');
 BUILTIN.full = () => {
-  const st = counts('full'), box = h('div', {}); let open = null;
-  const draw = () => box.replaceChildren(...CHAPTERS.map((ch, ci) => {
-    const items = ITEMS.filter(i => i.c === ci); if (!items.length) return null;
-    const c = st.get().c, d = items.filter(x => (c[x.id] || 0) >= x.n).length;
-    return h('div', {}, h('button', { type: 'button', class: 'chap', 'aria-expanded': String(open === ci), onclick: () => { open = open === ci ? null : ci; draw(); } }, h('span', {}, ch.ar), h('span', { class: 'note', style: 'margin:0' }, fmt(d) + ' / ' + fmt(items.length))),
-      open === ci ? items.map(it => dhikrItem(it, st, () => {})) : null);
-  })); draw();
-  return sec('full', 'الأذكار كاملة', 'حصن المسلم', h('p', { class: 'note' }, 'افتح الباب واعدّ. التقدم بيبدأ من الأول كل يوم.'), box, h('p', { class: 'note' }, 'كل النصوص من ', link('https://sunnah.com/hisn', 'sunnah.com/hisn'), '. كام باب ناقص لأن صفحاتهم مجتش وقت التجميع: راجع الموقع للكامل.'));
+  let chIdx = null;
+  const host = h('div', {});
+  const st = counts('full');
+  const drawChaps = () => host.replaceChildren(
+    h('p', { class: 'note' }, 'اختار الباب، وبعدها ذكر واحد في كل مرة.'),
+    h('div', { class: 'tiles' }, ...CHAPTERS.map((ch, ci) => {
+      const items = ITEMS.filter(i => i.c === ci); if (!items.length) return null;
+      const c = st.get().c, d = items.filter(x => (c[x.id] || 0) >= x.n).length;
+      return h('button', { type: 'button', class: 'tile', onclick: () => { chIdx = ci; drawDeck(); } }, ch.ar + ' (' + fmt(d) + '/' + fmt(items.length) + ')');
+    })));
+  const drawDeck = () => {
+    const items = ITEMS.filter(i => i.c === chIdx);
+    let idx = 0;
+    const card = h('div', {});
+    const draw = () => {
+      const it = items[Math.min(idx, items.length - 1)];
+      const c = st.get().c, cur = c[it.id] || 0, dn = cur >= it.n;
+      const tapb = h('button', { type: 'button', class: 'tap wide', 'data-done': String(dn), onclick: () => { st.set(it.id, Math.min(it.n, cur + 1)); draw(); } }, (dn ? '✓ ' : '') + fmt(Math.min(cur, it.n)) + ' \u200e/\u200e ' + fmt(it.n));
+      card.replaceChildren(
+        h('div', { class: 'cnt', style: 'justify-content:space-between' },
+          h('span', { class: 'note', style: 'margin:0' }, CHAPTERS[chIdx].ar + ' · ' + fmt(idx + 1) + ' من ' + fmt(items.length)),
+          h('button', { type: 'button', class: 'reset', onclick: () => { chIdx = null; drawChaps(); } }, 'قايمة الأبواب')),
+        h('p', { class: 'txt dhikrtxt', lang: 'ar' }, it.t),
+        h('p', { class: 'note' }, link('https://sunnah.com/hisn:' + it.id, 'المصدر والتخريج (حصن المسلم)')),
+        tapb,
+        h('div', { class: 'readnav' },
+          h('button', { type: 'button', class: 'btn', onclick: () => { idx = Math.min(items.length - 1, idx + 1); draw(); } }, 'اللي بعده ›'),
+          h('button', { type: 'button', class: 'reset', onclick: () => { st.set(it.id, 0); draw(); } }, 'إعادة'),
+          h('button', { type: 'button', class: 'btn', onclick: () => { idx = Math.max(0, idx - 1); draw(); } }, '‹ اللي قبله')));
+    };
+    draw();
+    host.replaceChildren(card);
+  };
+  drawChaps();
+  return sec('full', 'الأذكار كاملة', 'حصن المسلم، باب باب', host,
+    h('p', { class: 'note' }, 'كل النصوص من ', link('https://sunnah.com/hisn', 'sunnah.com/hisn'), '. كام باب ناقص لأن صفحاتهم مجتش وقت التجميع: راجع الموقع للكامل.'));
+};
+
+// ----- batch 2: faith, family, daily pairs -----
+const WEEKDAYS = ['السبت', 'الأحد', 'الاتنين', 'التلات', 'الأربع', 'الخميس', 'الجمعة'];
+
+// 1) prayer tracker: 5 prayers, week grid, streak
+const SALAH5 = ['الفجر', 'الظهر', 'العصر', 'المغرب', 'العشاء'];
+BUILTIN.salah = () => {
+  const all = store.get('salah', { days: {} });
+  const box = h('div', {}), grid = h('div', {});
+  const streak = () => { let n = 0; const d = new Date(); const full = k => (all.days[k] || []).filter(Boolean).length === 5; if (!full(today())) d.setDate(d.getDate() - 1); for (;;) { const k = d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); if (!full(k)) break; n++; d.setDate(d.getDate() - 1); } return n; };
+  const drawGrid = () => grid.replaceChildren(
+    h('div', { class: 'salahgrid' }, ...last7().map(ds => h('div', { class: 'day7' },
+      h('div', { class: 'cols salahcols' }, ...SALAH5.map((_, i) => h('i', { class: (all.days[ds] || [])[i] ? 'on' : '' }))),
+      h('small', {}, dayName(ds))))),
+    h('p', { class: 'note' }, 'آخر ٧ أيام، كل عمود صلاة. الأيام الخمسة كاملة ورا بعض: ' + fmt(streak()) + ' يوم.'));
+  const draw = () => {
+    const d = all.days[today()] || [0, 0, 0, 0, 0];
+    box.replaceChildren(...SALAH5.map((p, i) => check(p, !!d[i], on => { const dd = all.days[today()] || [0, 0, 0, 0, 0]; dd[i] = on ? 1 : 0; all.days[today()] = dd; store.set('salah', all); credit('sl' + i, on); drawGrid(); })));
+    drawGrid();
+  };
+  draw();
+  return sec('salah', 'صلواتي', 'الخمسة في يومك', box, grid);
+};
+
+// 2) tasbeeh counter with daily target
+BUILTIN.tasbeeh = () => {
+  const v = store.get('tasbeeh', { date: '', c: 0, target: 33, t: '' });
+  if (v.date !== today()) { v.date = today(); v.c = 0; }
+  const ZIKR = ['سبحان الله', 'الحمد لله', 'لا إله إلا الله', 'الله أكبر', 'سبحان الله وبحمده', 'أستغفر الله', 'لا حول ولا قوة إلا بالله', 'اللهم صلّ وسلم على نبينا محمد'];
+  if (!v.t) v.t = ZIKR[dayIndex() % ZIKR.length];
+  const out = h('b', { class: 'big', style: 'font-size:40px' });
+  const tap = h('button', { type: 'button', class: 'tap wide' }, out);
+  const draw = () => { out.textContent = fmt(v.c) + ' \u200e/\u200e ' + fmt(v.target); tap.dataset.done = String(v.c >= v.target); };
+  tap.addEventListener('click', () => { v.c = Math.min(9999, v.c + 1); credit('tasb', v.c >= v.target); store.set('tasbeeh', v); draw(); });
+  draw();
+  return sec('tasbeeh', 'التسبيح', 'عداد بهدف يومي',
+    seg(ZIKR.map(z => [z, z]), v.t, x => { v.t = x; v.c = 0; store.set('tasbeeh', v); draw(); box2(); }),
+    h('p', { class: 'qtxt', style: 'font-size:22px', lang: 'ar' }, v.t),
+    tap,
+    h('div', { class: 'cnt' }, h('button', { type: 'button', class: 'reset', onclick: () => { v.c = 0; credit('tasb', false); store.set('tasbeeh', v); draw(); } }, 'إعادة')),
+    seg([[33, '٣٣'], [100, '١٠٠'], [500, '٥٠٠']], v.target, x => { v.target = Number(x); store.set('tasbeeh', v); draw(); }),
+    h('p', { class: 'note' }, 'لو وصلت للهدف بتتحسب مهمة (+١٪). العداد بيتصفّر كل يوم.'));
+  function box2() { tap.previousElementSibling.textContent = v.t; }
+};
+
+// 5) morning intention + evening learning
+BUILTIN.intention = () => {
+  const v = store.get('intent', { date: '', m: '', e: '' });
+  if (v.date !== today()) { v.date = today(); v.m = v.e = ''; }
+  const save = () => { store.set('intent', v); credit('intm', !!v.m.trim()); credit('inte', !!v.e.trim()); };
+  return sec('intention', 'نية الصباح وتعلّم المساء', 'سطر الصبح وسطر بالليل',
+    field('الصبح: نيتي النهاردة إيه؟', v.m, x => { v.m = x; save(); }, { area: 1 }),
+    field('بالليل: إيه الحاجة الجديدة اللي اتعلمتها النهاردة؟', v.e, x => { v.e = x; save(); }, { area: 1 }),
+    h('p', { class: 'note' }, 'كل واحدة منهم مهمة (+١٪). بتتصفّر كل يوم.'));
+};
+
+// gratitude journal
+BUILTIN.gratitude = () => {
+  const v = store.get('grat', { date: '', items: ['', '', ''] });
+  if (v.date !== today()) { v.date = today(); v.items = ['', '', '']; }
+  const hist = store.get('grath', { list: [] });
+  const save = () => {
+    store.set('grat', v);
+    const filled = v.items.filter(x => x.trim());
+    credit('grat', filled.length >= 3);
+    const i = hist.list.findIndex(x => x.d === today());
+    if (filled.length) { const rec = { d: today(), items: filled }; if (i >= 0) hist.list[i] = rec; else hist.list.unshift(rec); hist.list = hist.list.slice(0, 30); store.set('grath', hist); }
+  };
+  const past = h('div', {});
+  const drawPast = () => past.replaceChildren(hist.list.filter(x => x.d !== today()).slice(0, 5).map(x => h('div', { class: 'row' }, h('b', {}, x.items.join(' · ')), h('span', {}, x.d))));
+  drawPast();
+  return sec('gratitude', 'الامتنان', '٣ حاجات تشكر عليها كل يوم',
+    ...v.items.map((x, i) => field('حاجة ' + fmt(i + 1), x, t => { v.items[i] = t; save(); drawPast(); })),
+    h('p', { class: 'note' }, 'لو كتبت الثلاثة بتتحسب مهمة (+١٪).'),
+    hist.list.length > 1 ? h('div', {}, h('div', { class: 'era' }, 'الأيام اللي فاتت'), past) : null);
+};
+
+// 10) baby log (reference only)
+BUILTIN.baby = () => {
+  const v = store.get('baby', { date: '', log: [] });
+  if (v.date !== today()) { v.date = today(); v.log = []; }
+  const box = h('div', {});
+  const TYPES = [['رضاعة', '🍼'], ['نوم', '😴'], ['صحيت', '☀️'], ['حفاضة', '🧷'], ['دوا', '💊'], ['حمام', '🛁']];
+  const draw = () => box.replaceChildren(...v.log.map((x, i) => h('div', { class: 'row' }, h('b', {}, x.k + ' · ' + x.t), h('button', { type: 'button', class: 'x', 'aria-label': 'مسح', onclick: () => { v.log.splice(i, 1); store.set('baby', v); draw(); } }, '✕'))));
+  draw();
+  const add = k => { v.log.unshift({ k, t: new Intl.DateTimeFormat('ar-EG', { hour: 'numeric', minute: '2-digit', hour12: true }).format(new Date()) }); store.set('baby', v); draw(); };
+  return sec('baby', 'سجل البنت', 'رضاعة ونوم ودوا، بالوقت',
+    h('div', { class: 'seg' }, ...TYPES.map(([k, em]) => h('button', { type: 'button', onclick: () => add(k) }, em + ' ' + k))),
+    box,
+    h('p', { class: 'note' }, 'سجل مرجعي بس للذاكرة. أي قرار في أكلها أو صحتها أو دواها لدكتورها، مش للتطبيق. السجل بيتصفّر كل يوم.'));
+};
+
+// family corner
+BUILTIN.family = () => {
+  const v = store.get('family', { members: [] });
+  const box = h('div', {});
+  const draw = () => box.replaceChildren(...v.members.map((m, i) => h('div', { class: 'goal' },
+    h('div', { class: 'goalhead' }, h('b', {}, m.name), h('button', { type: 'button', class: 'x', 'aria-label': 'مسح', onclick: () => { v.members.splice(i, 1); store.set('family', v); draw(); } }, '✕')),
+    field('ملاحظات', m.note, x => { m.note = x; store.set('family', v); }, { area: 1 }))));
+  draw();
+  const inp = h('input', { type: 'text', placeholder: 'اسم من العيلة...' });
+  const add = () => { const t = inp.value.trim(); if (!t) return; v.members.push({ name: t, note: '' }); store.set('family', v); inp.value = ''; draw(); };
+  inp.addEventListener('keydown', e => { if (e.key === 'Enter') add(); });
+  return sec('family', 'ركن العيلة', 'صفحة لكل حد', box, h('label', { class: 'f' }, 'إضافة', inp), h('button', { type: 'button', class: 'btn main', onclick: add }, 'أضف'),
+    h('p', { class: 'note' }, 'اكتب لكل واحد اللي يخصه: مقاسات، مواعيد، حاجات يحبها. على جهازك بس.'));
+};
+
+// meal plan for the week + shopping list
+BUILTIN.meals = () => {
+  const v = store.get('meals', { plan: {}, shop: [] });
+  const todayD = new Date().getDay();
+  const days = [6, 0, 1, 2, 3, 4, 5]; // week starts Saturday
+  const plan = h('div', {}, ...days.map(di => field(WEEKDAYS[(di + 1) % 7] + (di === todayD ? ' (النهاردة)' : ''), v.plan[di] || '', x => { v.plan[di] = x; store.set('meals', v); })));
+  const shop = h('div', {});
+  const drawShop = () => shop.replaceChildren(...v.shop.map((s, i) => h('div', { style: 'display:flex;align-items:center' }, h('div', { style: 'flex:1' }, check(s.t, s.d, on => { s.d = on; store.set('meals', v); })), h('button', { type: 'button', class: 'x', 'aria-label': 'مسح', onclick: () => { v.shop.splice(i, 1); store.set('meals', v); drawShop(); } }, '✕'))));
+  drawShop();
+  const inp = h('input', { type: 'text', placeholder: 'حاجة تتشتري...' });
+  const add = () => { const t = inp.value.trim(); if (!t) return; v.shop.push({ t, d: false }); store.set('meals', v); inp.value = ''; drawShop(); };
+  inp.addEventListener('keydown', e => { if (e.key === 'Enter') add(); });
+  return sec('meals', 'خطة الأكل وقايمة الشراء', 'الأسبوع من السبت', plan,
+    h('div', { class: 'era' }, 'قايمة الشراء'), shop, h('label', { class: 'f' }, 'إضافة', inp), h('button', { type: 'button', class: 'btn main', onclick: add }, 'أضف'));
+};
+
+// ----- batch 3: focus, breath, games, journals, trackers -----
+// 12) focus sessions (pomodoro) that plant a forest
+BUILTIN.focus = () => {
+  const v = store.get('focus', { date: '', done: 0, forest: 0 });
+  if (v.date !== today()) { v.date = today(); v.done = 0; }
+  const time = h('b', { class: 'big', style: 'font-size:44px' }, '٢٥:٠٠');
+  const stat = h('p', { class: 'note' });
+  let left = 25 * 60, run = false, iv = null, breakMode = false;
+  const fmtT = s => fmt(Math.floor(s / 60)) + ':' + String(Math.floor(s % 60)).padStart(2, '0').replace(/\d/g, d => DIG[+d]);
+  const say = t => { stat.textContent = t; };
+  const drawForest = () => { forest.textContent = v.forest > 0 ? '🌳'.repeat(Math.min(40, v.forest)) : ''; };
+  const forest = h('p', { style: 'font-size:22px;margin:6px 0;line-height:1.6' });
+  const tick = () => {
+    left--;
+    time.textContent = fmtT(left);
+    if (left <= 0) {
+      clearInterval(iv); run = false;
+      if (!breakMode) { v.done++; v.forest++; store.set('focus', v); credit('focus', true); drawForest(); say('خلصت الجلسة. اتزرعت شجرة. خد راحة ٥ دقايق.'); left = 5 * 60; breakMode = true; }
+      else { say('الراحة خلصت. جاهز لجلسة جديدة.'); left = 25 * 60; breakMode = false; }
+      time.textContent = fmtT(left);
+    }
+  };
+  say('جلسة تركيز ٢٥ دقيقة وراها ٥ راحة. كل جلسة كاملة بتزرع شجرة.');
+  drawForest();
+  return sec('focus', 'جلسات التركيز', '٢٥ دقيقة هدوء',
+    time,
+    h('div', { class: 'cnt' },
+      h('button', { type: 'button', class: 'btn main', onclick: e => { if (run) { clearInterval(iv); run = false; e.target.textContent = 'كمّل'; } else { iv = setInterval(tick, 1000); run = true; e.target.textContent = 'وقفة'; } } }, 'ابدأ'),
+      h('button', { type: 'button', class: 'btn', onclick: () => { clearInterval(iv); run = false; left = 25 * 60; breakMode = false; time.textContent = fmtT(left); } }, 'من الأول')),
+    stat,
+    h('p', {}, 'جلسات النهاردة: ', h('b', {}, fmt(v.done)), ' · غابتك:'),
+    forest,
+    h('p', { class: 'note' }, 'كل جلسة كاملة مهمة (+١٪). التايمر بيشتغل والصفحة مفتوحة بس.'));
+};
+
+// 13) breathing timer
+BUILTIN.breath = () => {
+  const PATTERNS = [['box', 'صندوق ٤-٤-٤-٤', [['شهيق', 4], ['احبس', 4], ['زفير', 4], ['احبس', 4]]],
+    ['478', '٤-٧-٨ للنوم', [['شهيق', 4], ['احبس', 7], ['زفير', 8]]],
+    ['sigh', 'تنهيدة فيسيولوجية', [['شهيق', 2], ['شهيق تاني', 1], ['زفير طويل', 6]]]];
+  let pat = PATTERNS[0], iv = null, phase = 0, sec1 = 0, cycles = 0;
+  const circle = h('div', { class: 'breathc' });
+  const label = h('p', { class: 'big', style: 'font-size:26px;text-align:center' }, 'جاهز؟');
+  const setPhase = () => {
+    const [name, secs] = pat[2][phase];
+    label.textContent = name + ' · ' + fmt(secs - sec1);
+    const big = name.includes('شهيق');
+    circle.style.transform = big ? 'scale(1.35)' : 'scale(1)';
+    circle.style.transitionDuration = (matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : secs) + 's';
+  };
+  const tick = () => {
+    sec1++;
+    const [, secs] = pat[2][phase];
+    if (sec1 >= secs) { sec1 = 0; phase = (phase + 1) % pat[2].length; if (phase === 0) { cycles++; if (cycles >= 4) credit('breath', true); } }
+    setPhase();
+  };
+  return sec('breath', 'تنفس', '٤ دقايق تهدية',
+    seg(PATTERNS.map(p => [p[0], p[1]]), pat[0], x => { pat = PATTERNS.find(p => p[0] === x); clearInterval(iv); iv = null; phase = 0; sec1 = 0; label.textContent = 'جاهز؟'; circle.style.transform = 'scale(1)'; }),
+    h('div', { style: 'display:flex;justify-content:center;padding:16px' }, circle), label,
+    h('div', { class: 'cnt', style: 'justify-content:center' },
+      h('button', { type: 'button', class: 'btn main', onclick: e => { if (iv) { clearInterval(iv); iv = null; e.target.textContent = 'ابدأ'; } else { phase = 0; sec1 = 0; setPhase(); iv = setInterval(tick, 1000); e.target.textContent = 'وقف'; } } }, 'ابدأ')),
+    h('p', { class: 'note' }, '٤ دورات كاملة بتتحسب مهمة (+١٪).'));
+};
+
+// simple notepad
+BUILTIN.notes = () => {
+  const v = store.get('notes', { list: [] });
+  const box = h('div', {});
+  const draw = () => box.replaceChildren(...v.list.map((n, i) => h('div', { class: 'goal' },
+    h('div', { class: 'goalhead' }, h('b', {}, n.t || 'ملاحظة ' + fmt(i + 1)), h('button', { type: 'button', class: 'x', 'aria-label': 'مسح', onclick: () => { v.list.splice(i, 1); store.set('notes', v); draw(); } }, '✕')),
+    field('', n.body, x => { n.body = x; store.set('notes', v); }, { area: 1 }))));
+  draw();
+  const inp = h('input', { type: 'text', placeholder: 'عنوان الملاحظة...' });
+  const add = () => { v.list.unshift({ t: inp.value.trim(), body: '' }); store.set('notes', v); inp.value = ''; draw(); };
+  inp.addEventListener('keydown', e => { if (e.key === 'Enter') add(); });
+  return sec('notes', 'ملاحظات', 'ورقة سريعة', h('label', { class: 'f' }, 'ملاحظة جديدة', inp), h('button', { type: 'button', class: 'btn main', onclick: add }, 'افتح ملاحظة'), box);
+};
+
+// calculator
+BUILTIN.calc = () => {
+  const out = h('input', { type: 'text', inputmode: 'decimal', style: 'text-align:left;direction:ltr;font-size:24px' });
+  const keys = ['7', '8', '9', '÷', '4', '5', '6', '×', '1', '2', '3', '-', '0', '.', '=', '+', 'C', '(', ')', '⌫'];
+  const press = k => {
+    if (k === 'C') { out.value = ''; return; }
+    if (k === '⌫') { out.value = out.value.slice(0, -1); return; }
+    if (k === '=') {
+      const s = out.value.replace(/[٠-٩]/g, d => String(DIG.indexOf(d))).replace(/×/g, '*').replace(/÷/g, '/');
+      if (!/^[0-9+\-*/.() ]+$/.test(s)) { out.value = 'خطأ'; return; }
+      try { const r = Function('"use strict";return(' + s + ')')(); out.value = Number.isFinite(r) ? String(Math.round(r * 1e8) / 1e8) : 'خطأ'; } catch (e) { out.value = 'خطأ'; }
+      return;
+    }
+    out.value += k;
+  };
+  return sec('calc', 'الحاسبة', 'سريعة وبسيطة', out, h('div', { class: 'calcgrid' }, ...keys.map(k => h('button', { type: 'button', class: 'tile', onclick: () => press(k) }, k))));
+};
+
+// brain game: number memory
+BUILTIN.brain = () => {
+  const v = store.get('brain', { best: 0 });
+  let level = 3, seq = '', state = 'idle';
+  const msg = h('p', { class: 'big', style: 'font-size:34px;text-align:center;min-height:48px' });
+  const inp = h('input', { type: 'text', inputmode: 'numeric', placeholder: 'اكتب الأرقام' });
+  const inpLabel = h('label', { class: 'f', style: 'display:none' }, 'فاكرهم؟', inp);
+  const note = h('p', { class: 'note' }, 'أعلى مستوى وصلتله: ' + fmt(v.best));
+  const start = () => {
+    seq = Array.from({ length: level }, () => Math.floor(Math.random() * 10)).join('');
+    msg.textContent = seq.replace(/\d/g, d => DIG[+d]);
+    state = 'show'; inp.value = ''; inpLabel.style.display = 'none';
+    setTimeout(() => { if (state === 'show') { msg.textContent = '؟'; state = 'ask'; inpLabel.style.display = 'block'; inp.focus(); } }, 1500 + level * 400);
+  };
+  const answer = () => {
+    if (state !== 'ask') return;
+    const g = inp.value.replace(/[٠-٩]/g, d => String(DIG.indexOf(d))).trim();
+    if (g === seq) { level++; msg.textContent = 'صح! المستوى ' + fmt(level); if (level > v.best) { v.best = level; store.set('brain', v); } credit('brain', true); }
+    else { msg.textContent = 'غلط، كانت ' + seq.replace(/\d/g, d => DIG[+d]) + '. رجعنا للمستوى ٣'; level = 3; }
+    note.textContent = 'أعلى مستوى وصلتله: ' + fmt(v.best);
+    state = 'idle'; inpLabel.style.display = 'none';
+  };
+  inp.addEventListener('keydown', e => { if (e.key === 'Enter') answer(); });
+  return sec('brain', 'لعبة الذاكرة', 'افتكر الأرقام',
+    h('p', {}, 'هيظهرلك شوية أرقام لثواني، وبعدها تكتبهم زي ما كانوا. كل صح بتزود رقمه.'),
+    msg, inpLabel,
+    h('div', { class: 'cnt' },
+      h('button', { type: 'button', class: 'btn main', onclick: start }, 'ابدأ'),
+      h('button', { type: 'button', class: 'btn', onclick: answer }, 'تأكد')),
+    note);
+};
+
+// 18) Eisenhower matrix + top 3
+BUILTIN.matrix = () => {
+  const v = store.get('matrix', { date: '', q1: '', q2: '', q3: '', q4: '', top: '' });
+  if (v.date !== today()) { v.date = today(); }
+  const save = () => { store.set('matrix', v); credit('matrix', !!v.top.trim()); };
+  return sec('matrix', 'مصفوفة المهام', 'رتّب يومك',
+    field('مهم وعاجل (اعمله دلوقتي)', v.q1, x => { v.q1 = x; save(); }, { area: 1 }),
+    field('مهم ومش عاجل (جدوّله)', v.q2, x => { v.q2 = x; save(); }, { area: 1 }),
+    field('عاجل ومش مهم (فوّضه أو قلّله)', v.q3, x => { v.q3 = x; save(); }, { area: 1 }),
+    field('لا مهم ولا عاجل (اتركه)', v.q4, x => { v.q4 = x; save(); }, { area: 1 }),
+    field('أهم ٣ حاجات النهاردة', v.top, x => { v.top = x; save(); }, { area: 1 }),
+    h('p', { class: 'note' }, 'لو حددت أهم ٣ بتتحسب مهمة (+١٪).'));
+};
+
+// 20) precommit to a time slot
+BUILTIN.precommit = () => {
+  const v = store.get('precommit', { forDate: '', task: '', slot: '', checkDate: '', done: null, taskDone: '' });
+  const tomorrow = () => { const d = new Date(); d.setDate(d.getDate() + 1); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); };
+  const box = h('div', {});
+  const draw = () => {
+    const kids = [];
+    if (v.checkDate === today() && v.done === null) {
+      kids.push(h('div', { class: 'callout' }, 'إمبارح قلت هتعمل: ', h('b', {}, v.taskDone), '. عملته؟'),
+        h('div', { class: 'seg' },
+          h('button', { type: 'button', onclick: () => { v.done = true; store.set('precommit', v); credit('precommit', true); draw(); } }, 'عملته ✓'),
+          h('button', { type: 'button', onclick: () => { v.done = false; store.set('precommit', v); draw(); } }, 'لسه')));
+    }
+    kids.push(
+      field('بكرة هعمل إيه؟', v.forDate === tomorrow() ? v.task : '', x => { v.task = x; v.forDate = tomorrow(); store.set('precommit', v); }),
+      field('في معاد قد إيه؟ (مثال: بعد الفجر)', v.forDate === tomorrow() ? v.slot : '', x => { v.slot = x; v.forDate = tomorrow(); v.taskDone = v.task; v.checkDate = tomorrow(); v.done = null; store.set('precommit', v); }));
+    box.replaceChildren(...kids);
+  };
+  draw();
+  return sec('precommit', 'التزام بكرة', 'حدد حاجة ومعادها من دلوقتي', box,
+    h('p', { class: 'note' }, 'البحوث بتقول تحديد الحاجة ومعادها من قبل بيخليها تحصل أكتر. بكرة هسألك عملتها ولا لأ، ولو عملتها بتتحسب مهمة (+١٪).'));
+};
+
+// life wheel
+const WHEEL = ['صحة', 'فلوس', 'عيلة', 'دين', 'شغل', 'أصحاب', 'تعلم', 'مرح'];
+BUILTIN.wheel = () => {
+  const v = store.get('wheel', { vals: {} });
+  const svg = h('div', {});
+  const drawSvg = () => {
+    const vals = WHEEL.map(w => v.vals[w] || 5);
+    const cx = 110, cy = 110, R = 90;
+    const pt = (i, r) => { const a = (i / WHEEL.length) * 2 * Math.PI - Math.PI / 2; return (cx + r * Math.cos(a)).toFixed(1) + ',' + (cy + r * Math.sin(a)).toFixed(1); };
+    const rings = [0.33, 0.66, 1].map(f => '<polygon points="' + WHEEL.map((_, i) => pt(i, R * f)).join(' ') + '" fill="none" stroke="rgba(120,140,130,.25)" />').join('');
+    const poly = '<polygon points="' + WHEEL.map((_, i) => pt(i, R * vals[i] / 10)).join(' ') + '" fill="rgba(94,143,126,.35)" stroke="#5e8f7e" stroke-width="2" />';
+    const labels = WHEEL.map((w, i) => { const a = (i / WHEEL.length) * 2 * Math.PI - Math.PI / 2; return '<text x="' + (cx + (R + 14) * Math.cos(a)).toFixed(1) + '" y="' + (cy + (R + 14) * Math.sin(a)).toFixed(1) + '" font-size="11" fill="#687870" text-anchor="middle" dominant-baseline="middle">' + w + '</text>'; }).join('');
+    svg.innerHTML = '<svg viewBox="0 0 220 220" style="width:100%;max-width:340px;display:block;margin:0 auto">' + rings + poly + labels + '</svg>';
+  };
+  drawSvg();
+  return sec('wheel', 'عجلة الحياة', 'قيّم كل جزء من ١٠',
+    svg,
+    ...WHEEL.map(w => stepper(w, v.vals[w] || 5, 1, 10, x => { v.vals[w] = x; store.set('wheel', v); credit('wheel', true); drawSvg(); })),
+    h('p', { class: 'note' }, 'الشكل بيتغير معاك. مش تقييم نهائي، مجرد لمحة تساعدك تشوف إيه اللي محتاج شوية اهتمام.'));
+};
+
+// deferred list
+BUILTIN.deferred = () => {
+  const v = store.get('deferred', { list: [] });
+  const box = h('div', {});
+  const draw = () => box.replaceChildren(...v.list.map((x, i) => {
+    const days = Math.floor((Date.now() - x.since) / 86400000);
+    return h('div', { class: 'row' }, h('b', {}, x.t), h('span', {}, 'مؤجل من ' + fmt(days) + ' يوم'),
+      h('button', { type: 'button', class: 'x', 'aria-label': 'مسح', onclick: () => { v.list.splice(i, 1); store.set('deferred', v); draw(); } }, '✕'));
+  }));
+  draw();
+  const inp = h('input', { type: 'text', placeholder: 'حاجة مؤجلة...' });
+  const add = () => { const t = inp.value.trim(); if (!t) return; v.list.push({ t, since: Date.now() }); store.set('deferred', v); inp.value = ''; draw(); };
+  inp.addEventListener('keydown', e => { if (e.key === 'Enter') add(); });
+  return sec('deferred', 'قايمة المؤجل', 'مش نسيان، تأجيل بقصد', box, h('label', { class: 'f' }, 'إضافة', inp), h('button', { type: 'button', class: 'btn main', onclick: add }, 'أجّلها'),
+    h('p', { class: 'note' }, 'كل بند بيوريك قعد قد إيه. لما يجهز وقته شيله من هنا وحطه في أهدافك.'));
+};
+
+// reading log
+BUILTIN.reading = () => {
+  const v = store.get('reading', { books: [] });
+  const box = h('div', {});
+  const draw = () => box.replaceChildren(...v.books.map((b, i) => {
+    const pct = b.total > 0 ? Math.min(100, Math.round(b.page / b.total * 100)) : 0;
+    return h('div', { class: 'goal' },
+      h('div', { class: 'goalhead' }, h('b', {}, b.t + (pct >= 100 ? ' ✓' : '')), h('button', { type: 'button', class: 'x', 'aria-label': 'مسح', onclick: () => { v.books.splice(i, 1); store.set('reading', v); draw(); } }, '✕')),
+      h('div', { class: 'bar' }, h('span', { style: 'width:' + pct + '%' })),
+      h('p', { class: 'note' }, 'صفحة ' + fmt(b.page) + ' من ' + fmt(b.total) + ' (' + fmt(pct) + '٪)'),
+      stepper('وصلت لصفحة كام؟', b.page, 0, b.total, x => { b.page = x; store.set('reading', v); credit('reading', true); draw(); }));
+  }));
+  draw();
+  const t = h('input', { type: 'text', placeholder: 'اسم الكتاب' }), tp = h('input', { type: 'text', inputmode: 'numeric', placeholder: 'عدد الصفحات' });
+  const add = () => { const n = t.value.trim(); const pages = Math.round(num(tp.value)); if (!n || pages < 1) return; v.books.push({ t: n, total: pages, page: 0 }); store.set('reading', v); t.value = ''; tp.value = ''; draw(); };
+  return sec('reading', 'القراءة', 'سجل كتبك', box, h('label', { class: 'f' }, 'كتاب جديد', t), h('label', { class: 'f' }, 'عدد صفحاته', tp), h('button', { type: 'button', class: 'btn main', onclick: add }, 'أضف كتاب'),
+    h('p', { class: 'note' }, 'كل مرة تحدّث صفحتك بتتحسب مهمة (+١٪).'));
+};
+
+// days without something
+BUILTIN.nowithout = () => {
+  const v = store.get('nowithout', { list: [] });
+  const box = h('div', {});
+  const draw = () => box.replaceChildren(...v.list.map((x, i) => {
+    const days = Math.floor((Date.now() - x.since) / 86400000);
+    return h('div', { class: 'goal' },
+      h('div', { class: 'goalhead' }, h('b', {}, 'من غير ' + x.t), h('span', { class: 'streak' }, fmt(days) + ' يوم')),
+      h('button', { type: 'button', class: 'btn', onclick: () => { x.since = Date.now(); store.set('nowithout', v); draw(); } }, 'حصلت النهاردة، صفّر'),
+      h('button', { type: 'button', class: 'x', 'aria-label': 'مسح', onclick: () => { v.list.splice(i, 1); store.set('nowithout', v); draw(); } }, '✕'));
+  }));
+  draw();
+  const inp = h('input', { type: 'text', placeholder: 'حاجة بتبعد عنها...' });
+  const add = () => { const t = inp.value.trim(); if (!t) return; v.list.push({ t, since: Date.now() }); store.set('nowithout', v); inp.value = ''; draw(); };
+  inp.addEventListener('keydown', e => { if (e.key === 'Enter') add(); });
+  return sec('nowithout', 'أيام من غير', 'عداد الإقلاع', box, h('label', { class: 'f' }, 'إضافة', inp), h('button', { type: 'button', class: 'btn main', onclick: add }, 'ابدأ العد'));
+};
+
+// monthly challenge
+BUILTIN.challenge = () => {
+  const mk = today().split('-').slice(0, 2).join('-');
+  const v = store.get('challenge', { month: '', name: '', days: [] });
+  if (v.month !== mk) { v.month = mk; v.days = []; }
+  const dim = new Date(new Date().getFullYear(), new Date().getMonth() + 1, 0).getDate();
+  const box = h('div', {});
+  const draw = () => box.replaceChildren(
+    h('p', { class: 'note' }, 'تحدي الشهر: ' + (v.name || 'لسه محددش') + ' — خلصت ' + fmt(v.days.length) + ' من ' + fmt(dim) + ' يوم.'),
+    h('div', { class: 'calgrid' }, ...Array.from({ length: dim }, (_, i) => h('button', { type: 'button', class: 'calday' + (v.days.includes(i + 1) ? ' on' : ''), onclick: () => { const d = i + 1; v.days = v.days.includes(d) ? v.days.filter(x => x !== d) : [...v.days, d]; store.set('challenge', v); credit('chal', v.days.includes(new Date().getDate())); draw(); } }, fmt(i + 1)))));
+  draw();
+  return sec('challenge', 'تحدي الشهر', 'تحدّي واحد كل شهر',
+    field('التحدي (مثال: مشي ٢٠ دقيقة يوميًا)', v.name, x => { v.name = x; store.set('challenge', v); draw(); }), box,
+    h('p', { class: 'note' }, 'علّم على يومك كل ما تلتزم. علامة النهاردة مهمة (+١٪). التحدي بيتغير أول كل شهر.'));
+};
+
+// monthly calendar with activity dots
+BUILTIN.calendar = () => {
+  const now = new Date(), y = now.getFullYear(), mo = now.getMonth();
+  const dim = new Date(y, mo + 1, 0).getDate();
+  const first = (new Date(y, mo, 1).getDay() + 1) % 7; // week starts Saturday
+  const mood = store.get('mood', { days: {} }).days, score = store.get('score', { days: {} }).days, exp = store.get('expenses', { items: [] }).items;
+  const mk = y + '-' + (mo + 1);
+  const has = d => { const k = mk + '-' + d; return mood[k] || score[k] || exp.some(x => x.d === k); };
+  const cells = [];
+  for (let i = 0; i < first; i++) cells.push(h('span', {}));
+  for (let d = 1; d <= dim; d++) cells.push(h('span', { class: 'calday plain' + (has(d) ? ' dot' : '') + (d === now.getDate() ? ' today' : '') }, fmt(d)));
+  return sec('calendar', 'تقويم الشهر', 'الأيام اللي فيها نشاط',
+    h('div', { class: 'calgrid head' }, ...['س', 'ح', 'ن', 'ث', 'ر', 'خ', 'ج'].map(d => h('span', {}, d))),
+    h('div', { class: 'calgrid' }, ...cells),
+    h('p', { class: 'note' }, 'النقطة معناها إنك سجلت حاجة في اليوم ده (مزاج أو مهمة أو مصروف).'));
+};
+
+// monthly stats
+BUILTIN.stats = () => {
+  const mk = today().split('-').slice(0, 2).join('-');
+  const mood = store.get('mood', { days: {} }).days;
+  const exp = store.get('expenses', { items: [] }).items.filter(x => x.d.startsWith(mk));
+  const habits = store.get('habits', { list: [] }).list;
+  const mKeys = Object.keys(mood).filter(k => k.startsWith(mk));
+  const avg = k => { const vals = mKeys.map(d => mood[d][k]).filter(Boolean); return vals.length ? (vals.reduce((a, b) => a + b, 0) / vals.length).toFixed(1) : '—'; };
+  const expSum = exp.reduce((a, x) => a + x.amt, 0);
+  const habitDays = habits.reduce((a, hb) => a + Object.keys(hb.days).filter(k => k.startsWith(mk) && hb.days[k] === 1).length, 0);
+  const st = (l, x) => h('div', { class: 'stat' }, h('small', {}, l), h('b', {}, x));
+  return sec('stats', 'إحصائيات الشهر', 'لمحة سريعة',
+    h('div', { class: 'grid' },
+      st('أيام سجلت فيها مزاجك', fmt(mKeys.length)),
+      st('متوسط النوم', String(avg('s'))),
+      st('متوسط الطاقة', String(avg('e'))),
+      st('متوسط المزاج', String(avg('m'))),
+      st('مصاريف الشهر', fmt(expSum) + ' جنيه'),
+      st('مرات الالتزام بالعادات', fmt(habitDays))),
+    h('p', { class: 'note' }, 'كل الأرقام من اللي سجلته على جهازك الشهر ده.'));
+};
+
+// 14) productivity score line
+BUILTIN.score = () => {
+  const days = store.get('score', { days: {} }).days;
+  const keys = []; for (let i = 13; i >= 0; i--) { const d = new Date(); d.setDate(d.getDate() - i); keys.push(d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate()); }
+  const vals = keys.map(k => days[k] || 0);
+  const max = Math.max(5, ...vals);
+  const W = 350, H = 90;
+  const pts = vals.map((v, i) => (i / (keys.length - 1) * (W - 20) + 10).toFixed(1) + ',' + (H - 8 - v / max * (H - 20)).toFixed(1)).join(' ');
+  const svg = h('div', {});
+  svg.innerHTML = '<svg viewBox="0 0 ' + W + ' ' + H + '" style="width:100%"><polyline points="' + pts + '" fill="none" stroke="#5e8f7e" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>' +
+    vals.map((v, i) => { const [x, yv] = pts.split(' ')[i].split(','); return '<circle cx="' + x + '" cy="' + yv + '" r="3" fill="#477262"/>'; }).join('') + '</svg>';
+  return sec('score', 'درجة الإنتاجية', 'عدد مهامك كل يوم، آخر أسبوعين', svg,
+    h('p', { class: 'note' }, 'كل نقطة = عدد المهام اللي خلصتها اليوم ده. النهاردة: ' + fmt(vals[vals.length - 1]) + ' مهمة.'));
+};
+
+// 9) points and rewards he defines
+BUILTIN.rewards = () => {
+  const v = store.get('rewards', { list: [], spent: 0 });
+  const box = h('div', {}), ptsEl = h('p', { class: 'big', style: 'font-size:30px' });
+  const points = () => Math.max(0, ach().total - v.spent);
+  const draw = () => {
+    ptsEl.textContent = fmt(points()) + ' نقطة';
+    box.replaceChildren(...v.list.map((r, i) => h('div', { class: 'row' },
+      h('b', {}, r.t + ' (' + fmt(r.cost) + ' نقطة)'),
+      h('button', { type: 'button', class: 'btn', disabled: points() < r.cost ? true : null, onclick: () => { if (points() < r.cost) return; v.spent += r.cost; store.set('rewards', v); draw(); } }, 'استرد'),
+      h('button', { type: 'button', class: 'x', 'aria-label': 'مسح', onclick: () => { v.list.splice(i, 1); store.set('rewards', v); draw(); } }, '✕'))));
+  };
+  draw();
+  const t = h('input', { type: 'text', placeholder: 'المكافأة (مثال: قهوة بره)' }), c = h('input', { type: 'text', inputmode: 'numeric', placeholder: 'تكلفتها بالنقاط' });
+  const add = () => { const n = t.value.trim(), cost = Math.round(num(c.value)); if (!n || cost < 1) return; v.list.push({ t: n, cost }); store.set('rewards', v); t.value = ''; c.value = ''; draw(); };
+  return sec('rewards', 'نقاطي ومكافآتي', 'كل ١٪ إنجاز = نقطة', ptsEl, box,
+    h('label', { class: 'f' }, 'مكافأة جديدة', t), h('label', { class: 'f' }, 'تكلفتها', c), h('button', { type: 'button', class: 'btn main', onclick: add }, 'أضف مكافأة'),
+    h('p', { class: 'note' }, 'انت اللي بتحدد المكافآت وأسعارها. النقاط من مجموع إنجازك الكلي.'));
+};
+
+// 11) growing tree
+BUILTIN.tree = () => {
+  const total = ach().total;
+  const stage = total < 20 ? ['🌱', 'بذرة'] : total < 60 ? ['🌿', 'شتلة'] : total < 150 ? ['🪴', 'نبتة'] : total < 400 ? ['🌳', 'شجرة'] : ['🌳✨', 'شجرة كبيرة'];
+  return sec('tree', 'شجرتك', 'بتكبر مع كل حاجة بتخلصها',
+    h('p', { style: 'font-size:64px;text-align:center;margin:8px 0' }, stage[0]),
+    h('p', { class: 'big', style: 'text-align:center;font-size:24px' }, stage[1]),
+    h('div', { class: 'bar' }, h('span', { style: 'width:' + Math.min(100, total / 4) + '%' })),
+    h('p', { class: 'note' }, 'مجموع إنجازك: ' + fmt(total) + ' نقطة. المرحلة الجاية عند ' + fmt(total < 20 ? 20 : total < 60 ? 60 : total < 150 ? 150 : total < 400 ? 400 : total) + '. مفيش عقاب لو يوم عدى، الشجرة بتستنى.'));
+};
+
+// 16) workout log with PR
+BUILTIN.gym = () => {
+  const v = store.get('gym', { log: [], prs: {} });
+  const box = h('div', {});
+  const draw = () => box.replaceChildren(...v.log.slice(0, 10).map((x, i) => h('div', { class: 'row' },
+    h('b', {}, x.ex + ': ' + fmt(x.w) + ' كيلو × ' + fmt(x.reps) + (x.pr ? ' 🏆 PR' : '')),
+    h('span', {}, x.d))));
+  draw();
+  const ex = h('input', { type: 'text', placeholder: 'التمرين' }), w = h('input', { type: 'text', inputmode: 'decimal', placeholder: 'الوزن (كيلو)' }), r = h('input', { type: 'text', inputmode: 'numeric', placeholder: 'العدات' });
+  const add = () => {
+    const e = ex.value.trim(), ww = num(w.value), rr = Math.round(num(r.value));
+    if (!e || rr < 1) return;
+    const pr = ww > (v.prs[e] || 0);
+    if (pr) v.prs[e] = ww;
+    v.log.unshift({ ex: e, w: ww, reps: rr, d: today(), pr });
+    store.set('gym', v); ex.value = ''; w.value = ''; r.value = ''; draw();
+    credit('gym', true);
+  };
+  return sec('gym', 'سجل التمرين', 'الحديد أو أي رياضة', box,
+    h('label', { class: 'f' }, 'التمرين', ex), h('label', { class: 'f' }, 'الوزن', w), h('label', { class: 'f' }, 'العدات', r),
+    h('button', { type: 'button', class: 'btn main', onclick: add }, 'سجّل'),
+    h('p', { class: 'note' }, 'لو كسرت رقمك الشخصي في التمرين بيظهر جنبه 🏆. كل تسجيل مهمة (+١٪).'));
+};
+
+// 17) football self-prediction game
+BUILTIN.predict = () => {
+  const v = store.get('predict', { list: [] });
+  const box = h('div', {});
+  const correct = v.list.filter(x => x.result && x.pick === x.result).length;
+  const draw = () => box.replaceChildren(...v.list.map((x, i) => h('div', { class: 'row' },
+    h('b', {}, x.match + ' — توقعك: ' + ({ H: 'فوز الأول', D: 'تعادل', A: 'فوز التاني' })[x.pick]),
+    h('span', {}, x.result ? 'النتيجة: ' + ({ H: 'فوز الأول', D: 'تعادل', A: 'فوز التاني' })[x.result] + (x.pick === x.result ? ' ✓' : ' ✗') : 'لسه متلعبتش'),
+    !x.result ? h('span', { class: 'seg' }, [['H', 'فوز الأول'], ['D', 'تعادل'], ['A', 'فوز التاني']].map(([k, l]) => h('button', { type: 'button', onclick: () => { x.result = k; store.set('predict', v); draw(); } }, 'النتيجة: ' + l))) : null,
+    h('button', { type: 'button', class: 'x', 'aria-label': 'مسح', onclick: () => { v.list.splice(i, 1); store.set('predict', v); draw(); } }, '✕'))));
+  draw();
+  const inp = h('input', { type: 'text', placeholder: 'الماتش (مثال: الأهلي × الزمالك)' });
+  let pick = 'H';
+  const add = () => { const t = inp.value.trim(); if (!t) return; v.list.unshift({ match: t, pick, result: '' }); store.set('predict', v); inp.value = ''; draw(); };
+  inp.addEventListener('keydown', e => { if (e.key === 'Enter') add(); });
+  return sec('predict', 'توقعاتي للماتشات', 'لعبة مع نفسك',
+    h('p', {}, 'صح: ', h('b', {}, fmt(correct)), ' من ', h('b', {}, fmt(v.list.filter(x => x.result).length))),
+    box,
+    h('label', { class: 'f' }, 'الماتش', inp),
+    h('p', { class: 'label' }, 'توقعك'), seg([['H', 'فوز الأول'], ['D', 'تعادل'], ['A', 'فوز التاني']], pick, x => { pick = x; }),
+    h('button', { type: 'button', class: 'btn main', onclick: add }, 'سجّل التوقع'),
+    h('p', { class: 'note' }, 'بعد الماتش ارجع وعلّم النتيجة الحقيقية وشوف توقعاتك بتصيب قد إيه.'));
+};
+
+// 19) flashcards with SM-2 spacing
+BUILTIN.cards = () => {
+  const v = store.get('cards', { list: [] });
+  const box = h('div', {});
+  let showBack = false, cur = null;
+  const due = () => v.list.filter(c => (c.due || 0) <= Date.now());
+  const draw = () => {
+    const d = due();
+    cur = cur && d.includes(cur) ? cur : d[0] || null;
+    if (!cur) { box.replaceChildren(h('p', {}, d.length === 0 && v.list.length ? 'مفيش كروت مستحقة دلوقتي. ارجع بعدين.' : 'ضيف أول كارت تحت.')); return; }
+    box.replaceChildren(
+      h('p', { class: 'note' }, 'مستحق النهاردة: ' + fmt(d.length)),
+      h('div', { class: 'flashcard', onclick: () => { showBack = !showBack; draw(); } },
+        h('p', { class: 'qtxt', style: 'font-size:22px' }, cur.f),
+        showBack ? h('p', { style: 'text-align:center;color:var(--teal-d);font-size:20px' }, cur.b) : h('p', { class: 'note', style: 'text-align:center' }, 'اضغط عشان تشوف الإجابة')),
+      showBack ? h('div', { class: 'seg', style: 'justify-content:center' }, [[1, 'صعب'], [3, 'كويس'], [5, 'سهل']].map(([q, l]) => h('button', { type: 'button', onclick: () => { grade(cur, q); showBack = false; cur = null; credit('cards', true); draw(); } }, l))) : null);
+  };
+  const grade = (c, q) => {
+    c.ef = c.ef || 2.5; c.reps = c.reps || 0; c.iv = c.iv || 0;
+    if (q < 3) { c.reps = 0; c.iv = 1; }
+    else { c.reps++; c.iv = c.reps === 1 ? 1 : c.reps === 2 ? 6 : Math.round(c.iv * c.ef); c.ef = Math.max(1.3, c.ef + (0.1 - (5 - q) * (0.08 + (5 - q) * 0.02))); }
+    c.due = Date.now() + c.iv * 86400000;
+    store.set('cards', v);
+  };
+  draw();
+  const f = h('input', { type: 'text', placeholder: 'السؤال / الكلمة' }), b = h('input', { type: 'text', placeholder: 'الإجابة' });
+  const add = () => { const ff = f.value.trim(), bb = b.value.trim(); if (!ff || !bb) return; v.list.push({ f: ff, b: bb, due: 0 }); store.set('cards', v); f.value = ''; b.value = ''; draw(); };
+  return sec('cards', 'كروت المراجعة', 'تكرار متباعد (SM-2)', box,
+    h('label', { class: 'f' }, 'وش الكارت', f), h('label', { class: 'f' }, 'ضهر الكارت', b), h('button', { type: 'button', class: 'btn main', onclick: add }, 'أضف كارت'),
+    h('p', { class: 'note' }, 'الكارت اللي بتعرفه بيبعد، واللي بتوّل فيه بيرجع تاني بسرعة. كل مراجعة مهمة (+١٪).'));
+};
+
+// night mode + settings
+BUILTIN.settings = () => {
+  const apply = on => { if (on) document.documentElement.dataset.theme = 'dark'; else delete document.documentElement.dataset.theme; };
+  const v = store.get('theme', { dark: false });
+  return sec('settings', 'الإعدادات', 'الشكل',
+    check('الوضع الليلي', v.dark, on => { v.dark = on; store.set('theme', v); apply(on); }),
+    h('p', { class: 'note' }, 'الاختيار بيتحفظ وبيشتغل أول ما تفتح الموقع.'));
 };
 
 // ----- custom sections from config.js -----
@@ -369,10 +1267,11 @@ function backup() {
 }
 
 // ---------- boot ----------
-const TITLES = { money: 'الفلوس', goal: 'هدف ١٠ سنين', back: 'الضهر', games: 'الماتشات', lunch: 'الغداء', lesson: 'درس الفلوس', question: 'سؤال اليوم', fb: 'فيسبوك', history: 'التاريخ', kid: 'ركن البنت', week: 'مراجعة الأسبوع', ideas: 'أفكار جديدة', wird: 'القرآن',quran: 'المصحف', am: 'أذكار الصباح', pm: 'أذكار المساء', full: 'الأذكار كاملة' };
+const TITLES = { salah: 'صلواتي', tasbeeh: 'التسبيح', intention: 'نية وتعلّم', gratitude: 'الامتنان', baby: 'سجل البنت', family: 'ركن العيلة', meals: 'الأكل والشراء', focus: 'جلسات التركيز', breath: 'تنفس', notes: 'ملاحظات', calc: 'الحاسبة', brain: 'لعبة الذاكرة', matrix: 'مصفوفة المهام', precommit: 'التزام بكرة', wheel: 'عجلة الحياة', deferred: 'قايمة المؤجل', reading: 'القراءة', nowithout: 'أيام من غير', challenge: 'تحدي الشهر', calendar: 'تقويم الشهر', stats: 'إحصائيات الشهر', score: 'درجة الإنتاجية', rewards: 'نقاطي', tree: 'شجرتك', gym: 'سجل التمرين', predict: 'توقعاتي', cards: 'كروت المراجعة', settings: 'الإعدادات', quote: 'اقتباس اليوم', night: 'مراجعة الليلة', goals: 'أهدافي', habits: 'عاداتي', water: 'مية وحركة', mood: 'نومي وطاقتي', expenses: 'مصاريف اليوم', money: 'الفلوس', goal: 'هدف ١٠ سنين', back: 'الضهر', games: 'الماتشات', lunch: 'الغداء', lesson: 'درس الفلوس', question: 'سؤال اليوم', fb: 'فيسبوك', history: 'التاريخ', kid: 'ركن البنت', week: 'مراجعة الأسبوع', ideas: 'أفكار جديدة', wird: 'القرآن',quran: 'المصحف', am: 'أذكار الصباح', pm: 'أذكار المساء', full: 'الأذكار كاملة' };
 function boot() {
   document.getElementById('title').textContent = APP_TITLE; document.title = APP_TITLE;
   document.getElementById('today').textContent = new Intl.DateTimeFormat('ar-EG', { dateStyle: 'full', timeZone: TIMEZONE }).format(new Date());
+  if (store.get('theme', {}).dark) document.documentElement.dataset.theme = 'dark';
   achEl = document.getElementById('ach'); renderAch();
   const nav = document.getElementById('nav'), root = document.getElementById('sections'); root.textContent = '';
   for (const id of SECTIONS) {
