@@ -1920,6 +1920,76 @@ function startPrayerTimer() {
   prayerTimer = setInterval(() => { if (currentArea === 'home' && !menuMode) renderPrayerCard(); }, 30000);
 }
 
+
+// ===== زر الإضافة السريعة (مصروف / مية / مهمة) =====
+function toast(msg) {
+  let t = document.getElementById('qtoast');
+  if (!t) { t = h('div', { id: 'qtoast', class: 'qtoast' }); document.body.append(t); }
+  t.textContent = msg; t.classList.add('on');
+  clearTimeout(t._t); t._t = setTimeout(() => t.classList.remove('on'), 1800);
+}
+function rebuildSection(id) {
+  const old = document.getElementById(id);
+  if (!old || !BUILTIN[id]) return;
+  try {
+    const fresh = BUILTIN[id]();
+    fresh.dataset.area = areaOf(id);
+    fresh.style.display = old.style.display;
+    old.replaceWith(fresh);
+  } catch (e) { console.warn('rebuild', id, e); }
+}
+function buildQuickAdd() {
+  const sheet = h('div', { class: 'qsheet', id: 'qsheet', 'aria-hidden': 'true' });
+  const amt = h('input', { type: 'text', inputmode: 'decimal', class: 'qamt', placeholder: 'المبلغ', 'aria-label': 'المبلغ بالجنيه' });
+  let cat = EXP_CATS[0];
+  const catRow = h('div', { class: 'qcats' }, ...EXP_CATS.map(c =>
+    h('button', { type: 'button', class: 'qcat', 'aria-pressed': String(c === cat), onclick: e => { cat = c; catRow.querySelectorAll('.qcat').forEach(b => b.setAttribute('aria-pressed', String(b.textContent === c))); } }, c)));
+  const addExp = () => {
+    const a = num(amt.value);
+    if (a <= 0) { toast('اكتب المبلغ الأول'); return; }
+    const v = store.get('expenses', { items: [] });
+    v.items.push({ d: today(), amt: a, cat, note: '' });
+    store.set('expenses', v);
+    amt.value = '';
+    rebuildSection('expenses');
+    toast('تم تسجيل ' + fmt(a) + ' جنيه · ' + cat);
+  };
+  const addWater = () => {
+    const w = store.get('water', { date: '', cups: 0, move: '٠', steps: '٠' });
+    const cur = w.date === today() ? w : { date: today(), cups: 0, move: '٠', steps: '٠' };
+    cur.cups += 1; store.set('water', cur);
+    const wh = store.get('waterhist', { days: {} }); wh.days[today()] = { cups: cur.cups, move: cur.move, steps: cur.steps }; store.set('waterhist', wh);
+    credit('water', cur.cups >= 8);
+    rebuildSection('water');
+    toast('كوباية مية (' + fmt(cur.cups) + ' من ٨)');
+  };
+  const addTask = () => {
+    const a = ach(); const n = (a.date === today() ? a.keys.filter(k => k.startsWith('quick')).length : 0) + 1;
+    credit('quick' + n, true);
+    toast('مهمة اتحسبت ✓ (+١٪)');
+  };
+  sheet.append(
+    h('div', { class: 'qhead' }, h('b', {}, 'إضافة سريعة'), h('button', { type: 'button', class: 'qclose', 'aria-label': 'قفل', onclick: () => toggleQuick(false) }, '✕')),
+    h('p', { class: 'label' }, 'مصروف'),
+    h('div', { class: 'qrow' }, amt, h('button', { type: 'button', class: 'btn main', onclick: addExp }, 'سجّل')),
+    catRow,
+    h('p', { class: 'label', style: 'margin-top:12px' }, 'بسرعة'),
+    h('div', { class: 'qquick' },
+      h('button', { type: 'button', class: 'btn', onclick: addWater }, '＋ كوباية مية'),
+      h('button', { type: 'button', class: 'btn', onclick: addTask }, '✓ مهمة خلصتها'))
+  );
+  const fab = h('button', { type: 'button', class: 'qfab', id: 'qfab', 'aria-label': 'إضافة سريعة', onclick: () => toggleQuick() }, '＋');
+  document.body.append(fab, sheet);
+}
+function toggleQuick(force) {
+  const s = document.getElementById('qsheet');
+  if (!s) return;
+  const on = force === undefined ? !s.classList.contains('on') : force;
+  s.classList.toggle('on', on);
+  s.setAttribute('aria-hidden', String(!on));
+  const f = document.getElementById('qfab'); if (f) f.classList.toggle('open', on);
+}
+
 // ===== المزيد: ٥ مجموعات + بحث =====
 const MORE_GROUPS = [
   { t: 'دين', ic: '🕌', secs: ['salah', 'tasbeeh', 'wird', 'quran', 'am', 'pm', 'full'] },
@@ -2023,6 +2093,7 @@ function boot() {
   const bk = document.getElementById('backup'); bk.append(backup()); bk.dataset.area = 'tools';
   buildTabs();
   buildMenu();
+  buildQuickAdd();
   renderAch();
   const hs = location.hash.slice(1);
   if (AREAS[hs] || hs === 'more') showArea(hs, false);
