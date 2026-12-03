@@ -1,5 +1,5 @@
 'use strict';
-const APP_V = 'v52';
+const APP_V = 'v53';
 // ---------- helpers ----------
 const _rc = Element.prototype.replaceChildren;
 Element.prototype.replaceChildren = function (...k) { _rc.apply(this, k.flat(Infinity).filter(x => x != null && x !== false)); };
@@ -304,13 +304,13 @@ async function loadDay(key) {
 }
 // ===== الجسم كامل: خطة أسبوعية بالمجموعات العضلية، تمارين بيت، ومتابعة يومية =====
 const BODY_GROUPS = {
-  chest: { t: 'صدر', ic: '🫁', ex: [['ضغط عادي', '٣ × ١٠'], ['ضغط واسع', '٣ × ٨'], ['ضغط مائل (إيدك على كنبة)', '٣ × ١٠'], ['فتح بالدمبل أو ازازة مية', '٣ × ١٢']] },
-  back: { t: 'ظهر', ic: '🔙', ex: [['سحب بمطاطة أو فوطة', '٣ × ١٢'], ['تجديف بالدمبل', '٣ × ١٠'], ['سوبرمان على الأرض', '٣ × ١٢'], ['عقلة (أو تعليق ٢٠ ثانية)', '٣ × ٥']] },
-  legs: { t: 'رجل', ic: '🦵', ex: [['سكوات', '٣ × ١٥'], ['لانجز', '٣ × ١٠ لكل رجل'], ['رفع الحوض (جسر)', '٣ × ١٥'], ['رفع السمانة', '٣ × ٢٠']] },
-  shoulders: { t: 'كتف', ic: '💪', ex: [['ضغط كتف بالدمبل', '٣ × ١٠'], ['رفرفة جانبي', '٣ × ١٢'], ['رفرفة أمامي', '٣ × ١٢'], ['سحب الحبل للوش', '٣ × ١٢']] },
-  arms: { t: 'ذراع', ic: '🦾', ex: [['بايسبس بالدمبل', '٣ × ١٢'], ['ترايسبس خلف الراس', '٣ × ١٢'], ['ديب على الكرسي', '٣ × ١٠'], ['قبضة ضيقة (ضغط)', '٣ × ١٠']] },
-  core: { t: 'بطن', ic: '🎯', ex: [['بلانك', '٣ × ٣٠ ثانية'], ['كرانش', '٣ × ١٥'], ['رفع رجل', '٣ × ١٢'], ['ماونتن كلايمر', '٣ × ٢٠']] },
-  cardio: { t: 'كارديو', ic: '🏃', ex: [['مشي سريع', '٢٠ دقيقة'], ['نطة حبل أو نطة بالراحة', '٣ × ٦٠ ثانية'], ['درج سلم', '٥ أدوار']] },
+  chest: { t: 'صدر', icon: 'dumbbell', ex: [['ضغط عادي', '٣ × ١٠'], ['ضغط واسع', '٣ × ٨'], ['ضغط مائل (إيدك على كنبة)', '٣ × ١٠'], ['فتح بالدمبل أو ازازة مية', '٣ × ١٢']] },
+  back: { t: 'ظهر', icon: 'spine', ex: [['سحب بمطاطة أو فوطة', '٣ × ١٢'], ['تجديف بالدمبل', '٣ × ١٠'], ['سوبرمان على الأرض', '٣ × ١٢'], ['عقلة (أو تعليق ٢٠ ثانية)', '٣ × ٥']] },
+  legs: { t: 'رجل', icon: 'person', ex: [['سكوات', '٣ × ١٥'], ['لانجز', '٣ × ١٠ لكل رجل'], ['رفع الحوض (جسر)', '٣ × ١٥'], ['رفع السمانة', '٣ × ٢٠']] },
+  shoulders: { t: 'كتف', icon: 'dumbbell', ex: [['ضغط كتف بالدمبل', '٣ × ١٠'], ['رفرفة جانبي', '٣ × ١٢'], ['رفرفة أمامي', '٣ × ١٢'], ['سحب الحبل للوش', '٣ × ١٢']] },
+  arms: { t: 'ذراع', icon: 'dumbbell', ex: [['بايسبس بالدمبل', '٣ × ١٢'], ['ترايسبس خلف الراس', '٣ × ١٢'], ['ديب على الكرسي', '٣ × ١٠'], ['قبضة ضيقة (ضغط)', '٣ × ١٠']] },
+  core: { t: 'بطن', icon: 'target', ex: [['بلانك', '٣ × ٣٠ ثانية'], ['كرانش', '٣ × ١٥'], ['رفع رجل', '٣ × ١٢'], ['ماونتن كلايمر', '٣ × ٢٠']] },
+  cardio: { t: 'كارديو', icon: 'pulse', ex: [['مشي سريع', '٢٠ دقيقة'], ['نطة حبل أو نطة بالراحة', '٣ × ٦٠ ثانية'], ['درج سلم', '٥ أدوار']] },
 };
 // ترتيب الأسبوع: ٠ = الأحد
 const BODY_PLAN = ['chest', 'back', 'legs', 'shoulders', 'arms', 'core', 'cardio'];
@@ -328,7 +328,7 @@ BUILTIN.body = () => {
     const pct = Math.round(ticked / G.ex.length * 100);
     box.replaceChildren(
       h('div', { class: 'goal' },
-        h('div', { class: 'goalhead' }, h('b', {}, G.ic + ' ' + G.t + ' النهاردة'), h('span', { class: 'note', style: 'margin:0' }, BODY_NAMES[day])),
+        h('div', { class: 'goalhead' }, h('b', { style: 'display:inline-flex;align-items:center;gap:6px' }, svgIcon(G.icon, 'appic'), G.t + ' النهاردة'), h('span', { class: 'note', style: 'margin:0' }, BODY_NAMES[day])),
         h('div', { class: 'bar' }, h('span', { style: 'width:' + pct + '%' })),
         h('p', { class: 'note' }, fmt(ticked) + ' من ' + fmt(G.ex.length) + ' (' + fmt(pct) + '٪)')),
       ...G.ex.map(([name, reps], i) => {
@@ -348,7 +348,7 @@ BUILTIN.body = () => {
   const weekBox = h('div', {});
   const drawWeek = () => {
     weekBox.replaceChildren(...BODY_PLAN.map((g, i) => h('div', { class: 'row' + (i === day ? ' star' : '') },
-      h('b', {}, BODY_NAMES[i] + ' · ' + BODY_GROUPS[g].ic + ' ' + BODY_GROUPS[g].t),
+      h('b', { style: 'display:inline-flex;align-items:center;gap:6px;flex:1;min-width:0' }, svgIcon(BODY_GROUPS[g].icon, 'appic'), BODY_NAMES[i] + ' · ' + BODY_GROUPS[g].t),
       h('span', {}, i === day ? 'النهاردة' : BODY_GROUPS[g].ex.length + ' تمارين'))));
   };
   drawWeek();
@@ -2834,7 +2834,7 @@ function buildMenu() {
   const appsCard = homeAppsCard();
   document.querySelector('main').insertBefore(appsCard, document.getElementById('ach'));
   for (const [a, def] of Object.entries(AREAS)) {
-    menuEl.append(h('h3', { class: 'menuh' }, def.ic + ' ' + def.t));
+    menuEl.append(h('h3', { class: 'menuh', style: 'display:flex;align-items:center;gap:6px' }, svgIcon(def.icon || a, 'appic'), def.t));
     const grid = h('div', { class: 'menugrid' });
     for (const id of def.secs) {
       grid.append(h('button', { type: 'button', class: 'menubtn', onclick: () => showSection(id) },
@@ -2849,38 +2849,38 @@ function buildMenu() {
 // ===== الشاشة الرئيسية على شكل تطبيقات: كل أيقونة تفتح وحدة كاملة =====
 // كل وحدة بتفتح على شاشة كاملة (زي تطبيق جوه التطبيق) فيها تابات لأقسامها.
 const MODULES = {
-  money: { t: 'الفلوس', ic: '💰', secs: ['money', 'expenses', 'commit', 'debts', 'zakat', 'goal'] },
-  reading: { t: 'المكتبة والقراءة', ic: '📚', secs: ['reading', 'cards'] },
-  faith: { t: 'الأذكار والصلاة', ic: '🕌', secs: ['salah', 'am', 'pm', 'full', 'tasbeeh', 'wird'] },
-  quran: { t: 'القرآن', ic: '📖', secs: ['quran', 'wird'] },
-  games: { t: 'الكورة', ic: '⚽', secs: ['games', 'predict'] },
-  media: { t: 'أفلام ومسلسلات', ic: '🎬', secs: ['cinema', 'familyfun'] },
-  health: { t: 'الصحة والرياضة', ic: '💚', secs: ['body', 'workout', 'back', 'water', 'mood', 'gym'] },
-  family: { t: 'العيلة والبنت', ic: '👨‍👩‍👧', secs: ['baby', 'kid', 'family', 'familyfun', 'meals', 'lunch'] },
-  goals: { t: 'الأهداف والعادات', ic: '🎯', secs: ['goals', 'habits', 'challenge', 'nowithout', 'deferred'] },
-  tasks: { t: 'المهام', ic: '✅', secs: ['matrix', 'precommit', 'week', 'night'] },
-  calendar: { t: 'التقويم', ic: '📅', secs: ['calendar', 'stats', 'score', 'trends'] },
-  notes: { t: 'ملاحظات وتذكير', ic: '🗒️', secs: ['notes', 'ideas'] },
-  planner: { t: 'مخطط المحتوى', ic: '📣', secs: ['fb', 'history', 'ideas'] },
-  tools: { t: 'أدوات', ic: '🧰', secs: ['calc', 'brain', 'wheel', 'breath', 'focus', 'rewards', 'tree'] },
-  settings: { t: 'الإعدادات', ic: '⚙️', secs: ['settings'] },
+  money: { t: 'الفلوس', icon: 'money', secs: ['money', 'expenses', 'commit', 'debts', 'zakat', 'goal'] },
+  reading: { t: 'المكتبة والقراءة', icon: 'openbook', secs: ['reading', 'cards'] },
+  faith: { t: 'الأذكار والصلاة', icon: 'mosque', secs: ['salah', 'am', 'pm', 'full', 'tasbeeh', 'wird'] },
+  quran: { t: 'القرآن', icon: 'quran', secs: ['quran', 'wird'] },
+  games: { t: 'الكورة', icon: 'ball', secs: ['games', 'predict'] },
+  media: { t: 'أفلام ومسلسلات', icon: 'film', secs: ['cinema', 'familyfun'] },
+  health: { t: 'الصحة والرياضة', icon: 'dumbbell', secs: ['body', 'workout', 'back', 'water', 'mood', 'gym'] },
+  family: { t: 'العيلة والبنت', icon: 'family', secs: ['baby', 'kid', 'family', 'familyfun', 'meals', 'lunch'] },
+  goals: { t: 'الأهداف والعادات', icon: 'target', secs: ['goals', 'habits', 'challenge', 'nowithout', 'deferred'] },
+  tasks: { t: 'المهام', icon: 'grid', secs: ['matrix', 'precommit', 'week', 'night'] },
+  calendar: { t: 'التقويم', icon: 'calendar', secs: ['calendar', 'stats', 'score', 'trends'] },
+  notes: { t: 'ملاحظات وتذكير', icon: 'pen', secs: ['notes', 'ideas'] },
+  planner: { t: 'مخطط المحتوى', icon: 'chat', secs: ['fb', 'history', 'ideas'] },
+  tools: { t: 'أدوات', icon: 'gear', secs: ['calc', 'brain', 'wheel', 'breath', 'focus', 'rewards', 'tree'] },
+  settings: { t: 'الإعدادات', icon: 'gear', secs: ['settings'] },
 };
 const HOME_APPS = [
-  { t: 'الفلوس', ic: '💰', app: 'money' },
-  { t: 'المكتبة والقراءة', ic: '📚', app: 'reading' },
-  { t: 'الأذكار والصلاة', ic: '🕌', app: 'faith' },
-  { t: 'القرآن', ic: '📖', app: 'quran' },
-  { t: 'الكورة', ic: '⚽', app: 'games' },
-  { t: 'أفلام ومسلسلات', ic: '🎬', app: 'media' },
-  { t: 'الصحة والرياضة', ic: '💚', app: 'health' },
-  { t: 'العيلة والبنت', ic: '👨‍👩‍👧', app: 'family' },
-  { t: 'الأهداف والعادات', ic: '🎯', app: 'goals' },
-  { t: 'المهام', ic: '✅', app: 'tasks' },
-  { t: 'التقويم', ic: '📅', app: 'calendar' },
-  { t: 'ملاحظات وتذكير', ic: '🗒️', app: 'notes' },
-  { t: 'مخطط المحتوى', ic: '📣', app: 'planner' },
-  { t: 'أدوات', ic: '🧰', app: 'tools' },
-  { t: 'الإعدادات', ic: '⚙️', app: 'settings' },
+  { t: 'الفلوس', icon: 'money', app: 'money' },
+  { t: 'المكتبة والقراءة', icon: 'openbook', app: 'reading' },
+  { t: 'الأذكار والصلاة', icon: 'mosque', app: 'faith' },
+  { t: 'القرآن', icon: 'quran', app: 'quran' },
+  { t: 'الكورة', icon: 'ball', app: 'games' },
+  { t: 'أفلام ومسلسلات', icon: 'film', app: 'media' },
+  { t: 'الصحة والرياضة', icon: 'dumbbell', app: 'health' },
+  { t: 'العيلة والبنت', icon: 'family', app: 'family' },
+  { t: 'الأهداف والعادات', icon: 'target', app: 'goals' },
+  { t: 'المهام', icon: 'grid', app: 'tasks' },
+  { t: 'التقويم', icon: 'calendar', app: 'calendar' },
+  { t: 'ملاحظات وتذكير', icon: 'pen', app: 'notes' },
+  { t: 'مخطط المحتوى', icon: 'chat', app: 'planner' },
+  { t: 'أدوات', icon: 'gear', app: 'tools' },
+  { t: 'الإعدادات', icon: 'gear', app: 'settings' },
 ];
 let appScroll = 0;
 function closeApp() {
@@ -2909,7 +2909,7 @@ function openApp(key) {
   const view = h('div', { id: 'appview' },
     h('div', { class: 'appbar' },
       h('button', { type: 'button', class: 'btn', onclick: closeApp }, '‹ الرئيسية'),
-      h('div', { class: 'apptitle' }, h('span', { class: 'ic' }, M.ic), h('b', {}, M.t))),
+      h('div', { class: 'apptitle' }, svgIcon(M.icon, 'appic'), h('b', {}, M.t))),
     h('div', { class: 'appinner' }, tabs, body));
   draw();
   document.body.appendChild(view);
@@ -2920,7 +2920,7 @@ function homeAppsCard() {
   const el = h('section', { class: 'card', id: 'homeapps' },
     h('h2', {}, 'التطبيقات'),
     h('div', { class: 'menugrid appgrid' }, ...HOME_APPS.map(a => h('button', { type: 'button', class: 'menubtn appbtn', onclick: () => openApp(a.app) },
-      h('span', { class: 'ic' }, a.ic), h('span', { class: 't' }, a.t)))),
+      svgIcon(a.icon, 'appic'), h('span', { class: 't' }, a.t)))),
     h('p', { class: 'note' }, 'كل أيقونة بتفتح وحدة كاملة جوه التطبيق — من غير ما تخرج منه.'));
   el.dataset.area = 'home';
   return el;
@@ -2973,4 +2973,4 @@ if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
     setInterval(() => reg.update().catch(() => {}), 1800000);
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') reg.update().catch(() => {}); });
   }).catch(() => {});
-        }
+    }
