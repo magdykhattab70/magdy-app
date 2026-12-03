@@ -59,6 +59,8 @@ function renderAch() {
 }
 
 // ---------- widgets ----------
+// Enter في خانة كتابة = نفس زرار الإضافة
+function inpEnter(el, fn) { if (!el) return; el.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); fn(); } }); }
 function check(label, on, onClick) {
   const b = h('button', { type: 'button', class: 'check', 'aria-pressed': String(on), onclick: () => { const v = b.getAttribute('aria-pressed') !== 'true'; b.setAttribute('aria-pressed', String(v)); b.querySelector('.box').textContent = v ? '✓' : ''; onClick(v); } },
     h('span', { class: 'box', 'aria-hidden': 'true' }, on ? '✓' : ''), h('span', { class: 't' }, label));
