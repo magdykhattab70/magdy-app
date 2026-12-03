@@ -312,9 +312,9 @@ body[data-area=tools] .tabbar { background:rgba(237,241,239,.82); }
 .hero::before { content:''; position:absolute; inset:0; z-index:1; pointer-events:none;
   background:linear-gradient(180deg, rgba(238,243,240,.44) 0%, rgba(238,243,240,.1) 26%, rgba(238,243,240,.5) 60%, rgba(238,243,240,.97) 86%, rgba(238,243,240,1) 100%),
     radial-gradient(120% 90% at 50% 30%, rgba(71,114,98,.18), rgba(71,114,98,.04) 55%, rgba(238,243,240,.55) 100%); }
-.herotext { position:relative; z-index:2; width:100%; padding:0 16px 6px; text-align:center; margin-top:-92px; }
+.herotext { position:relative; z-index:2; width:100%; padding:0 16px 6px; text-align:center; margin-top:-60px; }
 .herotext h1 { margin:0; font-size:29px; letter-spacing:.4px; color:var(--teal-d); text-shadow:0 1px 0 rgba(255,255,255,.55); }
-.herotext .greet { margin:4px 0 0; font-size:17px; color:var(--ink); }
+.herotext .greet { margin:0; font-size:19px; font-weight:600; color:var(--ink); }
 .herotext .sub { margin:4px 0 0; font-size:13px; color:var(--ink2); }
 [data-theme=dark] .hero::before { background:linear-gradient(180deg, rgba(20,27,24,.55) 0%, rgba(20,27,24,.25) 30%, rgba(20,27,24,.6) 62%, rgba(20,27,24,.95) 88%, rgba(20,27,24,1) 100%), radial-gradient(120% 90% at 50% 30%, rgba(71,114,98,.25), rgba(0,0,0,.1) 55%, rgba(20,27,24,.6) 100%); }
 [data-theme=dark] .heroimg { opacity:.38; filter:saturate(.45) brightness(.85) blur(.4px); }
