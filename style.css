@@ -343,3 +343,10 @@ body[data-area=play] .tabbar { background:rgba(234,231,251,.84); }
 .xogrid { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin:8px 0; }
 .xocell { aspect-ratio:1/1; border-radius:16px; border:1px solid var(--line); font-size:38px; background:linear-gradient(165deg,var(--btn-hi),var(--btn-lo)); color:var(--teal-d); box-shadow:0 3px 8px rgba(44,56,51,.14), inset 0 1px 0 rgba(255,255,255,.9); }
 .xocell.x { color:var(--teal-d); } .xocell.o { color:#b06f36; }
+
+/* الغلاف الكبير للرئيسية بس؛ باقي الشاشات هيدر عادي مضغوط */
+.hero.heroOff { margin:0 0 2px; }
+.hero.heroOff .heroimg, .hero.heroOff::before { display:none; }
+.hero.heroOff .herotext { margin-top:0; padding:2px 16px 2px; }
+.hero.heroOff .herotext h1 { font-size:22px; }
+.hero.heroOff .herotext .greet { font-size:15px; }
