@@ -1623,7 +1623,9 @@ function titleOf(id) { const c = CUSTOM.find(x => x.id === id); return c ? c.tit
 function paint() {
   const a = currentArea;
   const themeKey = (menuMode && currentSection) ? (SECTION_THEME[currentSection] || areaOf(currentSection)) : a;
-  document.body.dataset.area = themeKey;
+  document.body.dataset.area = themeKey;  const heroEl = document.getElementById('hero');
+  if (heroEl) heroEl.classList.toggle('heroOff', !(a === 'home' && !menuMode));
+
   const sub = !MAIN_AREAS.includes(a) && a !== 'more' && !menuMode;
   const isArea = !menuMode && a !== 'home' && a !== 'more' && AREAS[a];
   if (isArea && !subState[a]) subState[a] = AREAS[a].secs[0];
