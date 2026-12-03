@@ -1,5 +1,5 @@
 // Service worker: keeps the app files so it opens offline. Football data always comes live from the network.
-const CACHE = 'mk-app-v54';
+const CACHE = 'mk-app-v55';
 const FILES = ['./', './?v=46', './index.html', './style.css', './app.js', './config.js', './books.js', './library.js', './games.js', './photo.js', './adhkar.js', './quran.js', './quran-2.js', './quran-3.js', './quran-4.js', './quran-5.js', './quran-6.js', './quran-7.js', './quran-8.js', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable-512.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
