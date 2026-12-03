@@ -151,3 +151,29 @@ div.f { display:block; margin:10px 0 0; font-size:14px; color:var(--ink2); }
 [data-theme=dark] .calday.on { background:linear-gradient(160deg,var(--teal),var(--teal-d)); }
 [data-theme=dark] .mpage { background:#fdfbf2; color:#22301f; }
 [data-theme=dark] .mushaf .ayat { color:#22301f; }
+
+/* ===== شاشة بتنقل: شريط سفلي + المزيد ===== */
+main { padding-bottom:118px; }
+.nav { display:none; }
+.tabbar { position:fixed; bottom:0; right:0; left:0; z-index:60; display:flex; gap:4px; padding:8px 10px calc(8px + env(safe-area-inset-bottom)); background:rgba(255,255,255,.74); backdrop-filter:blur(18px) saturate(1.35); -webkit-backdrop-filter:blur(18px) saturate(1.35); border-top:1px solid var(--glass-brd); box-shadow:0 -8px 26px rgba(44,56,51,.12); }
+.navtab { flex:1; display:flex; flex-direction:column; align-items:center; gap:1px; padding:7px 2px 5px; border-radius:16px; border:1px solid transparent; background:transparent; color:var(--ink2); font-size:11px; font-weight:600; transition:transform .18s var(--ease), box-shadow .3s var(--ease), background-color .3s var(--ease), color .3s var(--ease); }
+.navtab .ic { font-size:20px; line-height:1.2; }
+.navtab[aria-pressed=true] { background:linear-gradient(160deg,var(--teal),var(--teal-d)); color:#fff; box-shadow:0 5px 14px rgba(71,114,98,.35), inset 0 1px 0 rgba(255,255,255,.35), inset 0 -2px 5px rgba(0,0,0,.14); }
+.moregrid { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin:16px 0 6px; }
+.moretile { display:flex; flex-direction:column; align-items:center; gap:4px; padding:18px 8px 14px; border-radius:20px; border:1px solid var(--line); background:linear-gradient(165deg,rgba(255,255,255,.95),rgba(233,240,235,.9)); color:var(--ink); transition:transform .18s var(--ease), box-shadow .3s var(--ease); }
+.moretile .ic { font-size:28px; }
+.moretile .note { font-size:11px; color:var(--ink2); }
+.backrow { display:flex; align-items:center; gap:10px; margin:4px 0 0; }
+
+/* ===== أزرار بارزة 3D ===== */
+.btn, .seg button, .tile, .tap, .calday:not(.plain), .moretile, .check .box { box-shadow:0 3px 8px rgba(44,56,51,.14), 0 1px 2px rgba(44,56,51,.10), inset 0 1px 0 rgba(255,255,255,.9), inset 0 -2px 5px rgba(44,56,51,.06); }
+.btn, .seg button, .tile, .tap, .calday:not(.plain) { background:linear-gradient(165deg,rgba(255,255,255,.94),rgba(233,240,235,.82)); }
+.btn:active, .seg button:active, .tile:active, .tap:active, .calday:not(.plain):active, .moretile:active, .navtab:active { transform:translateY(1px) scale(.97); box-shadow:0 1px 3px rgba(44,56,51,.12), inset 0 2px 7px rgba(44,56,51,.14), inset 0 1px 0 rgba(255,255,255,.3); }
+.btn.main, .seg button[aria-pressed=true], .tap[data-done=true], .calday.on { box-shadow:0 5px 14px rgba(71,114,98,.38), inset 0 1px 0 rgba(255,255,255,.35), inset 0 -2px 6px rgba(0,0,0,.15); }
+.check .box { background:linear-gradient(165deg,#ffffff,#e9f0eb); }
+
+[data-theme=dark] .btn, [data-theme=dark] .seg button, [data-theme=dark] .tile, [data-theme=dark] .tap, [data-theme=dark] .calday:not(.plain), [data-theme=dark] .moretile { background:linear-gradient(165deg,rgba(255,255,255,.12),rgba(255,255,255,.05)); box-shadow:0 3px 8px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.12), inset 0 -2px 5px rgba(0,0,0,.2); }
+[data-theme=dark] .tabbar { background:rgba(20,27,24,.8); }
+[data-theme=dark] .moretile { color:var(--ink); }
+[data-theme=dark] .moretile .note { color:var(--ink2); }
+[data-theme=dark] .check .box { background:linear-gradient(165deg,rgba(255,255,255,.14),rgba(255,255,255,.06)); }
