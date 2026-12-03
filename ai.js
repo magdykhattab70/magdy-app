@@ -19,7 +19,16 @@ BUILTIN.ai = () => {
   };
   const clear = () => { localStorage.removeItem(KEY); refresh(); };
   const WORKER = 'https://magdy-ai.magdykhattab70.workers.dev';
-  const show = (t) => out.replaceChildren(h('div', { class: 'card' }, h('p', { style: 'font-size:15px;line-height:1.9;margin:0;white-space:pre-wrap' }, t)),
+  const clean = (t) => String(t || '')
+    .replace(/\r/g, '')
+    .replace(/\*\*(.+?)\*\*/g, '$1')
+    .replace(/__(.+?)__/g, '$1')
+    .replace(/`{1,3}([^`]*)`{1,3}/g, '$1')
+    .replace(/^#{1,6}\s*/gm, '')
+    .replace(/^\s*[-*•]\s+/gm, '• ')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+  const show = (t) => out.replaceChildren(h('div', { class: 'card' }, h('p', { style: 'font-size:15px;line-height:1.9;margin:0;white-space:pre-wrap' }, clean(t))),
     h('p', { class: 'note' }, 'رد آلي، راجعه قبل ما تعتمد عليه، خصوصًا في الصحة والفلوس.'));
   const viaWorker = async (q) => {
     const r = await fetch(WORKER, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ prompt: q }) });
