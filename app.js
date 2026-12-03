@@ -1792,6 +1792,7 @@ function paint() {
   if (isArea && !subState[a]) subState[a] = AREAS[a].secs[0];
   document.getElementById('ach').style.display = (a === 'home' && !menuMode) ? '' : 'none';
   menuEl.style.display = (a === 'home' && !menuMode) ? '' : 'none';
+  if (prayerCard) prayerCard.style.display = (a === 'home' && !menuMode) ? '' : 'none';
   moreGrid.style.display = (a === 'more' && !menuMode) ? '' : 'none';
   backRowEl.style.display = (sub || menuMode) ? '' : 'none';
   if (treeStrip) treeStrip.style.display = (treeStrip.childElementCount === 0 || (a === 'home' && !menuMode)) ? 'none' : '';
@@ -1827,6 +1828,98 @@ function showSection(id) {
   window.scrollTo(0, 0);
   try { history.replaceState(null, '', '#' + id); } catch (e) {}
 }
+
+// ===== مواقيت الصلاة: حساب محلي (من غير إنترنت ولا API) =====
+const D2R = Math.PI / 180, R2D = 180 / Math.PI;
+function sunPos(jd) {
+  const T = (jd - 2451545) / 36525;
+  const L0 = (280.46646 + T * (36000.76983 + T * 0.0003032)) % 360;
+  const M = 357.52911 + T * (35999.05029 - 0.0001537 * T);
+  const e = 0.016708634 - T * (0.000042037 + 0.0000001267 * T);
+  const C = Math.sin(M * D2R) * (1.914602 - T * (0.004817 + 0.000014 * T)) + Math.sin(2 * M * D2R) * (0.019993 - 0.000101 * T) + Math.sin(3 * M * D2R) * 0.000289;
+  const omega = 125.04 - 1934.136 * T;
+  const lambda = L0 + C - 0.00569 - 0.00478 * Math.sin(omega * D2R);
+  const eps0 = 23 + (26 + (21.448 - T * (46.815 + T * (0.00059 - T * 0.001813))) / 60) / 60;
+  const eps = eps0 + 0.00256 * Math.cos(omega * D2R);
+  const decl = Math.asin(Math.sin(eps * D2R) * Math.sin(lambda * D2R)) * R2D;
+  const y = Math.pow(Math.tan(eps * D2R / 2), 2);
+  const eqTime = 4 * R2D * (y * Math.sin(2 * L0 * D2R) - 2 * e * Math.sin(M * D2R) + 4 * e * y * Math.sin(M * D2R) * Math.cos(2 * L0 * D2R) - 0.5 * y * y * Math.sin(4 * L0 * D2R) - 1.25 * e * e * Math.sin(2 * M * D2R));
+  return { decl, eqTime };
+}
+function tzHours(date) {
+  try {
+    const s = new Intl.DateTimeFormat('en-US', { timeZone: TIMEZONE, timeZoneName: 'longOffset' }).formatToParts(date).find(p => p.type === 'timeZoneName').value;
+    const m = s.match(/GMT([+-])(\d{1,2})(?::?(\d{2}))?/);
+    if (m) return (m[1] === '-' ? -1 : 1) * (Number(m[2]) + Number(m[3] || 0) / 60);
+  } catch (e) {}
+  return 2;
+}
+// بيرجّع دقايق من نص الليل بالتوقيت المحلي
+function prayerTimesFor(y, m, d) {
+  const jd = (function () { let yy = y, mm = m; if (mm <= 2) { yy -= 1; mm += 12; } const A = Math.floor(yy / 100), B = 2 - A + Math.floor(A / 4); return Math.floor(365.25 * (yy + 4716)) + Math.floor(30.6001 * (mm + 1)) + d + B - 1524.5; })();
+  const { decl, eqTime } = sunPos(jd + 0.5 - tzHours(new Date(y, m - 1, d, 12)) / 24);
+  const lat = CITY.lat, lon = CITY.lon;
+  const noon = 720 - 4 * lon - eqTime + tzHours(new Date(y, m - 1, d, 12)) * 60;
+  const hourAngle = alt => {
+    const cosH = (Math.sin(alt * D2R) - Math.sin(lat * D2R) * Math.sin(decl * D2R)) / (Math.cos(lat * D2R) * Math.cos(decl * D2R));
+    if (cosH > 1 || cosH < -1) return null;
+    return Math.acos(cosH) * R2D;
+  };
+  const fajrHA = hourAngle(-PRAYER_ANGLES.fajr);
+  const ishaHA = hourAngle(-PRAYER_ANGLES.isha);
+  const riseHA = hourAngle(-0.833);
+  const asrAlt = Math.atan(1 / (1 + Math.tan(Math.abs(lat - decl) * D2R))) * R2D;
+  const asrHA = hourAngle(asrAlt);
+  return {
+    fajr: fajrHA == null ? null : noon - 4 * fajrHA,
+    sunrise: riseHA == null ? null : noon - 4 * riseHA,
+    dhuhr: noon + 1,
+    asr: asrHA == null ? null : noon + 4 * asrHA,
+    maghrib: riseHA == null ? null : noon + 4 * riseHA,
+    isha: ishaHA == null ? null : noon + 4 * ishaHA,
+  };
+}
+const PRAYER_NAMES = { fajr: 'الفجر', dhuhr: 'الظهر', asr: 'العصر', maghrib: 'المغرب', isha: 'العشاء' };
+function fmtClock(mins) {
+  if (mins == null) return '—';
+  const h24 = Math.floor(mins / 60) % 24, mm = Math.round(mins % 60);
+  const h12 = h24 % 12 === 0 ? 12 : h24 % 12;
+  return h12 + ':' + String(mm).padStart(2, '0') + (h24 < 12 ? ' ص' : ' م');
+}
+function nextPrayer(now) {
+  const t = prayerTimesFor(now.getFullYear(), now.getMonth() + 1, now.getDate());
+  const mins = now.getHours() * 60 + now.getMinutes() + now.getSeconds() / 60;
+  for (const k of ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha']) {
+    if (t[k] != null && mins < t[k]) return { key: k, at: t[k], left: t[k] - mins, times: t };
+  }
+  const tm = new Date(now.getTime() + 86400000);
+  const t2 = prayerTimesFor(tm.getFullYear(), tm.getMonth() + 1, tm.getDate());
+  return { key: 'fajr', at: t2.fajr, left: 1440 - mins + t2.fajr, times: t, tomorrow: true };
+}
+function fmtLeft(mins) {
+  const m = Math.max(0, Math.round(mins));
+  const h = Math.floor(m / 60), mm = m % 60;
+  if (h <= 0) return 'بعد ' + fmt(mm) + ' دقيقة';
+  return 'بعد ' + fmt(h) + ' ساعة' + (mm ? ' و' + fmt(mm) + ' دقيقة' : '');
+}
+let prayerCard = null, prayerTimer = null;
+function renderPrayerCard() {
+  if (!prayerCard) return;
+  const np = nextPrayer(new Date());
+  const t = np.times;
+  prayerCard.replaceChildren(
+    h('p', { class: 'label' }, np.tomorrow ? 'الصلاة الجاية (بكرة)' : 'الصلاة الجاية'),
+    h('p', { class: 'pnext' }, PRAYER_NAMES[np.key] + ' ' + fmtClock(np.at), h('span', { class: 'pleft' }, ' · ' + fmtLeft(np.left))),
+    h('div', { class: 'ptimes' }, ...['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'].map(k =>
+      h('span', { class: 'pt' + (k === np.key ? ' now' : '') }, h('b', {}, PRAYER_NAMES[k]), h('span', {}, fmtClock(t[k]))))),
+    h('p', { class: 'note' }, 'محسوبة على ' + CITY.name + ' (تقديري، اتأكد من مسجدك لو الفرق دقايق).')
+  );
+}
+function startPrayerTimer() {
+  if (prayerTimer) return;
+  prayerTimer = setInterval(() => { if (currentArea === 'home' && !menuMode) renderPrayerCard(); }, 30000);
+}
+
 // ===== المزيد: ٥ مجموعات + بحث =====
 const MORE_GROUPS = [
   { t: 'دين', ic: '🕌', secs: ['salah', 'tasbeeh', 'wird', 'quran', 'am', 'pm', 'full'] },
@@ -1890,6 +1983,9 @@ function dailyLine() {
 }
 function buildMenu() {
   menuEl = h('div', { class: 'menu', id: 'menu' });
+  prayerCard = h('div', { class: 'card prayercard', id: 'prayercard' });
+  document.querySelector('main').insertBefore(prayerCard, document.getElementById('ach'));
+  renderPrayerCard(); startPrayerTimer();
   for (const [a, def] of Object.entries(AREAS)) {
     menuEl.append(h('h3', { class: 'menuh' }, def.ic + ' ' + def.t));
     const grid = h('div', { class: 'menugrid' });
