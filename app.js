@@ -1386,7 +1386,8 @@ function svgIcon(key, cls) {
 }
 
 // ===== التنقل بالشاشات =====
-let tabBar, moreGrid, backRowEl, backTitleEl, menuEl, backGo = null, currentArea = 'home', menuMode = false, treeStrip = null;
+let tabBar, moreGrid, backRowEl, backTitleEl, menuEl, backGo = null, currentArea = 'home', menuMode = false, treeStrip = null, subStrip = null;
+const subState = {};
 const SECTION_THEME = { mood: 'night' };
 function areaOf(id) {
   for (const [a, def] of Object.entries(AREAS)) if (def.secs.includes(id)) return a;
@@ -1398,13 +1399,21 @@ function paint() {
   const themeKey = (menuMode && currentSection) ? (SECTION_THEME[currentSection] || areaOf(currentSection)) : a;
   document.body.dataset.area = themeKey;
   const sub = !MAIN_AREAS.includes(a) && a !== 'more' && !menuMode;
+  const isArea = !menuMode && a !== 'home' && a !== 'more' && AREAS[a];
+  if (isArea && !subState[a]) subState[a] = AREAS[a].secs[0];
   document.getElementById('ach').style.display = (a === 'home' && !menuMode) ? '' : 'none';
   menuEl.style.display = (a === 'home' && !menuMode) ? '' : 'none';
   moreGrid.style.display = (a === 'more' && !menuMode) ? '' : 'none';
   backRowEl.style.display = (sub || menuMode) ? '' : 'none';
   if (treeStrip) treeStrip.style.display = (a === 'home' && !menuMode) ? 'none' : '';
+  if (subStrip) {
+    subStrip.style.display = isArea ? '' : 'none';
+    if (isArea) subStrip.replaceChildren(...AREAS[a].secs.map(id =>
+      h('button', { type: 'button', class: 'subtab', 'aria-pressed': String(subState[a] === id), onclick: () => { subState[a] = id; paint(); window.scrollTo(0, 0); } },
+        svgIcon(id, 'svgic'), h('span', {}, titleOf(id)))));
+  }
   document.querySelectorAll('#sections > section').forEach(s => {
-    s.style.display = menuMode ? (s.id === currentSection ? '' : 'none') : (s.dataset.area === a ? '' : 'none');
+    s.style.display = menuMode ? (s.id === currentSection ? '' : 'none') : (isArea ? (s.id === subState[a] ? '' : 'none') : 'none');
   });
   const bk = document.getElementById('backup'); bk.style.display = (!menuMode && bk.dataset.area === a) ? '' : 'none';
   tabBar.querySelectorAll('.navtab').forEach(t => t.setAttribute('aria-pressed', String(t.dataset.tab === (sub ? 'more' : a))));
@@ -1446,9 +1455,11 @@ function buildTabs() {
   backRowEl = h('div', { class: 'backrow', id: 'backrow', style: 'display:none' },
     h('button', { type: 'button', class: 'btn', onclick: () => { if (backGo) backGo(); } }, '‹ رجوع'), backTitleEl);
   treeStrip = h('button', { type: 'button', class: 'treestrip', id: 'treestrip', style: 'display:none', onclick: () => showSection('tree') });
+  subStrip = h('div', { class: 'subtabs', id: 'subtabs', style: 'display:none' });
   const main = document.querySelector('main'), sections = document.getElementById('sections');
   main.insertBefore(backRowEl, sections);
   main.insertBefore(treeStrip, sections);
+  main.insertBefore(subStrip, sections);
   main.insertBefore(moreGrid, sections);
 }
 function dailyLine() {
