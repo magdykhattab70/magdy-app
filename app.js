@@ -1794,7 +1794,7 @@ function paint() {
   menuEl.style.display = (a === 'home' && !menuMode) ? '' : 'none';
   moreGrid.style.display = (a === 'more' && !menuMode) ? '' : 'none';
   backRowEl.style.display = (sub || menuMode) ? '' : 'none';
-  if (treeStrip) treeStrip.style.display = (a === 'home' && !menuMode) ? 'none' : '';
+  if (treeStrip) treeStrip.style.display = (treeStrip.childElementCount === 0 || (a === 'home' && !menuMode)) ? 'none' : '';
   if (subStrip) {
     subStrip.style.display = (isArea && AREAS[a].secs.length > 1) ? '' : 'none';
     if (isArea) subStrip.replaceChildren(...AREAS[a].secs.map(id =>
@@ -1819,13 +1819,49 @@ function showArea(a, scrollTop) {
   try { history.replaceState(null, '', '#' + a); } catch (e) {}
 }
 function showSection(id) {
+  const from = currentArea;
   menuMode = true; currentArea = 'home'; currentSection = id;
-  backGo = () => showArea('home');
+  backGo = () => showArea(from === 'more' ? 'more' : 'home');
   backTitleEl.textContent = titleOf(id);
   paint();
   window.scrollTo(0, 0);
   try { history.replaceState(null, '', '#' + id); } catch (e) {}
 }
+// ===== المزيد: ٥ مجموعات + بحث =====
+const MORE_GROUPS = [
+  { t: 'دين', ic: '🕌', secs: ['salah', 'tasbeeh', 'wird', 'quran', 'am', 'pm', 'full'] },
+  { t: 'فلوس', ic: '💰', secs: ['money', 'goal', 'expenses', 'rewards', 'lesson'] },
+  { t: 'صحة', ic: '💚', secs: ['mood', 'trends', 'water', 'workout', 'back', 'gym', 'breath', 'focus', 'brain'] },
+  { t: 'عيلة', ic: '👨‍👩‍👧', secs: ['baby', 'kid', 'family', 'meals', 'lunch', 'games', 'predict'] },
+  { t: 'تطوير', ic: '🎯', secs: ['tree', 'quote', 'intention', 'goals', 'habits', 'matrix', 'precommit', 'question', 'night', 'gratitude', 'score', 'reading', 'cards', 'notes', 'wheel', 'calendar', 'stats', 'challenge', 'nowithout', 'deferred', 'week', 'history', 'ideas', 'fb', 'calc', 'settings'] },
+];
+function buildMore() {
+  moreGrid.replaceChildren();
+  const inp = h('input', { type: 'search', class: 'moreinp', placeholder: 'دوّر على قسم… (مثال: ضهر، مصاريف، أذكار)', 'aria-label': 'بحث في الأقسام' });
+  moreGrid.append(h('div', { class: 'moresearch' }, inp));
+  const groups = [];
+  for (const g of MORE_GROUPS) {
+    const grid = h('div', { class: 'menugrid' });
+    const btns = [];
+    for (const id of g.secs) {
+      const b = h('button', { type: 'button', class: 'menubtn', onclick: () => showSection(id) },
+        svgIcon(id), h('span', { class: 't' }, titleOf(id)));
+      b.dataset.k = (titleOf(id) + ' ' + id).toLowerCase();
+      btns.push(b); grid.append(b);
+    }
+    const wrap = h('div', { class: 'moregroup' }, h('h3', { class: 'menuh' }, g.t), grid);
+    groups.push({ wrap, btns }); moreGrid.append(wrap);
+  }
+  inp.addEventListener('input', () => {
+    const q = inp.value.trim().toLowerCase();
+    for (const g of groups) {
+      let any = false;
+      for (const b of g.btns) { const m = !q || b.dataset.k.includes(q); b.style.display = m ? '' : 'none'; if (m) any = true; }
+      g.wrap.style.display = any ? '' : 'none';
+    }
+  });
+}
+
 function buildTabs() {
   const TABS = [['home', 'الرئيسية'], ['money', 'الفلوس'], ['faith', 'الدين'], ['health', 'الصحة'], ['more', 'المزيد']];
   tabBar = h('nav', { class: 'tabbar', 'aria-label': 'التنقل' });
@@ -1835,11 +1871,7 @@ function buildTabs() {
   }
   document.body.append(tabBar);
   moreGrid = h('div', { class: 'moregrid', id: 'moregrid', style: 'display:none' });
-  for (const [a, def] of Object.entries(AREAS)) {
-    if (MAIN_AREAS.includes(a)) continue;
-    moreGrid.append(h('button', { type: 'button', class: 'moretile', onclick: () => showArea(a) },
-      svgIcon(a, 'svgic big'), h('b', {}, def.t), h('span', { class: 'note' }, fmt(def.secs.length) + ' أقسام')));
-  }
+  buildMore();
   backTitleEl = h('b', {});
   backRowEl = h('div', { class: 'backrow', id: 'backrow', style: 'display:none' },
     h('button', { type: 'button', class: 'btn', onclick: () => { if (backGo) backGo(); } }, '‹ رجوع'), backTitleEl);
@@ -1858,9 +1890,6 @@ function dailyLine() {
 }
 function buildMenu() {
   menuEl = h('div', { class: 'menu', id: 'menu' });
-  menuEl.append(h('div', { class: 'card dailyline' },
-    h('p', { class: 'label' }, 'كلمة ليك'),
-    h('p', { class: 'linetxt' }, dailyLine())));
   for (const [a, def] of Object.entries(AREAS)) {
     menuEl.append(h('h3', { class: 'menuh' }, def.ic + ' ' + def.t));
     const grid = h('div', { class: 'menugrid' });
@@ -1898,6 +1927,7 @@ function boot() {
   const bk = document.getElementById('backup'); bk.append(backup()); bk.dataset.area = 'tools';
   buildTabs();
   buildMenu();
+  renderAch();
   const hs = location.hash.slice(1);
   if (AREAS[hs] || hs === 'more') showArea(hs, false);
   else if (hs && document.getElementById(hs)) {
