@@ -1714,7 +1714,11 @@ function boot() {
   document.getElementById('title').textContent = APP_TITLE; document.title = APP_TITLE;
   const hr = Number(new Intl.DateTimeFormat('en-GB', { hour: 'numeric', hour12: false, timeZone: TIMEZONE }).format(new Date()));
   document.getElementById('greet').textContent = hr < 12 ? 'صباح الخير يا دكتور' : hr < 18 ? 'مساء الخير يا دكتور' : 'مساء النور يا دكتور';
-  document.getElementById('today').textContent = new Intl.DateTimeFormat('ar-EG', { dateStyle: 'full', timeZone: TIMEZONE }).format(new Date());
+  const now = new Date();
+  const greg = new Intl.DateTimeFormat('ar-EG', { dateStyle: 'full', timeZone: TIMEZONE }).format(now);
+  let hij = '';
+  try { hij = new Intl.DateTimeFormat('ar-EG-u-ca-islamic-umalqura', { day: 'numeric', month: 'long', year: 'numeric', timeZone: TIMEZONE }).format(now); } catch (e) {}
+  document.getElementById('today').textContent = greg + (hij ? ' · ' + hij + ' (تقريبي)' : '');
   if (store.get('theme', {}).dark) document.documentElement.dataset.theme = 'dark';
   achEl = document.getElementById('ach'); achEl.dataset.area = 'home'; renderAch();
   const root = document.getElementById('sections'); root.textContent = '';
