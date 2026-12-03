@@ -514,7 +514,7 @@ BUILTIN.habits = () => {
 BUILTIN.water = () => {
   const get = () => { const w = store.get('water', { date: '', cups: 0, move: '٠', steps: '٠' }); return w.date === today() ? w : { date: today(), cups: 0, move: '٠', steps: '٠' }; };
   const w = get();
-  const save = () => { store.set('water', w); credit('water', w.cups >= 8); credit('move', num(w.move) >= 20); credit('steps', num(w.steps) >= 5000); };
+  const save = () => { store.set('water', w); const wh = store.get('waterhist', { days: {} }); wh.days[today()] = { cups: w.cups, move: w.move, steps: w.steps }; store.set('waterhist', wh); credit('water', w.cups >= 8); credit('move', num(w.move) >= 20); credit('steps', num(w.steps) >= 5000); };
   return sec('water', 'مية وحركة', 'بتتصفّر كل يوم',
     stepper('أكواب المية (الهدف ٨)', w.cups, 0, 30, x => { w.cups = x; save(); }),
     field('دقايق الحركة (الهدف ٢٠)', w.move, x => { w.move = x; save(); }, { numeric: 1 }),
@@ -1187,6 +1187,39 @@ BUILTIN.tree = () => {
     h('p', { class: 'note' }, 'مجموع إنجازك: ' + fmt(total) + ' نقطة. المرحلة الجاية عند ' + fmt(total < 20 ? 20 : total < 60 ? 60 : total < 150 ? 150 : total < 400 ? 400 : total) + '. مفيش عقاب لو يوم عدى، الشجرة بتستنى.'));
 };
 
+// 5) اتجاهات أسبوعية وشهرية + لمحة سريعة
+BUILTIN.trends = () => {
+  const mood = store.get('mood', { days: {} }).days;
+  const wh = store.get('waterhist', { days: {} }).days;
+  const dstr = d => d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate();
+  const days30 = [...Array(30)].map((_, i) => { const d = new Date(); d.setDate(d.getDate() - (29 - i)); return dstr(d); });
+  const vals = (key, src, max) => days30.map(ds => (src[ds] && src[ds][key]) || 0);
+  const line = (arr, max, color) => {
+    const pts = arr.map((v, i) => (i / (arr.length - 1) * 100).toFixed(1) + ',' + (36 - Math.min(1, v / max) * 32).toFixed(1)).join(' ');
+    const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    s.setAttribute('viewBox', '0 0 100 40'); s.setAttribute('preserveAspectRatio', 'none'); s.setAttribute('class', 'trendline');
+    s.innerHTML = '<polyline points="' + pts + '" fill="none" stroke="' + color + '" stroke-width="1.6" stroke-linecap="round" vector-effect="non-scaling-stroke"/>';
+    return s;
+  };
+  const avg = a => { const f = a.filter(x => x > 0); return f.length ? f.reduce((x, y) => x + y, 0) / f.length : 0; };
+  const wk = days30.slice(23), pw = days30.slice(16, 23);
+  const insights = [];
+  const sT = avg(wk.map(d => mood[d]?.s || 0)), sP = avg(pw.map(d => mood[d]?.s || 0));
+  const eT = avg(wk.map(d => mood[d]?.e || 0)), mT = avg(wk.map(d => mood[d]?.m || 0));
+  if (sT > 0) { const cmp = sP > 0 ? (sT > sP ? ' (أحسن من الأسبوع اللي فات)' : sT < sP ? ' (أقل من الأسبوع اللي فات، جرّب تنام بدري)' : '') : ''; insights.push('متوسط نومك الأسبوع ده ' + sT.toFixed(1) + ' من ٥' + cmp + '.'); }
+  if (eT > 0) insights.push('طاقتك ' + eT.toFixed(1) + ' ومزاجك ' + mT.toFixed(1) + ' من ٥ الأسبوع ده.');
+  const waterHits = wk.filter(d => (wh[d]?.cups || 0) >= 8).length;
+  if (waterHits > 0 || wk.some(d => wh[d])) insights.push('وصلت ٨ أكواب مية في ' + fmt(waterHits) + ' من آخر ٧ أيام.');
+  if (!insights.length) insights.push('قيّم نومك وطاقتك ومزاجك وسجّل ميتك كل يوم، وهنا هتلاقي اتجاهاتك وملخصك.');
+  return sec('trends', 'الاتجاهات', 'آخر ٣٠ يوم في رسمة',
+    h('p', { class: 'label' }, 'النوم (من ٥)'), line(vals('s', mood), 5, 'var(--teal)'),
+    h('p', { class: 'label' }, 'الطاقة'), line(vals('e', mood), 5, 'var(--teal-d)'),
+    h('p', { class: 'label' }, 'المزاج'), line(vals('m', mood), 5, '#8a6d3b'),
+    h('p', { class: 'label' }, 'أكواب المية (الهدف ٨)'), line(vals('cups', wh), 8, '#3b5ba9'),
+    h('div', { class: 'insights' }, ...insights.map(t => h('p', { class: 'note' }, '• ' + t))),
+    h('p', { class: 'note' }, 'البيانات من تقييمك اليومي على جهازك بس. الرسم بيتحدّث أول بأول.'));
+};
+
 // 16) workout log with PR
 BUILTIN.gym = () => {
   const v = store.get('gym', { log: [], prs: {} });
@@ -1295,7 +1328,7 @@ function backup() {
 }
 
 // ---------- boot ----------
-const TITLES = { salah: 'صلواتي', tasbeeh: 'التسبيح', intention: 'نية وتعلّم', gratitude: 'الامتنان', baby: 'سجل البنت', family: 'ركن العيلة', meals: 'الأكل والشراء', focus: 'جلسات التركيز', breath: 'تنفس', notes: 'ملاحظات', calc: 'الحاسبة', brain: 'لعبة الذاكرة', matrix: 'مصفوفة المهام', precommit: 'التزام بكرة', wheel: 'عجلة الحياة', deferred: 'قايمة المؤجل', reading: 'القراءة', nowithout: 'أيام من غير', challenge: 'تحدي الشهر', calendar: 'تقويم الشهر', stats: 'إحصائيات الشهر', score: 'درجة الإنتاجية', rewards: 'نقاطي', tree: 'شجرتك', gym: 'سجل التمرين', predict: 'توقعاتي', cards: 'كروت المراجعة', settings: 'الإعدادات', quote: 'اقتباس اليوم', night: 'مراجعة الليلة', goals: 'أهدافي', habits: 'عاداتي', water: 'مية وحركة', mood: 'نومي وطاقتي', expenses: 'مصاريف اليوم', money: 'الفلوس', goal: 'هدف ١٠ سنين', back: 'الضهر', games: 'الماتشات', lunch: 'الغداء', lesson: 'درس الفلوس', question: 'سؤال اليوم', fb: 'فيسبوك', history: 'التاريخ', kid: 'ركن البنت', week: 'مراجعة الأسبوع', ideas: 'أفكار جديدة', wird: 'القرآن',quran: 'المصحف', am: 'أذكار الصباح', pm: 'أذكار المساء', full: 'الأذكار كاملة' };
+const TITLES = { salah: 'صلواتي', tasbeeh: 'التسبيح', intention: 'نية وتعلّم', gratitude: 'الامتنان', baby: 'سجل البنت', family: 'ركن العيلة', meals: 'الأكل والشراء', focus: 'جلسات التركيز', breath: 'تنفس', notes: 'ملاحظات', calc: 'الحاسبة', brain: 'لعبة الذاكرة', matrix: 'مصفوفة المهام', precommit: 'التزام بكرة', wheel: 'عجلة الحياة', deferred: 'قايمة المؤجل', reading: 'القراءة', nowithout: 'أيام من غير', challenge: 'تحدي الشهر', calendar: 'تقويم الشهر', stats: 'إحصائيات الشهر', score: 'درجة الإنتاجية', rewards: 'نقاطي', tree: 'شجرتك', gym: 'سجل التمرين', predict: 'توقعاتي', cards: 'كروت المراجعة', settings: 'الإعدادات', quote: 'اقتباس اليوم', trends: 'الاتجاهات', night: 'مراجعة الليلة', goals: 'أهدافي', habits: 'عاداتي', water: 'مية وحركة', mood: 'نومي وطاقتي', expenses: 'مصاريف اليوم', money: 'الفلوس', goal: 'هدف ١٠ سنين', back: 'الضهر', games: 'الماتشات', lunch: 'الغداء', lesson: 'درس الفلوس', question: 'سؤال اليوم', fb: 'فيسبوك', history: 'التاريخ', kid: 'ركن البنت', week: 'مراجعة الأسبوع', ideas: 'أفكار جديدة', wird: 'القرآن',quran: 'المصحف', am: 'أذكار الصباح', pm: 'أذكار المساء', full: 'الأذكار كاملة' };
 // ===== أيقونات SVG =====
 function svgIcon(key, cls) {
   const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
