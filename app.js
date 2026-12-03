@@ -1078,23 +1078,163 @@ BUILTIN.deferred = () => {
     h('p', { class: 'note' }, 'كل بند بيوريك قعد قد إيه. لما يجهز وقته شيله من هنا وحطه في أهدافك.'));
 };
 
-// reading log
+// reading log + in-app reader (نصوص من books.js: كليلة ودمنة — ملكية عامة)
+const BOOK_STOP = new Set('من في على إلى عن أن إن كان كانت ما لا هو هي هم هذا هذه ذلك التي الذي مع أو ثم قد كل بعض بين بعد قبل غير حيث كما لكن ولا وهو وهي كذلك حين إذ لقد وكان وقال قال'.split(/\s+/));
+function bookSentences(text) {
+  const out = []; let cur = '';
+  for (const ch of text) { cur += ch; if ('.؟!'.indexOf(ch) >= 0 && cur.trim().length > 25) { out.push(cur.trim()); cur = ''; } }
+  if (cur.trim().length > 25) out.push(cur.trim());
+  return out;
+}
+function bookSummary(paras, n) {
+  const freq = {};
+  for (const p of paras) for (const w of p.replace(/[^\u0600-\u06FF\s]/g, ' ').split(/\s+/)) {
+    if (w.length < 3 || BOOK_STOP.has(w)) continue; freq[w] = (freq[w] || 0) + 1;
+  }
+  const all = paras.join(' ');
+  const scored = [];
+  for (const p of paras) for (const s of bookSentences(p)) {
+    let sc = 0, c = 0;
+    for (const w of s.replace(/[^\u0600-\u06FF\s]/g, ' ').split(/\s+/)) { if (freq[w]) { sc += freq[w]; c++; } }
+    scored.push({ s, sc: c ? sc / Math.sqrt(c) : 0 });
+  }
+  const seen = new Set(); const uniq = [];
+  for (const x of scored.sort((a, b) => b.sc - a.sc)) { if (seen.has(x.s)) continue; seen.add(x.s); uniq.push(x); if (uniq.length >= (n || 3)) break; }
+  return uniq.sort((a, b) => all.indexOf(a.s) - all.indexOf(b.s)).map(x => x.s);
+}
 BUILTIN.reading = () => {
-  const v = store.get('reading', { books: [] });
-  const box = h('div', {});
-  const draw = () => box.replaceChildren(...v.books.map((b, i) => {
-    const pct = b.total > 0 ? Math.min(100, Math.round(b.page / b.total * 100)) : 0;
-    return h('div', { class: 'goal' },
-      h('div', { class: 'goalhead' }, h('b', {}, b.t + (pct >= 100 ? ' ✓' : '')), h('button', { type: 'button', class: 'x', 'aria-label': 'مسح', onclick: () => { v.books.splice(i, 1); store.set('reading', v); draw(); } }, '✕')),
-      h('div', { class: 'bar' }, h('span', { style: 'width:' + pct + '%' })),
-      h('p', { class: 'note' }, 'صفحة ' + fmt(b.page) + ' من ' + fmt(b.total) + ' (' + fmt(pct) + '٪)'),
-      stepper('وصلت لصفحة كام؟', b.page, 0, b.total, x => { b.page = x; store.set('reading', v); credit('reading', true); draw(); }));
-  }));
+  const log = store.get('reading', { books: [] });
+  const pos = store.get('bookPos', { b: 0, c: 0, fs: 20 });
+  const blog = store.get('bookLog', { days: {}, done: {} });
+  const wrap = h('div', {});
+  let open = false, sel = -1, showSum = false, note = '';
+  const hasBooks = typeof BOOKS !== 'undefined' && BOOKS.length;
+
+  const addCard = (front, back) => {
+    const c = store.get('cards', { list: [] });
+    c.list.push({ f: front, b: back, due: 0 });
+    store.set('cards', c);
+  };
+  const dayCount = () => (blog.days[today()] || 0);
+
+  const library = () => {
+    const totalDone = Object.keys(blog.done).length;
+    const daysRead = Object.keys(blog.days).length;
+    const stat = (l, x) => h('div', { class: 'stat' }, h('small', {}, l), h('b', {}, x));
+    const kids = [
+      h('div', { class: 'grid' }, stat('أبواب خلصتها', fmt(totalDone)), stat('أيام قرأت فيها', fmt(daysRead)), stat('النهاردة', fmt(dayCount()) + ' باب')),
+      h('div', { class: 'era' }, 'المكتبة'),
+    ];
+    if (hasBooks) {
+      BOOKS.forEach((bk, bi) => {
+        const doneN = bk.chapters.filter((_, ci) => blog.done[bi + '-' + ci]).length;
+        const pct = Math.round(doneN / bk.chapters.length * 100);
+        kids.push(h('div', { class: 'goal' },
+          h('div', { class: 'goalhead' }, h('b', {}, bk.title), h('span', { class: 'note', style: 'margin:0' }, fmt(doneN) + '/' + fmt(bk.chapters.length))),
+          h('p', { class: 'note' }, bk.author + ' · ' + bk.source),
+          h('div', { class: 'bar' }, h('span', { style: 'width:' + pct + '%' })),
+          h('button', { type: 'button', class: 'btn main', onclick: () => { pos.b = bi; open = true; sel = -1; showSum = false; store.set('bookPos', pos); draw(); window.scrollTo(0, 0); } }, doneN ? 'كمّل القراءة' : 'افتح الكتاب')));
+      });
+      kids.push(h('p', { class: 'note' }, 'النص متحمّل مع التطبيق من ويكي مصدر العربية (ملكية عامة) وبيشتغل أوفلاين. الأبواب ٣: مقدمة الكتاب، الأسد والثور، الحمامة المطوقة.'));
+    } else {
+      kids.push(h('p', {}, 'المكتبة لسه بتتحمّل. افتح التطبيق تاني بعد شوية.'));
+    }
+    // سجل الكتب اليدوي (كتب ورقية أو من بره)
+    const box = h('div', {});
+    const drawLog = () => box.replaceChildren(...log.books.map((b, i) => {
+      const pct = b.total > 0 ? Math.min(100, Math.round(b.page / b.total * 100)) : 0;
+      return h('div', { class: 'goal' },
+        h('div', { class: 'goalhead' }, h('b', {}, b.t + (pct >= 100 ? ' ✓' : '')), h('button', { type: 'button', class: 'x', 'aria-label': 'مسح', onclick: () => { log.books.splice(i, 1); store.set('reading', log); drawLog(); } }, '✕')),
+        h('div', { class: 'bar' }, h('span', { style: 'width:' + pct + '%' })),
+        h('p', { class: 'note' }, 'صفحة ' + fmt(b.page) + ' من ' + fmt(b.total) + ' (' + fmt(pct) + '٪)'),
+        stepper('وصلت لصفحة كام؟', b.page, 0, b.total, x => { b.page = x; store.set('reading', log); credit('reading', true); drawLog(); }));
+    }));
+    drawLog();
+    const t = h('input', { type: 'text', placeholder: 'اسم الكتاب' }), tp = h('input', { type: 'text', inputmode: 'numeric', placeholder: 'عدد الصفحات' });
+    const add = () => { const n = t.value.trim(), pages = Math.round(num(tp.value)); if (!n || pages < 1) return; log.books.push({ t: n, total: pages, page: 0 }); store.set('reading', log); t.value = ''; tp.value = ''; drawLog(); };
+    inpEnter(t, add);
+    kids.push(h('div', { class: 'era' }, 'كتب ورقية أو من بره'), box,
+      h('label', { class: 'f' }, 'كتاب جديد', t), h('label', { class: 'f' }, 'عدد صفحاته', tp),
+      h('button', { type: 'button', class: 'btn', onclick: add }, 'أضف كتاب'));
+    return kids;
+  };
+
+  const reader = () => {
+    const bk = BOOKS[pos.b] || BOOKS[0];
+    const ch = bk.chapters[pos.c] || bk.chapters[0];
+    const key = pos.b + '-' + pos.c;
+    const isDone = !!blog.done[key];
+    const msg = h('p', { class: 'note', style: 'text-align:center;min-height:20px' }, note);
+    const sumBox = h('div', {});
+    const selBox = h('div', {});
+    const textBox = h('div', { class: 'booktext' });
+
+    const drawText = () => {
+      textBox.replaceChildren(...ch.paras.map((p, i) => h('p', {
+        lang: 'ar', class: 'bpara' + (sel === i ? ' sel' : ''), style: 'font-size:' + pos.fs + 'px',
+        onclick: () => { sel = sel === i ? -1 : i; drawText(); },
+      }, p)));
+      selBox.replaceChildren(...(sel >= 0 ? [h('div', { class: 'callout' },
+        h('p', { class: 'note', style: 'margin:0 0 6px' }, 'الفقرة المختارة — تقدر تعمل منها كارت مراجعة.'),
+        h('div', { class: 'cnt', style: 'gap:8px' },
+          h('button', { type: 'button', class: 'btn main', onclick: () => {
+            const p = ch.paras[sel]; const first = bookSentences(p)[0] || p.slice(0, 90);
+            addCard('من «' + ch.t + '»: ' + first.slice(0, 100) + '…', p.slice(0, 500));
+            note = 'اتعمل كارت من الفقرة — تلاقيه في كروت المراجعة.'; sel = -1; draw(); window.scrollTo(0, 0);
+          } }, 'اعمل كارت من الفقرة'),
+          h('button', { type: 'button', class: 'btn', onclick: () => { sel = -1; drawText(); } }, 'إلغاء')))] : []));
+    };
+    const drawSum = () => {
+      if (!showSum) { sumBox.replaceChildren(); return; }
+      const lines = bookSummary(ch.paras, 3);
+      sumBox.replaceChildren(
+        h('div', { class: 'callout' },
+          h('b', {}, 'أهم ٣ جمل في الباب'),
+          ...lines.map(s => h('p', { class: 'note', style: 'color:var(--ink)' }, '• ' + s)),
+          h('p', { class: 'note' }, 'ده ملخص استخراجي: بيختار أهم الجمل من نص الباب نفسه. مش تلخيص بالذكاء الاصطناعي، لأن التطبيق صفحة ساكنة من غير سيرفر ولا اشتراك مدفوع.')),
+        h('button', { type: 'button', class: 'btn', onclick: () => { addCard('ملخص «' + ch.t + '»: إيه أهم أفكاره؟', lines.join(' ')); note = 'اتعمل كارت من الملخص — تلاقيه في كروت المراجعة.'; msg.textContent = note; } }, 'اعمل كارت مراجعة من الملخص'));
+    };
+
+    const chips = h('div', { class: 'subtabs', style: 'margin:6px 0' }, ...bk.chapters.map((c, ci) =>
+      h('button', { type: 'button', class: 'subtab', 'aria-pressed': String(ci === pos.c), onclick: () => { pos.c = ci; sel = -1; showSum = false; note = ''; store.set('bookPos', pos); draw(); window.scrollTo(0, 0); } },
+        h('span', {}, (blog.done[pos.b + '-' + ci] ? '✓ ' : '') + c.t))));
+
+    const goCh = d => { const n = pos.c + d; if (n < 0 || n >= bk.chapters.length) return; pos.c = n; sel = -1; showSum = false; note = ''; store.set('bookPos', pos); draw(); window.scrollTo(0, 0); };
+    const finish = () => {
+      blog.done[key] = true; blog.days[today()] = (blog.days[today()] || 0) + 1; store.set('bookLog', blog);
+      credit('reading-' + key, true);
+      note = 'تمام، الباب اتحسب ✓ — ' + fmt(blog.days[today()]) + ' باب النهاردة.';
+      draw();
+    };
+
+    drawText(); drawSum();
+    return [
+      h('div', { class: 'cnt', style: 'justify-content:space-between;margin-bottom:4px' },
+        h('button', { type: 'button', class: 'btn', style: 'padding:7px 12px', onclick: () => { open = false; note = ''; draw(); window.scrollTo(0, 0); } }, '‹ المكتبة'),
+        h('span', { class: 'note', style: 'margin:0' }, fmt(pos.c + 1) + ' من ' + fmt(bk.chapters.length))),
+      h('h3', { style: 'margin:4px 0 2px;font-size:19px' }, bk.title),
+      h('p', { class: 'note', style: 'margin:0 0 6px' }, ch.t),
+      chips,
+      h('div', { class: 'cnt', style: 'gap:8px;margin-bottom:6px' },
+        h('button', { type: 'button', class: 'btn', style: 'padding:6px 10px', onclick: () => { pos.fs = Math.max(16, pos.fs - 1); store.set('bookPos', pos); drawText(); } }, 'أ−'),
+        h('button', { type: 'button', class: 'btn', style: 'padding:6px 10px', onclick: () => { pos.fs = Math.min(30, pos.fs + 1); store.set('bookPos', pos); drawText(); } }, 'أ+'),
+        h('button', { type: 'button', class: 'btn', style: 'padding:6px 10px', onclick: () => { showSum = !showSum; drawSum(); } }, 'ملخص الباب')),
+      textBox,
+      selBox,
+      sumBox,
+      msg,
+      h('div', { class: 'readnav' },
+        h('button', { type: 'button', class: 'btn', onclick: () => goCh(-1) }, '‹ اللي فات'),
+        h('button', { type: 'button', class: 'btn' + (isDone ? '' : ' main'), onclick: finish }, isDone ? 'الباب متحسب ✓' : 'خلصت الباب ✓'),
+        h('button', { type: 'button', class: 'btn', onclick: () => goCh(1) }, 'اللي بعده ›')),
+      h('p', { class: 'note' }, 'النص من ويكي مصدر العربية (ملكية عامة). اختيار فقرة ← كارت مراجعة، والملخص استخراجي من نص الباب.'),
+    ];
+  };
+
+  const draw = () => { wrap.replaceChildren(...(open && hasBooks ? reader() : library())); };
   draw();
-  const t = h('input', { type: 'text', placeholder: 'اسم الكتاب' }), tp = h('input', { type: 'text', inputmode: 'numeric', placeholder: 'عدد الصفحات' });
-  const add = () => { const n = t.value.trim(); const pages = Math.round(num(tp.value)); if (!n || pages < 1) return; v.books.push({ t: n, total: pages, page: 0 }); store.set('reading', v); t.value = ''; tp.value = ''; draw(); };
-  return sec('reading', 'القراءة', 'سجل كتبك', box, h('label', { class: 'f' }, 'كتاب جديد', t), h('label', { class: 'f' }, 'عدد صفحاته', tp), h('button', { type: 'button', class: 'btn main', onclick: add }, 'أضف كتاب'),
-    h('p', { class: 'note' }, 'كل مرة تحدّث صفحتك بتتحسب مهمة (+١٪).'));
+  return sec('reading', 'القراءة', open ? 'قارئ داخل التطبيق' : 'المكتبة وسجل القراءة', wrap,
+    h('p', { class: 'note' }, 'كل باب تخلصه بيتحسب مهمة (+١٪) مرة واحدة في اليوم.'));
 };
 
 // days without something
