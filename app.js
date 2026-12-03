@@ -1197,6 +1197,68 @@ BUILTIN.reading = () => {
   let open = false, sel = -1, showSum = false, note = '';
   const hasBooks = typeof BOOKS !== 'undefined' && BOOKS.length;
 
+  // ===== مكتبة الكتب الحرة (ويكي مصدر العربية — ملكية عامة) =====
+  const LIB = (typeof LIBRARY !== 'undefined') ? LIBRARY : [];
+  const WIKI = { bk: null, chs: [], cur: 0, blocks: null, txt: [], loading: false, err: '', q: '', cat: 'كل الكتب' };
+  const wikiUrl = page => 'https://ar.wikisource.org/w/api.php?action=parse&format=json&origin=*&prop=text&page=' + encodeURIComponent(page);
+  function wikiParse(html) {
+    const doc = new DOMParser().parseFromString(html, 'text/html');
+    doc.querySelectorAll('style,script,sup,.mw-editsection,table,.ws-noexport,.noprint,.reflist,.mw-references-wrap,.printfooter,.catlinks,.navbox').forEach(x => x.remove());
+    const root = doc.querySelector('.mw-parser-output') || doc.body;
+    const out = []; let cur = { t: '', paras: [] };
+    const flush = () => { if (cur.paras.length) out.push(cur); };
+    root.querySelectorAll('h2,h3,p,li,blockquote').forEach(el => {
+      if (el.tagName === 'H2' || el.tagName === 'H3') {
+        const t = el.textContent.replace(/\[[^\]]*\]/g, '').trim();
+        if (t && t.length < 60) { flush(); cur = { t: t, paras: [] }; }
+        return;
+      }
+      const tx = el.textContent.replace(/\s+/g, ' ').trim();
+      if (tx.length > 60) cur.paras.push(tx);
+    });
+    flush();
+    return out;
+  }
+  async function wikiFetch(page) {
+    const ck = 'wik.' + page;
+    const c = store.get(ck, null);
+    if (c && c.length) return c;
+    const r = await fetch(wikiUrl(page), { mode: 'cors' });
+    if (!r.ok) throw new Error('الشبكة رفضت (' + r.status + ')');
+    const d = await r.json();
+    if (!d.parse || !d.parse.text) throw new Error('الصفحة مش موجودة على ويكي مصدر');
+    const b = wikiParse(d.parse.text['*']);
+    if (!b.length) throw new Error('مفيش نص في الصفحة');
+    try { store.set(ck, b); } catch (e) {}
+    return b;
+  }
+  async function wikiLoad(i) {
+    if (!WIKI.chs.length) return;
+    WIKI.cur = i; WIKI.loading = true; WIKI.err = ''; draw();
+    try {
+      const c = WIKI.chs[i];
+      if (WIKI.blocks) WIKI.txt = WIKI.blocks[i].paras;
+      else { const b = await wikiFetch(c.page); WIKI.txt = b.reduce((acc, x) => acc.concat(x.paras), []); }
+    } catch (e) { WIKI.err = (e && e.message) || 'مش عارف أحمّل الباب'; WIKI.txt = []; }
+    WIKI.loading = false; draw(); window.scrollTo(0, 0);
+  }
+  async function wikiOpen(bk) {
+    WIKI.bk = bk; WIKI.err = ''; WIKI.loading = true; WIKI.cur = 0; WIKI.blocks = null; WIKI.txt = []; WIKI.chs = [];
+    draw();
+    try {
+      if (bk.ch && bk.ch.length) {
+        WIKI.chs = bk.ch.map(t => ({ t: t.replace(bk.pg + '/', ''), page: t }));
+      } else {
+        WIKI.blocks = await wikiFetch(bk.pg);
+        WIKI.chs = WIKI.blocks.map((b, i) => ({ t: b.t || ('الجزء ' + (i + 1)), idx: i }));
+      }
+      WIKI.loading = false;
+      await wikiLoad(0);
+      return;
+    } catch (e) { WIKI.err = (e && e.message) || 'مش عارف أحمّل النص'; }
+    WIKI.loading = false; draw(); window.scrollTo(0, 0);
+  }
+
   const addCard = (front, back) => {
     const c = store.get('cards', { list: [] });
     c.list.push({ f: front, b: back, due: 0 });
@@ -1225,6 +1287,28 @@ BUILTIN.reading = () => {
       kids.push(h('p', { class: 'note' }, 'النص متحمّل مع التطبيق من ويكي مصدر العربية (ملكية عامة) وبيشتغل أوفلاين. الأبواب ٣: مقدمة الكتاب، الأسد والثور، الحمامة المطوقة.'));
     } else {
       kids.push(h('p', {}, 'المكتبة لسه بتتحمّل. افتح التطبيق تاني بعد شوية.'));
+    }
+    // ===== مكتبة الكتب الحرة =====
+    if (LIB.length) {
+      const cats = ['كل الكتب'].concat(Array.from(new Set(LIB.map(b => b.c))));
+      const list = h('div', {});
+      const drawList = () => {
+        const q = WIKI.q.trim();
+        const items = LIB.filter(b => (WIKI.cat === 'كل الكتب' || b.c === WIKI.cat) && (!q || (b.t + ' ' + b.a).indexOf(q) >= 0));
+        list.replaceChildren(...(items.length ? items.map(b => h('div', { class: 'goal' },
+          h('div', { class: 'goalhead' }, h('b', {}, b.t), h('span', { class: 'note', style: 'margin:0' }, b.c)),
+          h('p', { class: 'note' }, b.a + ' · ' + b.src + ' · ' + b.lic),
+          h('button', { type: 'button', class: 'btn main', onclick: () => wikiOpen(b) }, 'اقرا جوه التطبيق')))
+          : [h('p', { class: 'note' }, 'مفيش كتاب بالاسم ده في الفئة دي. جرّب كلمة تانية أو اختار «كل الكتب».')]));
+      };
+      const sIn = h('input', { type: 'text', placeholder: 'دوّر على كتاب أو مؤلف' });
+      sIn.addEventListener('input', () => { WIKI.q = sIn.value; drawList(); });
+      drawList();
+      kids.push(h('div', { class: 'era' }, 'مكتبة الكتب الحرة (' + fmt(LIB.length) + ' كتاب)'),
+        h('label', { class: 'f' }, 'بحث', sIn),
+        h('div', { class: 'subtabs' }, ...cats.map(c => h('button', { type: 'button', class: 'subtab', 'aria-pressed': String(WIKI.cat === c), onclick: () => { WIKI.cat = c; draw(); } }, c))),
+        list,
+        h('p', { class: 'note' }, 'نصوص من ويكي مصدر العربية (ملكية عامة). النص بيتحمّل أول مرة من المصدر ويفضل محفوظ على جهازك بعد كده، فبيشتغل أوفلاين بعد أول فتحة.'));
     }
     // سجل الكتب اليدوي (كتب ورقية أو من بره)
     const box = h('div', {});
@@ -1318,9 +1402,43 @@ BUILTIN.reading = () => {
     ];
   };
 
-  const draw = () => { wrap.replaceChildren(...(open && hasBooks ? reader() : library())); };
+  const readerWiki = () => {
+    const bk = WIKI.bk, ch = WIKI.chs[WIKI.cur] || { t: '' };
+    const key = 'w:' + bk.pg + ':' + WIKI.cur;
+    const isDone = !!blog.done[key];
+    const body = h('div', { class: 'booktext' });
+    if (WIKI.loading) body.append(h('p', { class: 'note' }, 'بجيب النص من ويكي مصدر...'));
+    else if (WIKI.err) body.append(h('div', { class: 'callout' }, h('p', {}, 'مش عارف أفتح الباب ده دلوقتي.'),
+      h('p', { class: 'note', dir: 'ltr', style: 'text-align:left' }, WIKI.err),
+      h('button', { type: 'button', class: 'btn', onclick: () => wikiLoad(WIKI.cur) }, 'حاول تاني'),
+      h('p', { class: 'note' }, link('https://ar.wikisource.org/wiki/' + encodeURIComponent(ch.page || bk.pg), 'افتح الصفحة على ويكي مصدر'))));
+    else body.append(...WIKI.txt.map(p => h('p', { lang: 'ar', class: 'bpara', style: 'font-size:' + pos.fs + 'px' }, p)));
+    const finish = () => {
+      blog.done[key] = true; blog.days[today()] = (blog.days[today()] || 0) + 1; store.set('bookLog', blog);
+      credit('reading-' + key, true); draw();
+    };
+    return [
+      h('div', { class: 'cnt', style: 'justify-content:space-between;margin-bottom:4px' },
+        h('button', { type: 'button', class: 'btn', style: 'padding:7px 12px', onclick: () => { WIKI.bk = null; WIKI.txt = []; WIKI.blocks = null; draw(); window.scrollTo(0, 0); } }, '‹ المكتبة'),
+        h('span', { class: 'note', style: 'margin:0' }, fmt(WIKI.cur + 1) + ' من ' + fmt(WIKI.chs.length))),
+      h('h3', { style: 'margin:4px 0 2px;font-size:19px' }, bk.t),
+      h('p', { class: 'note', style: 'margin:0 0 6px' }, (ch.t || '') + ' · ' + bk.a),
+      h('div', { class: 'subtabs', style: 'margin:6px 0' }, ...WIKI.chs.slice(0, 60).map((c, i) => h('button', { type: 'button', class: 'subtab', 'aria-pressed': String(i === WIKI.cur), onclick: () => wikiLoad(i) }, h('span', {}, (blog.done['w:' + bk.pg + ':' + i] ? '✓ ' : '') + c.t)))),
+      h('div', { class: 'cnt', style: 'gap:8px;margin-bottom:6px' },
+        h('button', { type: 'button', class: 'btn', style: 'padding:6px 10px', onclick: () => { pos.fs = Math.max(16, pos.fs - 1); store.set('bookPos', pos); draw(); } }, 'أ−'),
+        h('button', { type: 'button', class: 'btn', style: 'padding:6px 10px', onclick: () => { pos.fs = Math.min(30, pos.fs + 1); store.set('bookPos', pos); draw(); } }, 'أ+')),
+      body,
+      h('div', { class: 'readnav' },
+        h('button', { type: 'button', class: 'btn', onclick: () => { if (WIKI.cur > 0) wikiLoad(WIKI.cur - 1); } }, '‹ اللي فات'),
+        h('button', { type: 'button', class: 'btn' + (isDone ? '' : ' main'), onclick: finish }, isDone ? 'الباب متحسب ✓' : 'خلصت الباب ✓'),
+        h('button', { type: 'button', class: 'btn', onclick: () => { if (WIKI.cur < WIKI.chs.length - 1) wikiLoad(WIKI.cur + 1); } }, 'اللي بعده ›')),
+      h('p', { class: 'note' }, bk.src + ' · ' + bk.lic + '. النص بيتحمّل من المصدر وبيتحفظ على جهازك، فبيشتغل أوفلاين بعد أول مرة.'),
+    ];
+  };
+
+  const draw = () => { wrap.replaceChildren(...(WIKI.bk ? readerWiki() : (open && hasBooks ? reader() : library()))); };
   draw();
-  return sec('reading', 'القراءة', open ? 'قارئ داخل التطبيق' : 'المكتبة وسجل القراءة', wrap,
+  return sec('reading', 'القراءة', (open || WIKI.bk) ? 'قارئ داخل التطبيق' : 'المكتبة وسجل القراءة', wrap,
     h('p', { class: 'note' }, 'كل باب تخلصه بيتحسب مهمة (+١٪) مرة واحدة في اليوم.'));
 };
 
@@ -2253,4 +2371,4 @@ if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
     setInterval(() => reg.update().catch(() => {}), 1800000);
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') reg.update().catch(() => {}); });
   }).catch(() => {});
-                                }
+  }
