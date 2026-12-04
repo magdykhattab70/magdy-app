@@ -46,7 +46,9 @@
     });
 
     var title = h('input', { type: 'text', class: 'tkin', placeholder: 'مهمة جديدة (مثال: أدفع فاتورة الكهربا)', 'aria-label': 'اسم المهمة' });
-    var due = h('input', { type: 'date', class: 'tkin tkin-d', 'aria-label': 'تاريخ الاستحقاق' });
+    var due = h('input', { type: 'date', class: 'tkin tkin-d', 'aria-label': 'التاريخ (اختياري)' });
+    var dueWrap = h('label', { class: 'tkdate' }, due, h('span', { class: 'tkdlabel' }, 'التاريخ (اختياري)'));
+    due.addEventListener('change', function () { dueWrap.classList.toggle('has', !!due.value); });
     var pr = 'mid';
     var prRow = h('div', { class: 'tkprrow' }, PR.map(function (p) {
       return h('button', {
@@ -103,7 +105,7 @@
 
     return sec('mytasks', 'مهامي', 'قايمة واحدة لكل اللي وراك',
       counts,
-      h('div', { class: 'tkadd' }, title, h('div', { class: 'tkadd2' }, due, prRow, h('button', { type: 'button', class: 'btn', onclick: add }, 'أضف'))),
+      h('div', { class: 'tkadd' }, title, h('div', { class: 'tkadd2' }, dueWrap, prRow, h('button', { type: 'button', class: 'btn', onclick: add }, 'أضف'))),
       frow,
       rows.length ? h('div', { class: 'tklist' }, rows) : h('p', { class: 'note' }, filter === 'done' ? 'لسه مفيش مهام خلصت.' : 'مفيش مهام هنا. أضف واحدة من فوق.'),
       h('p', { class: 'note' }, 'كل المهام على جهازك بس — من غير حساب ومن غير سيرفر.'));
