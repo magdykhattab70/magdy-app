@@ -118,7 +118,7 @@
     if (mode) { window.speakStop(); return; }
     var pr = document.querySelector('#appview .subtabs [aria-pressed=true]'), ptitle = pr ? pr.textContent.trim() : '';
     if (TRACKS[ptitle]) { unlock(); playTrack(TRACKS[ptitle]); return; }
-    var ay = parseAyahs(text); addToggle();
+    var ay = (window.__mushafAyahs && window.__mushafAyahs()) || parseAyahs(text); addToggle();
     unlock();
     if (ay.length) { playAyahs(ay); return; }
     var hasSS = ('speechSynthesis' in window) && window.SpeechSynthesisUtterance;
