@@ -97,6 +97,17 @@
       el.insertBefore(row, anchor ? anchor.nextSibling || null : null);
       return el;
     };
+
+    // 7) أيقونات بعمق حقيقي: طبقة ضل تحت الرمز نفسه + بلاطة لامعة (CSS). مصدر واحد: svgIcon.
+    function deep(svg) {
+      if (!svg || svg.querySelector('g.ish')) return svg;
+      var inner = svg.innerHTML;
+      svg.innerHTML = '<g class="ish" transform="translate(0 .9)" stroke="rgba(0,0,0,.34)" stroke-width="2.3" fill="none">' + inner.replace(/currentColor/g, 'rgba(0,0,0,.34)') + '</g><g class="imain">' + inner + '</g>';
+      return svg;
+    }
+    var oSvg = window.svgIcon;
+    window.svgIcon = function (key, cls) { return deep(oSvg(key, cls)); };
+    [].slice.call(document.querySelectorAll('svg.svgic, svg.appic')).forEach(deep);
     pressBar('home');
     return true;
   }
