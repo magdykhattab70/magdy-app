@@ -3,6 +3,9 @@
   'use strict';
   var D = window.SHELF_DATA || { books: [], novels: [], stories: [], plays: [], stats: {} };
   var WA = 'https://ar.wikisource.org/w/api.php?origin=*&format=json&';
+  var NK = { n: 'رواية', d: 'رواية بوليسية', s: 'خيال علمي' };
+  var NG = { n: 'روايات', d: 'بوليسية', s: 'خيال علمي' };
+  var HF = 'https://datasets-server.huggingface.co/filter?dataset=Bayanat-Labs%2Fopen-arabic-books&config=chapters&split=train&where=';
   var GR = { m: 'مجلات ودوريات', d: 'دين وفقه وحديث', h: 'تاريخ وسير', a: 'أدب', o: 'كتب متنوعة' };
   var PAL = [['#1f6f5b', '#0e3b30'], ['#8a5a2b', '#43280f'], ['#3f5aa0', '#1c2a58'], ['#8c3b57', '#4a1a2c'], ['#5b4a99', '#2a2058'], ['#2f7d8a', '#123f47'], ['#7a6a22', '#3a3210'], ['#a0452f', '#541f12']];
   var S = { tab: 'novels', g: '', cat: 'روايات', q: '', docs: [], cont: '', done: true, busy: false, err: '', view: 'list', book: null, chs: [], ci: 0, pages: [], pi: 0, text: null, rerr: '', loadedFor: '' };
@@ -31,7 +34,12 @@
   }
   function item(t, kind, extra) { var o = { w: 1, key: t, title: t, kind: kind }; if (extra) for (var k in extra) o[k] = extra[k]; return o; }
   function listFor() {
-    if (S.tab === 'novels') return D.novels.map(function (n) { return item(n[0], 'رواية', { author: n[1], lic: n[2] }); });
+    if (S.tab === 'novels') {
+      var qn = S.q.trim(), a = [];
+      D.novels.forEach(function (n) { a.push(item(n[0], 'رواية', { author: n[1], lic: n[2], g: 'n' })); });
+      (window.HINDAWI || []).forEach(function (n) { a.push(item(n[1], NK[n[3]] + (n[6] ? ' مترجمة' : ''), { key: 'h' + n[0], hid: n[0], author: n[2], nch: n[4], words: n[5], lk: n[7], g: n[3] })); });
+      return a.filter(function (x) { return (!S.g || x.g === S.g) && (!qn || (x.title + ' ' + (x.author || '')).indexOf(qn) >= 0); });
+    }
     if (S.tab === 'stories') return D.stories.map(function (t) { return item(t[0], 'قصص وحكايات', { lic: t[1] }); }).concat(D.plays.map(function (t) { return item(t[0], 'مسرحية', { lic: t[1] }); }));
     if (S.tab === 'books') {
       var q = S.q.trim();
@@ -40,9 +48,9 @@
     return [];
   }
   function prog() { return store.get('shelf', { pos: {}, fs: 20 }); }
-  function pageText(t) {
+  function pageText(t, single) {
     t = t.replace(/\r/g, '').replace(/[ \t]+/g, ' ').replace(/\n{3,}/g, '\n\n');
-    var paras = t.split(/\n\n/), pages = [], cur = '';
+    var paras = t.split(single ? /\n+/ : /\n\n/), pages = [], cur = '';
     paras.forEach(function (p) { p = p.trim(); if (!p) return; if (cur.length + p.length > 1800 && cur) { pages.push(cur); cur = ''; } cur += (cur ? '\n\n' : '') + p; });
     if (cur) pages.push(cur); return pages.length ? pages : [''];
   }
@@ -54,7 +62,19 @@
       return (doc.body.textContent || '').replace(/\u200b/g, '').replace(/\n[ \t]+/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
     });
   }
-  function openBook(x) { S.view = 'book'; S.book = x; S.chs = null; draw(); scrollTo(0, 0);
+  function hLoad(id, off, acc) {
+    return fetch(HF + encodeURIComponent('"book_id"=\'hindawi-' + id + '\'') + '&offset=' + off + '&length=100').then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (d) {
+      acc = acc.concat(d.rows.map(function (r) { return r.row; }));
+      return acc.length < d.num_rows_total && d.rows.length ? hLoad(id, acc.length, acc) : acc;
+    });
+  }
+  function openBook(x) { S.view = 'book'; S.book = x; S.chs = null; S.hrows = null; draw(); scrollTo(0, 0);
+    if (x.hid) { hLoad(x.hid, 0, []).then(function (rows) {
+      rows.sort(function (a, b) { return a.chapter_index - b.chapter_index; });
+      S.hrows = rows;
+      S.chs = rows.map(function (r, i) { return x.title + '/' + ((r.chapter_label ? r.chapter_label + (r.chapter_title ? ': ' : '') : '') + (r.chapter_title || '') || 'جزء ' + (i + 1)).replace(/\//g, '-'); });
+      if (S.view === 'book') draw();
+    }).catch(function () { S.chs = []; if (S.view === 'book') draw(); }); return; }
     wget({ action: 'query', list: 'allpages', apprefix: x.title + '/', apnamespace: 0, aplimit: 500 }).then(function (d) {
       var isCh = function (t) { return /الفصل|الباب|الجزء|\d|[\u0660-\u0669]|[أ-ي]/.test(t) ? 0 : 1; };
       S.chs = d.query.allpages.map(function (p) { return p.title; }).sort(function (a, b) { return a.localeCompare(b, 'ar', { numeric: true }); });
@@ -64,7 +84,7 @@
   function readCh(i) {
     var x = S.book; S.view = 'read'; S.text = null; S.rerr = ''; S.ci = i; draw();
     var t = S.chs && S.chs.length ? S.chs[i] : x.title;
-    wText(t).then(function (txt) { if (txt.length < 40) throw 0; S.pages = pageText(txt); var sv = prog().pos[x.key]; S.pi = sv && sv.ci === i && !S.jump ? Math.min(sv.pi || 0, S.pages.length - 1) : 0; S.jump = 0; S.text = 1; draw(); scrollTo(0, 0); }).catch(function () { S.rerr = 'النص ده ماتحمّلش دلوقتي. جرّب تاني أو افتح فصل تاني.'; draw(); });
+    (x.hid ? Promise.resolve(S.hrows && S.hrows[i] ? S.hrows[i].text_raw : '') : wText(t)).then(function (txt) { if (txt.length < 40) throw 0; S.pages = pageText(txt, !!x.hid); var sv = prog().pos[x.key]; S.pi = sv && sv.ci === i && !S.jump ? Math.min(sv.pi || 0, S.pages.length - 1) : 0; S.jump = 0; S.text = 1; draw(); scrollTo(0, 0); }).catch(function () { S.rerr = 'النص ده ماتحمّلش دلوقتي. جرّب تاني أو افتح فصل تاني.'; draw(); });
   }
   function savePos() { var p = prog(); p.pos[S.book.key] = { ci: S.ci, pi: S.pi, t: S.book.title }; store.set('shelf', p); }
   function move(dir) {
@@ -74,8 +94,8 @@
   function btn(t, f, main) { return h('button', { type: 'button', class: 'btn' + (main ? ' main' : ''), onclick: f }, t); }
   function tabBtn(id, label) { return h('button', { type: 'button', class: 'subtab', 'aria-pressed': String(S.tab === id), onclick: function () { S.tab = id; S.q = ''; S.g = ''; draw(); } }, label); }
   function stats() {
-    var nB = D.books.length, nN = D.novels.filter(function (n) { return n[0] !== 'الحجاب'; }).length;
-    return h('div', { class: 'shstat' }, h('div', {}, h('b', {}, fmtN(nB)), h('small', {}, 'كتاب متعدد الأجزاء')), h('div', {}, h('b', {}, fmtN(D.novels.length)), h('small', {}, 'رواية')), h('div', {}, h('b', {}, fmtN(D.stories.length + D.plays.length)), h('small', {}, 'قصة ومسرحية')));
+    var nB = D.books.length, nN = D.novels.length + (window.HINDAWI || []).length;
+    return h('div', { class: 'shstat' }, h('div', {}, h('b', {}, fmtN(nB)), h('small', {}, 'كتاب متعدد الأجزاء')), h('div', {}, h('b', {}, fmtN(nN)), h('small', {}, 'رواية')), h('div', {}, h('b', {}, fmtN(D.stories.length + D.plays.length)), h('small', {}, 'قصة ومسرحية')));
   }
   function draw() {
     if (!root) return; css(); var kids = [];
@@ -97,7 +117,7 @@
       kids.push(btn('‹ للرف', function () { S.view = 'list'; draw(); }));
       kids.push(h('div', { class: 'shbig' }, cover(b, 1), h('div', {}, h('h3', { style: 'margin:0 0 4px' }, b.title), b.author ? h('p', { class: 'note', style: 'margin:0' }, b.author) : null,
         h('p', { class: 'note', style: 'margin:4px 0' }, b.kind + (S.chs ? (S.chs.length ? ' · ' + fmtN(S.chs.length) + ' جزء' : ' · نص واحد') : '')))));
-      kids.push(h('p', { class: 'note', style: 'line-height:1.9' }, 'المصدر: ويكي مصدر العربية، النص الأصلي زي ما هو من غير أي تعديل. الترخيص: ' + (b.lic || 'راجع صفحة النص على ويكي مصدر') + '.'));
+      kids.push(h('p', { class: 'note', style: 'line-height:1.9' }, (b.hid ? 'المصدر: مؤسسة هنداوي، النص الأصلي زي ما هو من غير أي تعديل، عن مدونة الكتب الإلكترونية العربية (أندرياس هالبرغ، جامعة غوتنبرج ٢٠٢٤) كما أعادت Bayanat Labs نشرها بترخيص CC BY 4.0. الترخيص حسب بيان هنداوي في الكتاب نفسه: ' + (b.lk === 'b' ? 'الترجمة العربية والتصميم CC BY 4.0، والنص الأصلي ملكية عامة.' : 'النص الأصلي ملكية عامة، وتصميم الكتاب CC BY 4.0.') + ' رابط الكتاب: hindawi.org/books/' + b.hid : 'المصدر: ويكي مصدر العربية، النص الأصلي زي ما هو من غير أي تعديل. الترخيص: ' + (b.lic || 'راجع صفحة النص على ويكي مصدر') + '.')));
       kids.push(btn(sv ? 'كمّل القراءة (جزء ' + fmtN((sv.ci || 0) + 1) + ')' : 'اقرا جوه الموقع', function () { readCh(sv && S.chs && sv.ci < S.chs.length ? sv.ci : 0); }, true));
       if (S.chs && S.chs.length > 1) kids.push(h('div', { class: 'shchs' }, h('p', { class: 'label' }, 'الفهرس'), S.chs.slice(0, 500).map(function (c, i) { return h('button', { type: 'button', onclick: function () { S.jump = 1; readCh(i); } }, c.split('/').slice(1).join(' › ')); })));
       kids.push(h('p', { class: 'note' }, 'المصدر: ويكي مصدر العربية (ويكيميديا)، محتوى حر.'));
@@ -108,13 +128,14 @@
       inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') go(); });
       kids.push(h('div', { class: 'shbar' }, inp, btn('بحث', go, true)));
       kids.push(h('div', { class: 'shl' }, tabBtn('novels', 'روايات'), tabBtn('stories', 'قصص ومسرحيات'), tabBtn('books', 'كتب')));
+      if (S.tab === 'novels') kids.push(h('div', { class: 'shl' }, [h('button', { type: 'button', class: 'subtab', 'aria-pressed': String(!S.g), onclick: function () { S.g = ''; draw(); } }, 'الكل')].concat(Object.keys(NG).map(function (k) { return h('button', { type: 'button', class: 'subtab', 'aria-pressed': String(S.g === k), onclick: function () { S.g = k; draw(); } }, NG[k]); }))));
       if (S.tab === 'books') kids.push(h('div', { class: 'shl' }, [h('button', { type: 'button', class: 'subtab', 'aria-pressed': String(!S.g), onclick: function () { S.g = ''; draw(); } }, 'الكل')].concat(Object.keys(GR).map(function (k) { return h('button', { type: 'button', class: 'subtab', 'aria-pressed': String(S.g === k), onclick: function () { S.g = k; draw(); } }, GR[k]); }))));
       var items = listFor();
       kids.push(h('p', { class: 'note' }, 'العدد: ' + fmtN(items.length) + (S.tab === 'books' ? ' (كل كتاب ليه أجزاء تقراها بالترتيب)' : '')));
       kids.push(h('div', { class: 'shg' }, items.map(function (x) {
-        return h('button', { type: 'button', class: 'shb', onclick: function () { openBook(x); } }, cover(x), h('span', {}, x.parts ? fmtN(x.parts) + ' جزء' : x.kind));
+        return h('button', { type: 'button', class: 'shb', onclick: function () { openBook(x); } }, cover(x), h('span', {}, x.parts ? fmtN(x.parts) + ' جزء' : x.nch ? fmtN(x.nch) + ' جزء' : x.kind));
       })));
-      kids.push(h('p', { class: 'note' }, 'كل النصوص من ويكي مصدر العربية (ويكيميديا)، محتوى حر، وبتتحمّل من المصدر وقت الفتح. الأغلفة من عمل التطبيق. الروايات العربية الحديثة محمية بحقوق نشر فمش موجودة هنا.'));
+      kids.push(h('p', { class: 'note' }, 'النصوص من ويكي مصدر العربية (ويكيميديا) ومن مؤسسة هنداوي (كتب بيانها بيقول إن النص الأصلي ملكية عامة)، وبتتحمّل من المصدر وقت الفتح من غير أي تعديل. الأغلفة من عمل التطبيق. الروايات الحديثة المحمية بحقوق نشر مش موجودة هنا.'));
     }
     root.replaceChildren.apply(root, kids);
   }
