@@ -7,8 +7,68 @@
   var NG = { n: 'روايات', d: 'بوليسية', s: 'خيال علمي' };
   var HF = 'https://datasets-server.huggingface.co/filter?dataset=Bayanat-Labs%2Fopen-arabic-books&config=chapters&split=train&where=';
   var GR = { m: 'مجلات ودوريات', d: 'دين وفقه وحديث', h: 'تاريخ وسير', a: 'أدب', o: 'كتب متنوعة' };
+  var CATS = ['أدب', 'تاريخ', 'دين', 'فلسفة', 'لغة', 'علوم'];
+  var GCAT = { m: 'أدب', d: 'دين', h: 'تاريخ', a: 'أدب', o: 'أدب' };
+  var SCAT = { 'حي بن يقظان': 'فلسفة' };
+  // قسم كل كتاب في رف «كتب» — التصنيف على مستوى الرف نفسه (مش من نص الكتاب)
+  var BCAT = {
+    'تفسير المراغي': 'دين',
+    'المصدر المفيد في غناء لحج الجديد': 'أدب',
+    'لسان العرب': 'لغة',
+    'نظام الأثينيين': 'فلسفة',
+    'ديوان الهوى والشباب (1953)': 'أدب',
+    'دمعة وابتسامة (1914)': 'أدب',
+    'يسألونك (1946)': 'دين',
+    'مغامرات حاجي بابا الإصفهاني': 'أدب',
+    'نزهة الفتيان في تراجم بعض الشجعان': 'تاريخ',
+    'علم النجوم وأصول الحركات السماوية': 'علوم',
+    'الأمثال العامية- مشروحة ومرتبة على الحرف الأول من المثل (الطبعة الثانية)': 'لغة',
+    'لعب العرب (الطبعة الأولى)': 'أدب',
+    'المصور في تاريخ لبنان (1950)': 'تاريخ',
+    'رسالة ابن فضلان (ت. سامي الدهان)': 'تاريخ',
+    'معركة الإسلام والرأسمالية (1952)': 'فلسفة',
+    'أثر العرب في الحضارة الأوربية (1946)': 'تاريخ',
+    'بروتوكولات حكماء صهيون': 'فلسفة',
+    'الروض العاطر في نزهة الخاطر': 'أدب',
+    'العقد الفريد (1953)': 'أدب',
+    'محاضرات في تاريخ الدولة العباسية': 'تاريخ',
+    'مذكراتي عن الثورة العربية الكبرى': 'تاريخ',
+    'القرن العشرون ما كان وما سيكون': 'فلسفة',
+    'تاريخ الفلسفة اليونانية (1936)': 'فلسفة',
+    'في الشعر الجاهلي (1926)': 'أدب',
+    'الآثار النبوية (الطبعة الأولى)': 'دين',
+    'عبقرية محمد (1941)': 'دين',
+    'السراب (1920)': 'أدب',
+    'أعلام المهندسين في الإسلام (الطبعة الأولى)': 'تاريخ',
+    'بشير بين السلطان والعزيز، الجزء الثاني (الجامعة اللبنانية، الطبعة الثانية)': 'تاريخ',
+    'عبقرية عمر (المكتبة العصرية)': 'تاريخ',
+    'مصطلح التاريخ (الطبعة الثالثة)': 'تاريخ',
+    'أوقرانيا، روسيه وتوركيه (مقالەلر مجموعەسى)': 'تاريخ',
+    'سر النجاح (1922)': 'أدب',
+    'طبائع الاستبداد': 'فلسفة',
+    'نور اليقين في سيرة سيد المرسلين': 'دين',
+    'ذو النورين عثمان بن عفان (المكتبة العصرية)': 'تاريخ',
+    'عبقرية الامام علي (دار الكتاب العربي 1967)': 'تاريخ',
+    'المدينة المسحورة (1946)': 'أدب',
+    'حرب في الكنائس': 'دين',
+    'بشير بين السلطان والعزيز، الجزء الأول (الجامعة اللبنانية، الطبعة الثانية)': 'تاريخ',
+    'داعي السماء: بلال بن رباح': 'تاريخ',
+    'معاوية بن أبي سفيان (كتاب)': 'تاريخ',
+    'نحن ورومة والفاتيكان (الطبعة الأولى)': 'دين',
+    'المذاهب الفقهية الأربعة وانتشارها عند جمهور المسلمين': 'دين',
+    'غابة الحق (1881)': 'فلسفة',
+    'حياة النفس في حضرة القدس': 'دين',
+    'قادة الفكر': 'فلسفة',
+    'كتب وشخصيات (1946)': 'أدب',
+    'التقية': 'دين',
+    'الرد على الكتاب الأسود': 'فلسفة',
+    'رحلة جرجي زيدان إلى أوربا': 'تاريخ',
+    'عقلاء المجانين (1924)': 'أدب',
+    'هدية النملة إلى مرجع الملة': 'دين'
+  };
+
   var PAL = [['#1f6f5b', '#0e3b30'], ['#8a5a2b', '#43280f'], ['#3f5aa0', '#1c2a58'], ['#8c3b57', '#4a1a2c'], ['#5b4a99', '#2a2058'], ['#2f7d8a', '#123f47'], ['#7a6a22', '#3a3210'], ['#a0452f', '#541f12']];
-  var S = { tab: 'novels', g: '', cat: 'روايات', q: '', docs: [], cont: '', done: true, busy: false, err: '', view: 'list', book: null, chs: [], ci: 0, pages: [], pi: 0, text: null, rerr: '', loadedFor: '' };
+  var S = { tab: 'novels', g: '', cat: '', q: '', docs: [], cont: '', done: true, busy: false, err: '', view: 'list', book: null, chs: [], ci: 0, pages: [], pi: 0, text: null, rerr: '', loadedFor: '' };
   var root;
   function qs(o) { return Object.keys(o).map(function (k) { return k + '=' + encodeURIComponent(o[k]); }).join('&'); }
   function wget(o) { return fetch(WA + qs(o)).then(function (r) { if (!r.ok) throw 0; return r.json(); }); }
@@ -33,17 +93,18 @@
     return box;
   }
   function item(t, kind, extra) { var o = { w: 1, key: t, title: t, kind: kind }; if (extra) for (var k in extra) o[k] = extra[k]; return o; }
-  function listFor() {
+  function catOK(x) { return !S.cat || x.cat === S.cat; }
+  function listFor(all) {
     if (S.tab === 'novels') {
       var qn = S.q.trim(), a = [];
-      D.novels.forEach(function (n) { a.push(item(n[0], 'رواية', { author: n[1], lic: n[2], g: 'n' })); });
-      (window.HINDAWI || []).forEach(function (n) { a.push(item(n[1], NK[n[3]] + (n[6] ? ' مترجمة' : ''), { key: 'h' + n[0], hid: n[0], author: n[2], nch: n[4], words: n[5], lk: n[7], g: n[3] })); });
-      return a.filter(function (x) { return (!S.g || x.g === S.g) && (!qn || (x.title + ' ' + (x.author || '')).indexOf(qn) >= 0); });
+      D.novels.forEach(function (n) { a.push(item(n[0], 'رواية', { author: n[1], lic: n[2], g: 'n', cat: 'أدب' })); });
+      (window.HINDAWI || []).forEach(function (n) { a.push(item(n[1], NK[n[3]] + (n[6] ? ' مترجمة' : ''), { key: 'h' + n[0], hid: n[0], author: n[2], nch: n[4], words: n[5], lk: n[7], g: n[3], cat: 'أدب' })); });
+      return a.filter(function (x) { return (!S.g || x.g === S.g) && (!qn || (x.title + ' ' + (x.author || '')).indexOf(qn) >= 0) && (all || catOK(x)); });
     }
-    if (S.tab === 'stories') return D.stories.map(function (t) { return item(t[0], 'قصص وحكايات', { lic: t[1] }); }).concat(D.plays.map(function (t) { return item(t[0], 'مسرحية', { lic: t[1] }); }));
+    if (S.tab === 'stories') return D.stories.map(function (t) { return item(t[0], 'قصص وحكايات', { lic: t[1], cat: SCAT[t[0]] || 'أدب' }); }).concat(D.plays.map(function (t) { return item(t[0], 'مسرحية', { lic: t[1], cat: 'أدب' }); })).filter(function (x) { return all || catOK(x); });
     if (S.tab === 'books') {
       var q = S.q.trim();
-      return D.books.filter(function (b) { return (!S.g || b[2] === S.g) && (!q || b[0].indexOf(q) >= 0); }).map(function (b) { return item(b[0], GR[b[2]], { parts: b[1], lic: b[3] }); });
+      return D.books.filter(function (b) { return (!S.g || b[2] === S.g) && (!q || b[0].indexOf(q) >= 0); }).map(function (b) { return item(b[0], GR[b[2]], { parts: b[1], lic: b[3], g: b[2], cat: BCAT[b[0]] || GCAT[b[2]] || 'أدب' }); }).filter(function (x) { return all || catOK(x); });
     }
     return [];
   }
@@ -265,7 +326,7 @@
     return wrap;
   }
   function btn(t, f, main) { return h('button', { type: 'button', class: 'btn' + (main ? ' main' : ''), onclick: f }, t); }
-  function tabBtn(id, label) { return h('button', { type: 'button', class: 'subtab', 'aria-pressed': String(S.tab === id), onclick: function () { S.tab = id; S.q = ''; S.g = ''; draw(); } }, label); }
+  function tabBtn(id, label) { return h('button', { type: 'button', class: 'subtab', 'aria-pressed': String(S.tab === id), onclick: function () { S.tab = id; S.q = ''; S.g = ''; S.cat = ''; draw(); } }, label); }
   function stats() {
     var nB = D.books.length, nN = D.novels.length + (window.HINDAWI || []).length;
     return h('div', { class: 'shstat' }, h('div', {}, h('b', {}, fmtN(nB)), h('small', {}, 'كتاب متعدد الأجزاء')), h('div', {}, h('b', {}, fmtN(nN)), h('small', {}, 'رواية')), h('div', {}, h('b', {}, fmtN(D.stories.length + D.plays.length)), h('small', {}, 'قصة ومسرحية')));
@@ -288,7 +349,7 @@
       var b = S.book, sv = prog().pos[b.key];
       kids.push(btn('‹ للرف', function () { S.view = 'list'; draw(); }));
       kids.push(h('div', { class: 'shbig' }, cover(b, 1), h('div', {}, h('h3', { style: 'margin:0 0 4px' }, b.title), b.author ? h('p', { class: 'note', style: 'margin:0' }, b.author) : null,
-        h('p', { class: 'note', style: 'margin:4px 0' }, b.kind + (S.chs ? (S.chs.length ? ' · ' + fmtN(S.chs.length) + ' جزء' : ' · نص واحد') : ' · بنجهّز الفهرس…')))));
+        h('p', { class: 'note', style: 'margin:4px 0' }, b.kind + (b.cat ? ' · ' + b.cat : '') + (S.chs ? (S.chs.length ? ' · ' + fmtN(S.chs.length) + ' جزء' : ' · نص واحد') : ' · بنجهّز الفهرس…')))));
       kids.push(h('p', { class: 'note', style: 'line-height:1.9' }, (b.hid ? 'المصدر: مؤسسة هنداوي، النص الأصلي زي ما هو من غير أي تعديل، عن مدونة الكتب الإلكترونية العربية (أندرياس هالبرغ، جامعة غوتنبرج ٢٠٢٤) كما أعادت Bayanat Labs نشرها بترخيص CC BY 4.0. الترخيص حسب بيان هنداوي في الكتاب نفسه: ' + (b.lk === 'b' ? 'الترجمة العربية والتصميم CC BY 4.0، والنص الأصلي ملكية عامة.' : 'النص الأصلي ملكية عامة، وتصميم الكتاب CC BY 4.0.') + ' رابط الكتاب: hindawi.org/books/' + b.hid : 'المصدر: ويكي مصدر العربية، النص الأصلي زي ما هو من غير أي تعديل. الترخيص: ' + (b.lic || 'راجع صفحة النص على ويكي مصدر') + '.')));
       kids.push(S.chs === null ? h('p', { class: 'note', style: 'line-height:1.9' }, 'بنجيب فهرس الكتاب من المصدر… استنى ثواني.') : btn(sv ? 'كمّل القراءة (جزء ' + fmtN((sv.ci || 0) + 1) + ')' : 'اقرا جوه الموقع', function () { readCh(sv && S.chs && sv.ci < S.chs.length ? sv.ci : 0); }, true));
       if (S.chs && S.chs.length > 1) kids.push(h('div', { class: 'shchs' }, h('p', { class: 'label' }, 'الفهرس'), S.chs.slice(0, 500).map(function (c, i) { return h('button', { type: 'button', onclick: function () { S.jump = 1; readCh(i); } }, c.split('/').slice(1).join(' › ')); })));
@@ -301,7 +362,11 @@
       kids.push(h('div', { class: 'shbar' }, inp, btn('بحث', go, true)));
       kids.push(h('div', { class: 'shl' }, tabBtn('novels', 'روايات'), tabBtn('stories', 'قصص ومسرحيات'), tabBtn('books', 'كتب')));
       if (S.tab === 'novels') kids.push(h('div', { class: 'shl' }, [h('button', { type: 'button', class: 'subtab', 'aria-pressed': String(!S.g), onclick: function () { S.g = ''; draw(); } }, 'الكل')].concat(Object.keys(NG).map(function (k) { return h('button', { type: 'button', class: 'subtab', 'aria-pressed': String(S.g === k), onclick: function () { S.g = k; draw(); } }, NG[k]); }))));
-      if (S.tab === 'books') kids.push(h('div', { class: 'shl' }, [h('button', { type: 'button', class: 'subtab', 'aria-pressed': String(!S.g), onclick: function () { S.g = ''; draw(); } }, 'الكل')].concat(Object.keys(GR).map(function (k) { return h('button', { type: 'button', class: 'subtab', 'aria-pressed': String(S.g === k), onclick: function () { S.g = k; draw(); } }, GR[k]); }))));
+      var full = listFor(1);
+      kids.push(h('div', { class: 'shl' }, [h('button', { type: 'button', class: 'subtab', 'aria-pressed': String(!S.cat), onclick: function () { S.cat = ''; draw(); } }, 'كل الأقسام ' + fmtN(full.length))].concat(CATS.map(function (c) {
+        var n = full.filter(function (x) { return x.cat === c; }).length;
+        return h('button', { type: 'button', class: 'subtab', 'aria-pressed': String(S.cat === c), onclick: function () { S.cat = (S.cat === c ? '' : c); draw(); } }, c + ' ' + fmtN(n));
+      }))));
       var items = listFor();
       kids.push(h('p', { class: 'note' }, 'العدد: ' + fmtN(items.length) + (S.tab === 'books' ? ' (كل كتاب ليه أجزاء تقراها بالترتيب)' : '')));
       kids.push(h('div', { class: 'shg' }, items.map(function (x) {
