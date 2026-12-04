@@ -75,9 +75,22 @@
       S.chs = rows.map(function (r, i) { return x.title + '/' + ((r.chapter_label ? r.chapter_label + (r.chapter_title ? ': ' : '') : '') + (r.chapter_title || '') || 'جزء ' + (i + 1)).replace(/\//g, '-'); });
       if (S.view === 'book') draw();
     }).catch(function () { S.chs = []; if (S.view === 'book') draw(); }); return; }
-    wget({ action: 'query', list: 'allpages', apprefix: x.title + '/', apnamespace: 0, aplimit: 500 }).then(function (d) {
-      var isCh = function (t) { return /الفصل|الباب|الجزء|\d|[\u0660-\u0669]|[أ-ي]/.test(t) ? 0 : 1; };
+    var wsA = wget({ action: 'query', list: 'allpages', apprefix: x.title + '/', apnamespace: 0, aplimit: 500 });
+    var wsB = wget({ action: 'parse', page: x.title, prop: 'text', redirects: 1 }).catch(function () { return null; });
+    Promise.all([wsA, wsB]).then(function (res) {
+      var d = res[0], r = res[1];
       S.chs = d.query.allpages.map(function (p) { return p.title; }).sort(function (a, b) { return a.localeCompare(b, 'ar', { numeric: true }); });
+      if (S.view === 'book') draw();
+      if (S.chs.length < 2 || !r || !r.parse || !r.parse.text) return;
+      var html = r.parse.text['*'] || '', pos = {}, n = 0, m, t, re = /href="\/wiki\/([^"#?]+)/g;
+      while ((m = re.exec(html))) {
+        try { t = decodeURIComponent(m[1]).replace(/_/g, ' '); } catch (e) { continue; }
+        if (S.chs.indexOf(t) > -1 && !(t in pos)) pos[t] = n++;
+      }
+      var got = S.chs.filter(function (s) { return s in pos; });
+      if (got.length < 2) return;
+      var rest = S.chs.filter(function (s) { return !(s in pos); });
+      S.chs = got.sort(function (a, b) { return pos[a] - pos[b]; }).concat(rest);
       if (S.view === 'book') draw();
     }).catch(function () { S.chs = []; if (S.view === 'book') draw(); });
   }
@@ -116,9 +129,9 @@
       var b = S.book, sv = prog().pos[b.key];
       kids.push(btn('‹ للرف', function () { S.view = 'list'; draw(); }));
       kids.push(h('div', { class: 'shbig' }, cover(b, 1), h('div', {}, h('h3', { style: 'margin:0 0 4px' }, b.title), b.author ? h('p', { class: 'note', style: 'margin:0' }, b.author) : null,
-        h('p', { class: 'note', style: 'margin:4px 0' }, b.kind + (S.chs ? (S.chs.length ? ' · ' + fmtN(S.chs.length) + ' جزء' : ' · نص واحد') : '')))));
+        h('p', { class: 'note', style: 'margin:4px 0' }, b.kind + (S.chs ? (S.chs.length ? ' · ' + fmtN(S.chs.length) + ' جزء' : ' · نص واحد') : ' · بنجهّز الفهرس…')))));
       kids.push(h('p', { class: 'note', style: 'line-height:1.9' }, (b.hid ? 'المصدر: مؤسسة هنداوي، النص الأصلي زي ما هو من غير أي تعديل، عن مدونة الكتب الإلكترونية العربية (أندرياس هالبرغ، جامعة غوتنبرج ٢٠٢٤) كما أعادت Bayanat Labs نشرها بترخيص CC BY 4.0. الترخيص حسب بيان هنداوي في الكتاب نفسه: ' + (b.lk === 'b' ? 'الترجمة العربية والتصميم CC BY 4.0، والنص الأصلي ملكية عامة.' : 'النص الأصلي ملكية عامة، وتصميم الكتاب CC BY 4.0.') + ' رابط الكتاب: hindawi.org/books/' + b.hid : 'المصدر: ويكي مصدر العربية، النص الأصلي زي ما هو من غير أي تعديل. الترخيص: ' + (b.lic || 'راجع صفحة النص على ويكي مصدر') + '.')));
-      kids.push(btn(sv ? 'كمّل القراءة (جزء ' + fmtN((sv.ci || 0) + 1) + ')' : 'اقرا جوه الموقع', function () { readCh(sv && S.chs && sv.ci < S.chs.length ? sv.ci : 0); }, true));
+      kids.push(S.chs === null ? h('p', { class: 'note', style: 'line-height:1.9' }, 'بنجيب فهرس الكتاب من المصدر… استنى ثواني.') : btn(sv ? 'كمّل القراءة (جزء ' + fmtN((sv.ci || 0) + 1) + ')' : 'اقرا جوه الموقع', function () { readCh(sv && S.chs && sv.ci < S.chs.length ? sv.ci : 0); }, true));
       if (S.chs && S.chs.length > 1) kids.push(h('div', { class: 'shchs' }, h('p', { class: 'label' }, 'الفهرس'), S.chs.slice(0, 500).map(function (c, i) { return h('button', { type: 'button', onclick: function () { S.jump = 1; readCh(i); } }, c.split('/').slice(1).join(' › ')); })));
       if (!b.hid) kids.push(h('p', { class: 'note' }, 'المصدر: ويكي مصدر العربية (ويكيميديا)، محتوى حر.'));
     } else {
