@@ -15,7 +15,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=72">
+<link rel="stylesheet" href="style.css?v=73">
 <style>
 /* ===== polish.css — v61: نظام تصميم موحّد (خلفية هادية + أسطح بيضاء + تايبوغرافي محترم) =====
    بيتحمّل بعد style.css وبيعدّل الشكل من غير ما يلمس المنطق. */
@@ -544,6 +544,11 @@ html[data-theme=dark] .label, html[data-theme=dark] .note, html[data-theme=dark]
 .ntbtn.del{color:#e5534b;border-color:rgba(229,83,75,.35)}
 .ntbody{margin:6px 0 4px;font-size:14px;color:var(--ink2);white-space:pre-wrap;overflow-wrap:anywhere}
 
+/* غلاف عربي تلقائي لحقول التاريخ/الوقت الأصلية */
+.tkdate.auto-dt{display:inline-block;position:relative;flex:0 0 auto;width:auto;min-width:120px;vertical-align:middle}
+.tkdate.auto-dt input{width:100%}
+.tkdate.auto-dt .tkdlabel{border-radius:10px}
+
 </style>
 </head>
 <body>
@@ -563,22 +568,22 @@ html[data-theme=dark] .label, html[data-theme=dark] .note, html[data-theme=dark]
 </main>
 <script>window.addEventListener("error",function(e){var s=document.getElementById("sections");if(s&&s.children.length<2)s.innerHTML="<p style=\"padding:16px;direction:ltr;font:14px monospace\">Error: "+(e.message||"")+" "+(e.filename||"")+":"+(e.lineno||"")+"</p>"});</script>
 <noscript><p style="padding:16px">الموقع محتاج جافاسكريبت يشتغل.</p></noscript>
-<script defer src="config.js?v=72"></script>
-<script defer src="adhkar.js?v=72"></script>
-<script defer src="quran.js?v=72"></script>
-<script defer src="quran-2.js?v=72"></script>
-<script defer src="quran-3.js?v=72"></script>
-<script defer src="quran-4.js?v=72"></script>
-<script defer src="quran-5.js?v=72"></script>
-<script defer src="quran-6.js?v=72"></script>
-<script defer src="quran-7.js?v=72"></script>
-<script defer src="quran-8.js?v=72"></script>
-<script defer src="games.js?v=72"></script>
-<script defer src="photo.js?v=72"></script>
-<script defer src="books.js?v=72"></script>
-<script defer src="library.js?v=72"></script>
-<script defer src="app.js?v=72"></script>
-<script defer src="ai.js?v=72"></script>
+<script defer src="config.js?v=73"></script>
+<script defer src="adhkar.js?v=73"></script>
+<script defer src="quran.js?v=73"></script>
+<script defer src="quran-2.js?v=73"></script>
+<script defer src="quran-3.js?v=73"></script>
+<script defer src="quran-4.js?v=73"></script>
+<script defer src="quran-5.js?v=73"></script>
+<script defer src="quran-6.js?v=73"></script>
+<script defer src="quran-7.js?v=73"></script>
+<script defer src="quran-8.js?v=73"></script>
+<script defer src="games.js?v=73"></script>
+<script defer src="photo.js?v=73"></script>
+<script defer src="books.js?v=73"></script>
+<script defer src="library.js?v=73"></script>
+<script defer src="app.js?v=73"></script>
+<script defer src="ai.js?v=73"></script>
 <script>
 // ui.js — تصليحات صغيرة للواجهة (v61): تظبيط التاب النشط في الشريط السفلي
 (function () {
@@ -629,13 +634,34 @@ html[data-theme=dark] .label, html[data-theme=dark] .note, html[data-theme=dark]
       if (typeof paint === 'function') paint();
     } catch (e) {}
   }
+  function arabizeInputs() {
+    try {
+      var list = document.querySelectorAll('input[type=date], input[type=time]');
+      Array.prototype.forEach.call(list, function (inp) {
+        if (inp.closest && inp.closest('.tkdate')) return;
+        var p = inp.parentNode; if (!p) return;
+        var w = document.createElement('label');
+        w.className = 'tkdate auto-dt';
+        p.insertBefore(w, inp);
+        w.appendChild(inp);
+        var sp = document.createElement('span');
+        sp.className = 'tkdlabel';
+        sp.textContent = (inp.type === 'date') ? 'التاريخ' : 'الوقت';
+        w.appendChild(sp);
+        var sync = function () { w.classList.toggle('has', !!inp.value); };
+        inp.addEventListener('change', sync);
+        inp.addEventListener('input', sync);
+        sync();
+      });
+    } catch (e) {}
+  }
   function patch() {
     var orig = window.paint;
     if (typeof orig !== 'function' || orig.__patched) return;
     var wrapped = function () { var r = orig.apply(this, arguments); fix(); ensureTitle(); return r; };
     wrapped.__patched = true;
     window.paint = wrapped;
-    wrapStrays(); fix(); ensureTitle();
+    wrapStrays(); arabizeInputs(); fix(); ensureTitle();
   }
   function defaultDark() {
     try {
@@ -652,8 +678,9 @@ html[data-theme=dark] .label, html[data-theme=dark] .note, html[data-theme=dark]
 })();
 
 </script>
-<script defer src="cal.js?v=72"></script>
-<script defer src="tasks2.js?v=72"></script>
-<script defer src="notes2.js?v=72"></script>
+<script defer src="cal.js?v=73"></script>
+<script defer src="tasks2.js?v=73"></script>
+<script defer src="notes2.js?v=73"></script>
+<script defer src="planner2.js?v=73"></script>
 </body>
 </html>
