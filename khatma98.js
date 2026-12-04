@@ -119,7 +119,7 @@
     return fired;
   }
 
-  function build() {
+  function build(id) {
     css();
     var s = state(), box = h('div', {}), reading = false, page = 1, timer = null, showBan = false, seq = 0, audioOn = false;
     function openReader() { var k = cur(s); reading = true; page = Math.min(TOTAL, Math.max(1, (k.pos || 0) + (k.pos >= TOTAL ? 0 : 1))); drawR(); }
@@ -204,9 +204,19 @@
     function draw() { var k = cur(s); if (reading) drawR(); else box.replaceChildren(listView(k)); }
     window.__khatma = { state: function () { return s; }, open: function (p) { reading = true; page = p; drawR(); }, redraw: function () { s = state(); reading = false; draw(); } };
     draw();
-    return sec('wird', 'ختماتي', 'مصحف المدينة، وعدّاد الورد من اللي بتقراه فعلاً', box);
+    return sec(id || 'quran', 'المصحف', 'مصحف المدينة، وعدّاد الورد من اللي بتقراه فعلاً', box);
   }
-  function install() { if (typeof BUILTIN !== 'object') return false; BUILTIN.wird = build; if (typeof TITLES === 'object') TITLES.wird = 'القرآن'; return true; }
+  function install() {
+    if (typeof BUILTIN !== 'object') return false;
+    BUILTIN.quran = function () { return build('quran'); };
+    BUILTIN.wird = function () { return build('wird'); };
+    if (typeof TITLES === 'object') { TITLES.quran = 'المصحف'; TITLES.wird = 'القرآن'; }
+    var lists = [];
+    if (typeof MODULES === 'object' && MODULES) ['faith', 'quran'].forEach(function (k) { if (MODULES[k] && MODULES[k].secs) lists.push(MODULES[k].secs); });
+    if (typeof MORE_GROUPS !== 'undefined' && MORE_GROUPS) MORE_GROUPS.forEach(function (g) { if (g && g.secs) lists.push(g.secs); });
+    lists.forEach(function (a) { var i = a.indexOf('wird'); if (i > -1) a.splice(i, 1); });
+    return true;
+  }
   if (!install()) { setTimeout(install, 300); setTimeout(install, 1200); }
   window.addEventListener('load', install);
 })();
