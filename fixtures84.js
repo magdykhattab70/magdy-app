@@ -19,6 +19,9 @@
     ['Kahraba', 'كهرباء الإسماعيلية'], ['Al Nasr', 'النصر'], ['Sporting', 'سبورتنج'], ['El Entag', 'الإنتاج الحربي'],
     ['Misr Lel Makkasa', 'مصر المقاصة'], ['Al Ragaa', 'الرجاء'], ['Nogoom', 'نجوم'], ['Aluminium', 'الألومنيوم'],
     ['Telephonat', 'التليفونات'], ['El Minya', 'المنيا'], ['Suez', 'السويس'], ['Gomhoria', 'الجمهورية']
+    ,['Modern Sport', 'مودرن سبورت'], ['El Qanah', 'القناة'], ['Asyut Petroleum', 'بترول أسيوط']
+    ,['Abou Qir', 'أبو قير للأسمدة'], ['El Geish', 'طلائع الجيش'], ['National Bank of Egypt', 'البنك الأهلي']
+    ,['Baladeyet', 'بلدية المحلة']
   ];
   function arTeam(en) {
     var s = String(en || '');
