@@ -174,6 +174,14 @@
     var sv = pPos();
     if (item.hid) {
       var rows = (S.hrows || []).slice().sort(function (a, b) { return a.chapter_index - b.chapter_index; });
+      var want = item.nch || 0;
+      if (want && rows.length < want && (PB.tries = (PB.tries || 0) + 1) < 40) {
+        PB.msg = 'بنجهّز الكتاب… ' + fmtN(rows.length) + '/' + fmtN(want) + ' جزء';
+        if (S.view === 'read') draw();
+        setTimeout(function () { if (PB.book === item) openPager(item); }, 1200);
+        return;
+      }
+      PB.tries = 0;
       PB.chs = rows.map(function (r, i) { return { title: ((r.chapter_label ? r.chapter_label + (r.chapter_title ? ': ' : '') : '') + (r.chapter_title || '') || ('جزء ' + (i + 1))), text: r.text_raw || '' }; });
       PB.got = PB.need = PB.chs.length; PB.allDone = true;
       if (!PB.chs.length) { PB.err = 'النص ده ماتحمّلش دلوقتي. جرّب تاني.'; draw(); return; }
