@@ -104,16 +104,26 @@
     var all = sources();
     var inp = h('input', { type: 'text', class: 'tkin', value: q, placeholder: 'اكتب كلمة: مهمة، ملاحظة، موعد، كتاب', 'aria-label': 'بحث في كل حاجة' });
     var box = h('div', {});
+    var TYPES = [{ t: 'مهمة', l: 'مهام' }, { t: 'ملاحظة', l: 'ملاحظات' }, { t: 'محتوى', l: 'محتوى' }, { t: 'كتاب', l: 'كتب' }];
+    var tiles = {};
 
-    function results() {
+    function tile(spec) {
+      var b = h('b', {}, '٠');
+      tiles[spec.t] = b;
+      return h('div', { class: 'stat' }, h('small', {}, spec.l), b);
+    }
+    function hitsNow() {
       var nq = norm(q);
-      if (nq.length < 2) return [h('p', { class: 'note' }, 'اكتب حرفين على الأقل، والبحث بيلف على المهام والملاحظات وخطة المحتوى والمواعيد وكتب المكتبة.')];
+      if (nq.length < 2) return null;
       var words = nq.split(' ').filter(Boolean);
-      var hits = all.filter(function (x) {
+      return all.filter(function (x) {
         var hay = norm(txt(x.text, x.meta, x.extra));
         for (var i = 0; i < words.length; i++) { if (hay.indexOf(words[i]) < 0) return false; }
         return true;
       });
+    }
+    function render(hits) {
+      if (!hits) return [h('p', { class: 'note' }, 'اكتب حرفين على الأقل، والبحث بيلف على المهام والملاحظات وخطة المحتوى والمواعيد وكتب المكتبة.')];
       if (!hits.length) return [h('p', { class: 'note' }, 'مفيش حاجة بالكلمة دي. جرّب كلمة أقصر أو من غير «ال».')];
       var byType = {};
       hits.forEach(function (x) { byType[x.type] = (byType[x.type] || 0) + 1; });
@@ -131,18 +141,24 @@
       });
       return [chips, h('p', { class: 'note' }, 'النتايج: ' + num(hits.length) + (hits.length > 40 ? ' (بوريك أول ٤٠)' : '')), h('div', {}, rows)];
     }
-
-    function paintResults() { box.replaceChildren.apply(box, results()); }
+    function paintResults() {
+      var hits = hitsNow();
+      TYPES.forEach(function (spec) {
+        var n = 0;
+        if (hits) hits.forEach(function (x) { if (x.type === spec.t) n++; });
+        else n = all.filter(function (x) { return x.type === spec.t; }).length;
+        if (tiles[spec.t]) tiles[spec.t].textContent = num(n);
+      });
+      box.replaceChildren.apply(box, render(hits));
+    }
+    var tileEls = TYPES.map(tile);
     inp.addEventListener('input', function () { q = inp.value; paintResults(); });
     paintResults();
 
     return sec('gsearch', 'بحث في كل حاجة', 'كلمة واحدة تدور في التطبيق كله',
       h('label', { class: 'f' }, 'الكلمة'), inp,
-      h('div', { class: 'tkgrid' },
-        h('div', { class: 'stat' }, h('small', {}, 'مهام'), h('b', {}, num((ls('mk.tasks2', []) || []).length))),
-        h('div', { class: 'stat' }, h('small', {}, 'ملاحظات'), h('b', {}, num((ls('mk.notes2', []) || []).length))),
-        h('div', { class: 'stat' }, h('small', {}, 'محتوى'), h('b', {}, num((ls('mk.planner2', []) || []).length))),
-        h('div', { class: 'stat' }, h('small', {}, 'كتب'), h('b', {}, num(all.filter(function (x) { return x.type === 'كتاب'; }).length)))),
+      h('div', { class: 'tkgrid' }, tileEls),
+      h('p', { class: 'note' }, 'الأرقام فوق دي نتايج البحث بالنوع؛ من غير بحث بتبيّن اللي عندك في التطبيق.'),
       box,
       h('p', { class: 'note' }, 'البحث بيشتغل على الجهاز من غير نت، وبيتجاهل فروق الهمزة والتاء المربوطة.'));
   }
