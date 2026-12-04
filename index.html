@@ -15,7 +15,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=62">
+<link rel="stylesheet" href="style.css?v=64">
 <style>
 /* ===== polish.css — v61: نظام تصميم موحّد (خلفية هادية + أسطح بيضاء + تايبوغرافي محترم) =====
    بيتحمّل بعد style.css وبيعدّل الشكل من غير ما يلمس المنطق. */
@@ -266,6 +266,159 @@ html[data-theme=dark] .callout{ background:rgba(247,242,227,.10); border-color:r
 .subtab[aria-pressed=true] .svgic{ color:#fff; }
 .big, .prayercard .pnext{ font-variant-numeric:tabular-nums; }
 
+/* ================= v63: لغة تصميم على طريقة App Store ================= */
+:root{
+  --canvas:#f2f2f7; --surf:#ffffff; --surf2:#f7f7fa;
+  --ink:#1c1c1e; --ink2:#6e6e73; --ink3:#8e8e93;
+  --line:rgba(60,60,67,.10); --line2:rgba(60,60,67,.06);
+  --sh-s:0 1px 2px rgba(0,0,0,.04);
+  --sh-m:0 1px 2px rgba(0,0,0,.05), 0 10px 24px -16px rgba(0,0,0,.28);
+  --r-lg:22px; --r-md:16px;
+}
+html[data-theme=dark]{
+  --canvas:#000000; --surf:#1c1c1e; --surf2:#2c2c2e;
+  --ink:#f2f2f7; --ink2:#a1a1a6; --ink3:#8e8e93;
+  --line:rgba(255,255,255,.10); --line2:rgba(255,255,255,.06);
+}
+html:not([data-theme=dark]) body, html:not([data-theme=dark]) body[data-area]{ background:var(--canvas) !important; }
+html[data-theme=dark] body, html[data-theme=dark] body[data-area]{ background:var(--canvas) !important; }
+
+/* كروت: حواف كبيرة، ظل خفيف، من غير حدود */
+.card{
+  background:var(--surf); border:0 !important; border-radius:var(--r-lg) !important;
+  box-shadow:0 1px 2px rgba(0,0,0,.05), 0 12px 28px -20px rgba(0,0,0,.30) !important;
+  padding:20px 18px; margin:14px 0;
+}
+main{ padding:0 16px 132px; }
+.card h2{ font-size:20px; font-weight:700; letter-spacing:-.3px; margin:0 0 14px; display:block; }
+.card h2::before{ display:none !important; }
+.row b, .goal b{ font-weight:600; letter-spacing:-.1px; }
+.note, .label, label.f, div.f{ color:var(--ink2); }
+
+/* الهيرو: كارت اليوم الكبير — صورة مليانة والنص فوقها */
+.hero{
+  margin:14px auto !important; max-width:760px; padding:0 !important;
+  position:relative; border-radius:var(--r-lg); overflow:hidden; isolation:isolate;
+  box-shadow:0 2px 6px rgba(0,0,0,.10), 0 22px 44px -26px rgba(0,0,0,.45);
+}
+.heroimg{ height:360px !important; border-radius:0 !important; object-position:50% 18% !important; filter:saturate(1.02) contrast(1.02) !important; }
+.hero::after{
+  content:""; position:absolute; inset:0; z-index:1; pointer-events:none; border-radius:inherit;
+  background:linear-gradient(180deg, rgba(0,0,0,0) 28%, rgba(0,0,0,.28) 58%, rgba(0,0,0,.72) 100%);
+}
+.herotext{
+  position:absolute; inset-inline:0; bottom:0; z-index:2; margin:0 !important;
+  padding:18px 18px 20px !important; text-align:start !important;
+}
+.herotext .greet{ color:#fff !important; font-size:26px !important; font-weight:700 !important; letter-spacing:-.4px; text-shadow:0 1px 12px rgba(0,0,0,.35); }
+.herotext .sub{ color:rgba(255,255,255,.82) !important; font-size:12.5px !important; margin-top:2px !important; }
+.herotext .rotline{
+  background:transparent !important; border:0 !important; box-shadow:none !important;
+  color:#fff !important; font-size:14px; margin:10px 0 0 !important; padding:0 !important; max-width:none;
+  line-height:1.7; opacity:.95;
+}
+.herotext .rotline .rot-src{ color:rgba(255,255,255,.65) !important; }
+.hero.heroOff{ box-shadow:none; margin:0 auto !important; }
+
+/* شبكة التطبيقات: أيقونة مربّعة ملوّنة + اسم تحتها، زي App Store */
+.appgrid{ grid-template-columns:repeat(4, minmax(0,1fr)); gap:18px 10px !important; }
+.appbtn{
+  background:transparent !important; border:0 !important; box-shadow:none !important;
+  padding:0 !important; min-height:0 !important; flex-direction:column; gap:8px !important;
+}
+.appbtn .appic{
+  width:62px; height:62px; padding:15px; border-radius:17px;
+  background:linear-gradient(160deg,var(--teal),var(--teal-d)); color:#fff !important;
+  box-shadow:0 4px 12px -6px rgba(0,0,0,.45);
+}
+.appbtn:nth-child(4n+2) .appic{ background:linear-gradient(160deg,#3f7fbf,#2b5f93); }
+.appbtn:nth-child(4n+3) .appic{ background:linear-gradient(160deg,#c08a3e,#9a6a26); }
+.appbtn:nth-child(4n+4) .appic{ background:linear-gradient(160deg,#7a6bb5,#584c8c); }
+.appbtn .t{ font-size:11.5px; font-weight:500; color:var(--ink); line-height:1.3; }
+
+/* قوايم الأزرار: صفوف مسطحة بحواف كبيرة */
+.menubtn{ background:var(--surf) !important; border:0 !important; box-shadow:var(--sh-s) !important; border-radius:var(--r-md) !important; }
+.menugrid{ gap:10px; }
+.moretile{ background:var(--surf) !important; border:0 !important; box-shadow:var(--sh-s) !important; border-radius:var(--r-md) !important; }
+.btn{ background:var(--surf2) !important; border:0 !important; box-shadow:none !important; border-radius:12px; font-weight:600; }
+.btn.main{ background:linear-gradient(180deg,var(--teal),var(--teal-d)) !important; box-shadow:0 6px 16px -10px var(--teal-d) !important; }
+.subtab{ background:var(--surf) !important; border:0 !important; box-shadow:var(--sh-s) !important; border-radius:999px; font-weight:600; }
+.subtab[aria-pressed=true]{ background:var(--ink) !important; color:var(--surf) !important; box-shadow:none !important; }
+html[data-theme=dark] .subtab[aria-pressed=true]{ background:var(--surf2) !important; color:var(--ink) !important; }
+.navtab[aria-pressed=true]{ background:transparent !important; color:var(--teal-d) !important; border-color:transparent !important; }
+.navtab[aria-pressed=true] .svgic{ transform:translateY(-1px); }
+.tabbar{ background:color-mix(in srgb, var(--surf) 86%, transparent) !important; border-top:1px solid var(--line2) !important; box-shadow:none !important; }
+.stat{ background:var(--surf2) !important; border:0 !important; border-radius:var(--r-md); }
+.treestrip{ background:var(--surf) !important; border:0 !important; box-shadow:var(--sh-s) !important; }
+input[type=text], input[type=number], input[type=password], textarea, select{ background:var(--surf2) !important; border:0 !important; border-radius:12px; }
+.appbar{ background:color-mix(in srgb, var(--canvas) 84%, transparent) !important; border-bottom:1px solid var(--line2) !important; }
+.apptitle b{ font-size:17px; letter-spacing:-.3px; }
+
+/* v63 تكميل: الأيقونات من غير بلاطة بيضة تحتها */
+.menubtn.appbtn, .appgrid .appbtn{ background:transparent !important; box-shadow:none !important; border:0 !important; }
+#fab, .fab{ bottom:calc(92px + env(safe-area-inset-bottom)) !important; }
+
+/* ============ v64: كروت الأقسام الكبيرة بألوان متدرجة (مرجع App Store Today) ============ */
+.appgrid{ grid-template-columns:1fr !important; gap:12px !important; margin:6px 0 0 !important; }
+.appbtn{
+  position:relative; display:flex !important; flex-direction:column !important;
+  align-items:flex-start !important; justify-content:space-between !important;
+  min-height:128px !important; padding:15px 16px !important; border-radius:22px !important;
+  background:linear-gradient(135deg, var(--g1,#2f7d63), var(--g2,#1f5c47)) !important;
+  overflow:hidden; box-shadow:0 8px 22px -14px rgba(0,0,0,.55) !important;
+  text-align:start !important; transition:transform .16s ease, box-shadow .2s ease;
+}
+.appbtn::after{
+  content:""; position:absolute; inset:-40% -20% auto auto; width:70%; height:140%;
+  background:radial-gradient(circle at 70% 30%, rgba(255,255,255,.22), transparent 62%);
+  pointer-events:none;
+}
+.appbtn:active{ transform:scale(.985); }
+.appbtn .appic{
+  width:42px !important; height:42px !important; padding:9px !important; border-radius:13px !important;
+  background:rgba(255,255,255,.20) !important; color:#fff !important;
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.25) !important;
+  position:relative; z-index:1;
+}
+.appbtn .t{
+  font-size:21px !important; font-weight:700 !important; letter-spacing:-.4px;
+  color:#fff !important; position:relative; z-index:1; line-height:1.25;
+}
+.appbtn:nth-child(6n+1){ --g1:#2f7d63; --g2:#17453a; }
+.appbtn:nth-child(6n+2){ --g1:#3b6fb5; --g2:#1e3f70; }
+.appbtn:nth-child(6n+3){ --g1:#b7791f; --g2:#7a4a0d; }
+.appbtn:nth-child(6n+4){ --g1:#7b5cc4; --g2:#452f7a; }
+.appbtn:nth-child(6n+5){ --g1:#b8534f; --g2:#75292a; }
+.appbtn:nth-child(6n+6){ --g1:#2b8c8c; --g2:#155656; }
+
+/* الوضع الليلي: أسود ودرجات غامقة زي المرجع */
+html[data-theme=dark]{ --canvas:#000000; --surf:#1c1c1e; --surf2:#2c2c2e; }
+html[data-theme=dark] .card{ box-shadow:none !important; }
+html[data-theme=dark] .appbtn{ box-shadow:0 10px 26px -18px rgba(0,0,0,.9) !important; }
+
+/* شريط سفلي عايم زي المرجع */
+.tabbar{
+  bottom:10px !important; inset-inline:12px !important; border-radius:26px !important;
+  padding:8px 10px !important; border:1px solid var(--line2) !important;
+  background:color-mix(in srgb, var(--surf) 88%, transparent) !important;
+  -webkit-backdrop-filter:blur(22px) saturate(1.5) !important; backdrop-filter:blur(22px) saturate(1.5) !important;
+  box-shadow:0 10px 30px -18px rgba(0,0,0,.45) !important;
+}
+html[data-theme=dark] .tabbar{ background:rgba(28,28,30,.86) !important; border-color:rgba(255,255,255,.08) !important; }
+.navtab[aria-pressed=true]{ color:var(--teal) !important; }
+html[data-theme=dark] .navtab[aria-pressed=true]{ color:#4fbf95 !important; }
+main{ padding-bottom:150px !important; }
+
+/* v64 تكميل: الكروت الملونة تغلب أي قاعدة قديمة + عنوان القسم بره الكارت */
+.menubtn.appbtn, .appgrid .appbtn{
+  background:linear-gradient(135deg, var(--g1,#2f7d63), var(--g2,#1f5c47)) !important;
+  box-shadow:0 8px 22px -14px rgba(0,0,0,.55) !important;
+}
+html[data-theme=dark] .menubtn.appbtn{ box-shadow:0 10px 26px -18px rgba(0,0,0,.9) !important; }
+#homeapps{ background:transparent !important; box-shadow:none !important; padding:0 !important; border-radius:0 !important; margin:18px 0 6px !important; }
+#homeapps h2{ font-size:26px !important; font-weight:700 !important; letter-spacing:-.6px; margin:0 2px 14px !important; }
+#homeapps > .note{ display:none; }
+
 </style>
 </head>
 <body>
@@ -285,21 +438,21 @@ html[data-theme=dark] .callout{ background:rgba(247,242,227,.10); border-color:r
 </main>
 <script>window.addEventListener("error",function(e){var s=document.getElementById("sections");if(s&&s.children.length<2)s.innerHTML="<p style=\"padding:16px;direction:ltr;font:14px monospace\">Error: "+(e.message||"")+" "+(e.filename||"")+":"+(e.lineno||"")+"</p>"});</script>
 <noscript><p style="padding:16px">الموقع محتاج جافاسكريبت يشتغل.</p></noscript>
-<script defer src="config.js?v=62"></script>
-<script defer src="adhkar.js?v=62"></script>
-<script defer src="quran.js?v=62"></script>
-<script defer src="quran-2.js?v=62"></script>
-<script defer src="quran-3.js?v=62"></script>
-<script defer src="quran-4.js?v=62"></script>
-<script defer src="quran-5.js?v=62"></script>
-<script defer src="quran-6.js?v=62"></script>
-<script defer src="quran-7.js?v=62"></script>
-<script defer src="quran-8.js?v=62"></script>
-<script defer src="games.js?v=62"></script>
-<script defer src="photo.js?v=62"></script>
-<script defer src="books.js?v=62"></script>
-<script defer src="library.js?v=62"></script>
-<script defer src="app.js?v=62"></script>
-<script defer src="ai.js?v=62"></script>
+<script defer src="config.js?v=64"></script>
+<script defer src="adhkar.js?v=64"></script>
+<script defer src="quran.js?v=64"></script>
+<script defer src="quran-2.js?v=64"></script>
+<script defer src="quran-3.js?v=64"></script>
+<script defer src="quran-4.js?v=64"></script>
+<script defer src="quran-5.js?v=64"></script>
+<script defer src="quran-6.js?v=64"></script>
+<script defer src="quran-7.js?v=64"></script>
+<script defer src="quran-8.js?v=64"></script>
+<script defer src="games.js?v=64"></script>
+<script defer src="photo.js?v=64"></script>
+<script defer src="books.js?v=64"></script>
+<script defer src="library.js?v=64"></script>
+<script defer src="app.js?v=64"></script>
+<script defer src="ai.js?v=64"></script>
 </body>
 </html>
