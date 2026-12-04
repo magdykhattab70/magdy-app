@@ -6,7 +6,7 @@
 <title>الرئيسية</title>
 <meta name="theme-color" content="#f4f7f5">
 <meta name="color-scheme" content="light only">
-<script>(function(){var B=92;window.__BUILD=B;
+<script>(function(){var B=93;window.__BUILD=B;
 function lab(){if(document.getElementById('buildlab')||!document.body)return;var d=document.createElement('div');d.id='buildlab';d.textContent='v'+B;d.style.cssText='position:fixed;right:10px;bottom:calc(env(safe-area-inset-bottom,0px) + 82px);font:600 12px/1 monospace;color:#e6efe9;background:rgba(20,28,24,.82);border:1px solid rgba(255,255,255,.18);padding:4px 8px;border-radius:9px;pointer-events:none;z-index:5;direction:ltr';document.body.appendChild(d)}
 document.addEventListener('DOMContentLoaded',lab);window.addEventListener('load',lab);
 try{fetch('build.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){
@@ -23,7 +23,7 @@ Promise.resolve().then(function(){return navigator.serviceWorker?navigator.servi
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=92">
+<link rel="stylesheet" href="style.css?v=93">
 <style>
 /* ===== polish.css — v61: نظام تصميم موحّد (خلفية هادية + أسطح بيضاء + تايبوغرافي محترم) =====
    بيتحمّل بعد style.css وبيعدّل الشكل من غير ما يلمس المنطق. */
@@ -598,6 +598,33 @@ html[data-theme=dark] .label, html[data-theme=dark] .note, html[data-theme=dark]
 .pietotal small{font-weight:400;font-size:10.5px;color:var(--ink3)}
 .legend small.lgpct{color:var(--ink3);font-size:11px;margin-inline-start:7px;opacity:.85}
 
+/* ---------- v93: أيقونات ثلاثية الأبعاد في الشريط السفلي والرئيسية ---------- */
+.tabbar{ z-index:1000 !important; }
+.navtab{ --c1:#5fd0a6; --c2:#1f8d69; position:relative; }
+.navtab[data-tab=money]{ --c1:#f0c066; --c2:#a8741f; }
+.navtab[data-tab=faith]{ --c1:#6fc7d8; --c2:#23788f; }
+.navtab[data-tab=health]{ --c1:#f08aa0; --c2:#b83a5a; }
+.navtab[data-tab=more]{ --c1:#a99be0; --c2:#5a4c9a; }
+.navtab .svgic{
+  width:34px !important; height:34px !important; padding:7px; box-sizing:border-box; border-radius:11px; opacity:1 !important;
+  color:rgba(255,255,255,.92) !important; stroke-width:1.9;
+  background:linear-gradient(165deg, rgba(255,255,255,.38) 0%, rgba(255,255,255,0) 46%), linear-gradient(160deg, color-mix(in srgb,var(--c1) 55%, #8a9490), color-mix(in srgb,var(--c2) 55%, #5d6663));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.55), inset 0 -3px 5px rgba(0,0,0,.22), 0 3px 5px -1px rgba(0,0,0,.30);
+  filter:drop-shadow(0 1px 0 rgba(0,0,0,.18)); transition:transform .16s ease, box-shadow .16s ease;
+}
+.navtab[aria-pressed=true] .svgic{
+  transform:translateY(-4px) scale(1.08) !important; color:#fff !important;
+  background:linear-gradient(165deg, rgba(255,255,255,.55) 0%, rgba(255,255,255,0) 48%), linear-gradient(160deg, var(--c1), var(--c2));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.8), inset 0 -3px 6px rgba(0,0,0,.25), 0 9px 12px -4px color-mix(in srgb,var(--c2) 70%, #000), 0 0 14px -2px var(--c1);
+}
+.navtab[aria-pressed=true] .lbl{ font-weight:700; }
+.navtab{ min-height:58px !important; }
+.appbtn .appic{
+  background-image:linear-gradient(165deg, rgba(255,255,255,.34) 0%, rgba(255,255,255,0) 48%) !important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.6), inset 0 -3px 6px rgba(0,0,0,.20), 0 5px 8px -3px rgba(0,0,0,.35) !important;
+  filter:drop-shadow(0 1px 0 rgba(0,0,0,.15));
+}
+
 </style>
 </head>
 <body>
@@ -617,22 +644,22 @@ html[data-theme=dark] .label, html[data-theme=dark] .note, html[data-theme=dark]
 </main>
 <script>window.addEventListener("error",function(e){var s=document.getElementById("sections");if(s&&s.children.length<2)s.innerHTML="<p style=\"padding:16px;direction:ltr;font:14px monospace\">Error: "+(e.message||"")+" "+(e.filename||"")+":"+(e.lineno||"")+"</p>"});</script>
 <noscript><p style="padding:16px">الموقع محتاج جافاسكريبت يشتغل.</p></noscript>
-<script defer src="config.js?v=92"></script>
-<script defer src="adhkar.js?v=92"></script>
-<script defer src="quran.js?v=92"></script>
-<script defer src="quran-2.js?v=92"></script>
-<script defer src="quran-3.js?v=92"></script>
-<script defer src="quran-4.js?v=92"></script>
-<script defer src="quran-5.js?v=92"></script>
-<script defer src="quran-6.js?v=92"></script>
-<script defer src="quran-7.js?v=92"></script>
-<script defer src="quran-8.js?v=92"></script>
-<script defer src="games.js?v=92"></script>
-<script defer src="photo.js?v=92"></script>
-<script defer src="books.js?v=92"></script>
-<script defer src="library.js?v=92"></script>
-<script defer src="app.js?v=92"></script>
-<script defer src="ai.js?v=92"></script>
+<script defer src="config.js?v=93"></script>
+<script defer src="adhkar.js?v=93"></script>
+<script defer src="quran.js?v=93"></script>
+<script defer src="quran-2.js?v=93"></script>
+<script defer src="quran-3.js?v=93"></script>
+<script defer src="quran-4.js?v=93"></script>
+<script defer src="quran-5.js?v=93"></script>
+<script defer src="quran-6.js?v=93"></script>
+<script defer src="quran-7.js?v=93"></script>
+<script defer src="quran-8.js?v=93"></script>
+<script defer src="games.js?v=93"></script>
+<script defer src="photo.js?v=93"></script>
+<script defer src="books.js?v=93"></script>
+<script defer src="library.js?v=93"></script>
+<script defer src="app.js?v=93"></script>
+<script defer src="ai.js?v=93"></script>
 <script>
 // ui.js — تصليحات صغيرة للواجهة (v61): تظبيط التاب النشط في الشريط السفلي
 (function () {
@@ -727,22 +754,22 @@ html[data-theme=dark] .label, html[data-theme=dark] .note, html[data-theme=dark]
 })();
 
 </script>
-<script defer src="cal.js?v=92"></script>
-<script defer src="tasks2.js?v=92"></script>
-<script defer src="notes2.js?v=92"></script>
-<script defer src="planner2.js?v=92"></script>
-<script defer src="libcat.js?v=92"></script>
-<script defer src="gsearch.js?v=92"></script>
-<script defer src="privacy.js?v=92"></script>
-<script defer src="leagues.js?v=92"></script>
-<script defer src="today.js?v=92"></script>
-<script defer src="pie2.js?v=92"></script>
-<script defer src="bonus83.js?v=92"></script>
-<script defer src="fixtures84.js?v=92"></script>
-<script defer src="khatma87.js?v=92"></script>
-<script defer src="jumaa88.js?v=92"></script>
-<script defer src="water89.js?v=92"></script>
-<script defer src="area91.js?v=92"></script>
-<script defer src="voice92.js?v=92"></script>
+<script defer src="cal.js?v=93"></script>
+<script defer src="tasks2.js?v=93"></script>
+<script defer src="notes2.js?v=93"></script>
+<script defer src="planner2.js?v=93"></script>
+<script defer src="libcat.js?v=93"></script>
+<script defer src="gsearch.js?v=93"></script>
+<script defer src="privacy.js?v=93"></script>
+<script defer src="leagues.js?v=93"></script>
+<script defer src="today.js?v=93"></script>
+<script defer src="pie2.js?v=93"></script>
+<script defer src="bonus83.js?v=93"></script>
+<script defer src="fixtures84.js?v=93"></script>
+<script defer src="khatma87.js?v=93"></script>
+<script defer src="jumaa88.js?v=93"></script>
+<script defer src="water89.js?v=93"></script>
+<script defer src="unify93.js?v=93"></script>
+<script defer src="voice92.js?v=93"></script>
 </body>
 </html>
