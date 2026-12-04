@@ -454,5 +454,42 @@ html[data-theme=dark] .menubtn.appbtn{ box-shadow:0 10px 26px -18px rgba(0,0,0,.
 <script defer src="library.js?v=64"></script>
 <script defer src="app.js?v=64"></script>
 <script defer src="ai.js?v=64"></script>
+<script>
+// ui.js — تصليحات صغيرة للواجهة (v61): تظبيط التاب النشط في الشريط السفلي
+(function () {
+  function fix() {
+    try {
+      if (typeof menuMode === 'undefined' || !menuMode || !currentSection) return;
+      var area = (typeof areaOf === 'function') ? areaOf(currentSection) : null;
+      var bar = document.querySelector('.tabbar');
+      if (!area || !bar) return;
+      var tabs = [].slice.call(bar.querySelectorAll('.navtab'));
+      if (!tabs.some(function (t) { return t.dataset.tab === area; })) return;
+      tabs.forEach(function (t) { t.setAttribute('aria-pressed', String(t.dataset.tab === area)); });
+    } catch (e) {}
+  }
+  function patch() {
+    var orig = window.paint;
+    if (typeof orig !== 'function' || orig.__patched) return;
+    var wrapped = function () { var r = orig.apply(this, arguments); fix(); return r; };
+    wrapped.__patched = true;
+    window.paint = wrapped;
+    fix();
+  }
+  function defaultDark() {
+    try {
+      var pfx = (typeof PFX !== 'undefined') ? PFX : 'mk.';
+      if (localStorage.getItem(pfx + 'theme') === null) {
+        localStorage.setItem(pfx + 'theme', JSON.stringify({ dark: true }));
+        document.documentElement.dataset.theme = 'dark';
+      }
+    } catch (e) {}
+  }
+  defaultDark();
+  document.addEventListener('DOMContentLoaded', function () { defaultDark(); patch(); });
+  window.addEventListener('load', function () { patch(); fix(); });
+})();
+
+</script>
 </body>
 </html>
