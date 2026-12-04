@@ -16,6 +16,11 @@
     return s;
   }
   function save(s) { store.set('hifz', s); }
+  function refresh() {
+    var old = document.getElementById('hifz');
+    var fresh = hifzSec();
+    if (old && old.parentNode) old.parentNode.replaceChild(fresh, old);
+  }
   function surah(n) {
     var q = window.QURAN && window.QURAN.surahs ? window.QURAN.surahs : [];
     for (var i = 0; i < q.length; i++) if (q[i] && q[i].n === n) return q[i];
@@ -43,7 +48,7 @@
       var on = n === s.s;
       return h('button', {
         type: 'button', class: 'chip' + (on ? ' on' : ''),
-        onclick: function () { var z = db(); z.s = n; z.a = 0; z.rep = 0; save(z); draw(); }
+        onclick: function () { var z = db(); z.s = n; z.a = 0; z.rep = 0; save(z); refresh(); }
       }, (x ? x.name : num(n)));
     }));
 
@@ -70,7 +75,7 @@
               z.rep++;
               if (z.rep >= REP) z.done[z.s + ':' + (z.a + 1)] = 1;
             }
-            save(z); draw();
+            save(z); refresh();
           }
         }, s.rep >= REP ? 'كرر تاني من الأول' : 'كررت — كمّل'),
         h('button', {
@@ -78,12 +83,12 @@
           onclick: function () {
             var z = db();
             z.a = (z.a + 1) % ayat.length; z.rep = 0;
-            save(z); draw();
+            save(z); refresh();
           }
         }, 'الآية اللي بعدها'),
         h('button', {
           type: 'button', class: 'btn',
-          onclick: function () { var z = db(); z.a = (z.a - 1 + ayat.length) % ayat.length; z.rep = 0; save(z); draw(); }
+          onclick: function () { var z = db(); z.a = (z.a - 1 + ayat.length) % ayat.length; z.rep = 0; save(z); refresh(); }
         }, 'اللي قبلها')),
       h('p', { class: 'note' }, 'حفظت ' + num(doneCount) + ' آية لحد دلوقتي. الحفظ والتكرار بيتسجلوا على جهازك بس.'),
       h('p', { class: 'note' }, 'النص: مشروع تنزيل (tanzil.net) — رواية عثمانية، رخصة CC BY 3.0، من غير تعديل. ', h('a', { href: 'https://tanzil.net/docs/text_license', target: '_blank', rel: 'noopener', style: 'text-decoration:underline' }, 'رخصة النص')));
