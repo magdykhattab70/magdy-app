@@ -81,7 +81,7 @@
         idbDel(it.id).then(function () { toast('اتمسحت'); closeViewer(); refresh(); });
       } }, 'امسح الصورة');
       viewer = h('div', {
-        style: 'position:fixed;inset:0;background:rgba(0,0,0,.88);z-index:60;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:18px',
+        style: 'position:fixed;inset:0;background:rgba(0,0,0,.88);z-index:1200;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:18px',
         onclick: function (e) { if (e.target === viewer) closeViewer(); }
       },
         h('img', { src: it.img, alt: '', style: 'max-width:100%;max-height:70vh;border-radius:12px;object-fit:contain' }),
