@@ -161,31 +161,41 @@
   }
 
   // ---------- ٥) أطبخ إيه النهارده ----------
+  var cookOpen = false; // v122: خانة اختيار المكونات ورا زرار — الاقتراح الجاهز هو الأساسي
   function kcook() {
     var d = db(), out = [];
     var names = BASE.concat(d.pan.map(function (p) { return p.t; }));
     var uniq = [];
     names.forEach(function (n) { if (uniq.indexOf(n) < 0) uniq.push(n); });
     var sel = (d.cook || []).slice();
-    out.push(h('p', { class: 'note' }, 'اختار اللي موجود عندك، وهنجيب لك أفكار بسيطة.'));
-    out.push(h('div', { class: 'tkfilter', style: 'flex-wrap:wrap;white-space:normal' }, uniq.map(function (n) {
-      return h('button', { type: 'button', class: 'subtab', 'aria-pressed': String(sel.indexOf(n) >= 0), onclick: function () {
-        var i = sel.indexOf(n); if (i >= 0) sel.splice(i, 1); else sel.push(n);
-        var z = db(); z.cook = sel; save(z); redraw('kcook');
-      } }, n);
-    })));
-    var picks = IDEAS.map(function (x) {
-      var hits = x.need.filter(function (n) { return sel.indexOf(n) >= 0; }).length;
-      return { x: x, s: sel.length ? hits / x.need.length : 0 };
-    }).filter(function (p) { return sel.length ? p.s > 0 : true; }).sort(function (a, b) { return b.s - a.s; }).slice(0, 3);
-    out.push(h('p', { class: 'label' }, sel.length ? 'أفكار من اللي اختارته' : 'أفكار عامة'));
-    if (!picks.length) out.push(empty('مفيش فكرة من اللي اختارته. جرّب حاجات أكتر.'));
-    picks.forEach(function (p) {
-      out.push(card(p.x.n, h('p', { class: 'note' }, p.x.h),
-        h('div', { class: 'lc-row' }, btn('سجّلها في وصفاتي', function () {
-          var z = db(); z.rec.push({ id: 'r' + Date.now(), t: p.x.n, ing: p.x.need.join('\n'), st: p.x.h }); save(z); toast('اتسجلت في وصفاتي');
-        }))));
-    });
+    out.push(h('div', { class: 'lc-row' },
+      btn(cookOpen ? 'قفل اختيار المكونات' : 'اختار من اللي عندك' + (sel.length ? ' (' + num(sel.length) + ')' : ''), function () { cookOpen = !cookOpen; redraw('kcook'); }, true),
+      (!cookOpen && sel.length) ? btn('امسح الاختيار', function () { var z = db(); z.cook = []; save(z); redraw('kcook'); }) : null));
+    if (cookOpen) {
+      out.push(h('p', { class: 'note' }, 'اختار اللي موجود عندك، وهنجيب لك أفكار بسيطة.'));
+      out.push(h('div', { class: 'tkfilter', style: 'flex-wrap:wrap;white-space:normal' }, uniq.map(function (n) {
+        return h('button', { type: 'button', class: 'subtab', 'aria-pressed': String(sel.indexOf(n) >= 0), onclick: function () {
+          var i = sel.indexOf(n); if (i >= 0) sel.splice(i, 1); else sel.push(n);
+          var z = db(); z.cook = sel; save(z); redraw('kcook');
+        } }, n);
+      })));
+    } else if (sel.length) {
+      out.push(h('p', { class: 'note' }, 'مختار: ' + sel.join('، ')));
+    }
+    if (cookOpen || sel.length) {
+      var picks = IDEAS.map(function (x) {
+        var hits = x.need.filter(function (n) { return sel.indexOf(n) >= 0; }).length;
+        return { x: x, s: sel.length ? hits / x.need.length : 0 };
+      }).filter(function (p) { return sel.length ? p.s > 0 : true; }).sort(function (a, b) { return b.s - a.s; }).slice(0, 3);
+      out.push(h('p', { class: 'label' }, sel.length ? 'أفكار من اللي اختارته' : 'أفكار عامة'));
+      if (!picks.length) out.push(empty('مفيش فكرة من اللي اختارته. جرّب حاجات أكتر.'));
+      picks.forEach(function (p) {
+        out.push(card(p.x.n, h('p', { class: 'note' }, p.x.h),
+          h('div', { class: 'lc-row' }, btn('سجّلها في وصفاتي', function () {
+            var z = db(); z.rec.push({ id: 'r' + Date.now(), t: p.x.n, ing: p.x.need.join('\n'), st: p.x.h }); save(z); toast('اتسجلت في وصفاتي');
+          }))));
+      });
+    }
     return out;
   }
 
