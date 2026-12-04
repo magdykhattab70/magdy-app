@@ -32,9 +32,13 @@ BUILTIN.ai = () => {
     h('p', { class: 'note' }, 'رد آلي، راجعه قبل ما تعتمد عليه، خصوصًا في الصحة والفلوس.'));
   const viaWorker = async (q) => {
     const r = await fetch(WORKER, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ prompt: q }) });
-    const j = await r.json();
-    if (!j || !j.text) throw new Error('empty');
-    return j.text;
+    let j = null;
+    try { j = await r.json(); } catch (e) { j = null; }
+    if (j && j.text) return j.text;
+    const err = new Error('worker');
+    err.msg = (j && (j.message || '')) || '';
+    err.code = (j && j.error) || '';
+    throw err;
   };
   const viaGemini = async (q, k) => {
     const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent', {
@@ -51,12 +55,13 @@ BUILTIN.ai = () => {
     const q = ta.value.trim().slice(0, 2000);
     if (!q) return;
     out.replaceChildren(h('p', { class: 'note' }, 'بفكر...'));
-    try { show(await viaWorker(q)); return; } catch (e) { /* جرّب المفتاح الشخصي لو موجود */ }
+    let why = '';
+    try { show(await viaWorker(q)); return; } catch (e) { why = (e && e.msg) || ''; }
     const k = localStorage.getItem(KEY);
     if (k) {
       try { show(await viaGemini(q, k)); return; } catch (e) { /* تحت */ }
     }
-    out.replaceChildren(h('p', { class: 'note' }, 'المساعد مش راضي يرد دلوقتي. الخدمة المجانية ليها حد يومي، جرّب تاني بعد شوية.'));
+    out.replaceChildren(h('p', { class: 'note' }, why || 'المساعد مش راضي يرد دلوقتي. الخدمة المجانية ليها حد يومي، جرّب تاني بعد شوية.'));
   };
   wrap.append(
     h('p', { class: 'note' }, 'مساعد بيرد ويلخص ويشرح بالعربي، مجاني وبيشتغل من غير أي إعداد. السؤال بيتبعت لخدمة Cloudflare AI. لو الحد اليومي خلص، تقدر تحط مفتاح Gemini مجاني بتاعك كبديل اختياري، وبيفضل على جهازك.'),
