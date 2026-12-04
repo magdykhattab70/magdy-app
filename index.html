@@ -15,7 +15,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=69">
+<link rel="stylesheet" href="style.css?v=70">
 <style>
 /* ===== polish.css — v61: نظام تصميم موحّد (خلفية هادية + أسطح بيضاء + تايبوغرافي محترم) =====
    بيتحمّل بعد style.css وبيعدّل الشكل من غير ما يلمس المنطق. */
@@ -503,6 +503,27 @@ html[data-theme=dark] .label, html[data-theme=dark] .note, html[data-theme=dark]
 .upd{font-size:12px;color:var(--ink2);flex:0 0 auto}
 .upt{font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
+/* ===== وحدة المهام ===== */
+.tkgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px}
+.tkadd{display:flex;flex-direction:column;gap:8px}
+.tkadd2{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.tkin{flex:1 1 auto;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--surf);color:var(--ink);font:inherit;font-size:14.5px;min-width:0}
+.tkin-d{flex:0 0 150px}
+.tkprrow{display:flex;gap:6px}
+.tkpri{border:1px solid var(--line);background:var(--surf);color:var(--ink2);font:inherit;font-size:12.5px;padding:8px 12px;border-radius:99px}
+.tkpri[aria-pressed=true]{background:var(--teal);color:#fff;border-color:transparent;font-weight:600}
+.tkfilter{display:flex;gap:6px;overflow-x:auto;margin:12px 0 6px;padding-bottom:4px;scrollbar-width:none}
+.tkrow{display:flex;align-items:flex-start;gap:10px;padding:11px 0;border-bottom:1px solid var(--line2)}
+.tkrow.done .tkmain b{text-decoration:line-through;color:var(--ink3)}
+.tkchk{flex:0 0 24px;width:24px;height:24px;border-radius:8px;border:1.5px solid var(--line);background:transparent;color:#fff;display:grid;place-items:center;font-size:14px;padding:0}
+.tkchk[aria-pressed=true]{background:var(--teal);border-color:transparent}
+.tkmain{flex:1 1 auto;min-width:0}
+.tkmain b{font-weight:600;font-size:14.5px;display:block;overflow-wrap:anywhere}
+.tkmeta{display:flex;gap:6px;flex-wrap:wrap;margin-top:3px}
+.tkflag{font-size:11.5px;color:var(--ink2);background:var(--surf2);border:1px solid var(--line2);padding:1px 7px;border-radius:99px}
+.tkflag.high,.tkflag.late{color:#e5534b;border-color:rgba(229,83,75,.4)}
+.tkdel{border:0;background:transparent;color:var(--ink3);font:inherit;font-size:12.5px;padding:4px}
+
 </style>
 </head>
 <body>
@@ -522,22 +543,22 @@ html[data-theme=dark] .label, html[data-theme=dark] .note, html[data-theme=dark]
 </main>
 <script>window.addEventListener("error",function(e){var s=document.getElementById("sections");if(s&&s.children.length<2)s.innerHTML="<p style=\"padding:16px;direction:ltr;font:14px monospace\">Error: "+(e.message||"")+" "+(e.filename||"")+":"+(e.lineno||"")+"</p>"});</script>
 <noscript><p style="padding:16px">الموقع محتاج جافاسكريبت يشتغل.</p></noscript>
-<script defer src="config.js?v=69"></script>
-<script defer src="adhkar.js?v=69"></script>
-<script defer src="quran.js?v=69"></script>
-<script defer src="quran-2.js?v=69"></script>
-<script defer src="quran-3.js?v=69"></script>
-<script defer src="quran-4.js?v=69"></script>
-<script defer src="quran-5.js?v=69"></script>
-<script defer src="quran-6.js?v=69"></script>
-<script defer src="quran-7.js?v=69"></script>
-<script defer src="quran-8.js?v=69"></script>
-<script defer src="games.js?v=69"></script>
-<script defer src="photo.js?v=69"></script>
-<script defer src="books.js?v=69"></script>
-<script defer src="library.js?v=69"></script>
-<script defer src="app.js?v=69"></script>
-<script defer src="ai.js?v=69"></script>
+<script defer src="config.js?v=70"></script>
+<script defer src="adhkar.js?v=70"></script>
+<script defer src="quran.js?v=70"></script>
+<script defer src="quran-2.js?v=70"></script>
+<script defer src="quran-3.js?v=70"></script>
+<script defer src="quran-4.js?v=70"></script>
+<script defer src="quran-5.js?v=70"></script>
+<script defer src="quran-6.js?v=70"></script>
+<script defer src="quran-7.js?v=70"></script>
+<script defer src="quran-8.js?v=70"></script>
+<script defer src="games.js?v=70"></script>
+<script defer src="photo.js?v=70"></script>
+<script defer src="books.js?v=70"></script>
+<script defer src="library.js?v=70"></script>
+<script defer src="app.js?v=70"></script>
+<script defer src="ai.js?v=70"></script>
 <script>
 // ui.js — تصليحات صغيرة للواجهة (v61): تظبيط التاب النشط في الشريط السفلي
 (function () {
@@ -611,6 +632,7 @@ html[data-theme=dark] .label, html[data-theme=dark] .note, html[data-theme=dark]
 })();
 
 </script>
-<script defer src="cal.js?v=69"></script>
+<script defer src="cal.js?v=70"></script>
+<script defer src="tasks2.js?v=70"></script>
 </body>
 </html>
