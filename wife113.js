@@ -75,7 +75,7 @@
     var d = store.get(KEY, null);
     if (!d || typeof d !== 'object') d = {};
     d.dates = d.dates || []; d.loves = d.loves || []; d.gifts = d.gifts || [];
-    d.msgs = d.msgs || []; d.sur = d.sur || []; d.touch = d.touch || {};
+    d.msgs = d.msgs || []; d.sur = d.sur || []; d.touch = d.touch || {}; d.out = d.out || {};
     return d;
   }
   function save(d) { store.set(KEY, d); }
