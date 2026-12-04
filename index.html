@@ -15,7 +15,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=64">
+<link rel="stylesheet" href="style.css?v=65">
 <style>
 /* ===== polish.css — v61: نظام تصميم موحّد (خلفية هادية + أسطح بيضاء + تايبوغرافي محترم) =====
    بيتحمّل بعد style.css وبيعدّل الشكل من غير ما يلمس المنطق. */
@@ -419,6 +419,57 @@ html[data-theme=dark] .menubtn.appbtn{ box-shadow:0 10px 26px -18px rgba(0,0,0,.
 #homeapps h2{ font-size:26px !important; font-weight:700 !important; letter-spacing:-.6px; margin:0 2px 14px !important; }
 #homeapps > .note{ display:none; }
 
+/* ============ v65: نفس لغة App Store جوه الشاشات الداخلية ============ */
+/* عنوان القسم الكبير + زر رجوع دائري */
+.backrow{
+  display:flex; align-items:center; gap:12px; margin:6px 2px 10px;
+  position:sticky; top:0; z-index:6; padding:8px 2px;
+  background:color-mix(in srgb, var(--canvas) 88%, transparent);
+  -webkit-backdrop-filter:blur(18px) saturate(1.4); backdrop-filter:blur(18px) saturate(1.4);
+}
+.backrow b{ font-size:28px !important; font-weight:700 !important; letter-spacing:-.8px; color:var(--ink); }
+.backrow .btn, .backrow button{
+  min-height:36px !important; min-width:36px; padding:0 14px !important; border-radius:999px !important;
+  background:var(--surf) !important; color:var(--teal) !important; font-weight:600 !important; font-size:13.5px !important;
+  box-shadow:none !important; border:1px solid var(--line2) !important;
+}
+html[data-theme=dark] .backrow .btn, html[data-theme=dark] .backrow button{ background:#1c1c1e !important; color:#4fbf95 !important; border-color:rgba(255,255,255,.08) !important; }
+
+/* التابات: المختار أبيض واضح */
+.subtab{ border:1px solid var(--line2) !important; }
+.subtab[aria-pressed=true]{ background:var(--ink) !important; color:var(--canvas) !important; border-color:transparent !important; }
+html[data-theme=dark] .subtab{ background:#1c1c1e !important; color:var(--ink2) !important; }
+html[data-theme=dark] .subtab[aria-pressed=true]{ background:#f2f2f7 !important; color:#000 !important; }
+
+/* كروت داخلية أوسع شوية */
+#appview .card{ border-radius:22px !important; padding:18px 16px !important; margin:12px 0 !important; }
+#appview .appinner{ padding:0 16px 130px !important; }
+
+/* إحصاءات وأسطح ثانوية أوضح في الغامق */
+html[data-theme=dark] .stat, html[data-theme=dark] .stepval, html[data-theme=dark] .tile, html[data-theme=dark] .treestrip{ background:#2c2c2e !important; color:var(--ink) !important; }
+html[data-theme=dark] input[type=text], html[data-theme=dark] input[type=number], html[data-theme=dark] input[type=password], html[data-theme=dark] textarea, html[data-theme=dark] select{ background:#2c2c2e !important; color:var(--ink) !important; }
+html[data-theme=dark] .btn{ background:#2c2c2e !important; color:var(--ink) !important; }
+html[data-theme=dark] .btn.main{ background:linear-gradient(180deg,#2f9e77,#1f7a58) !important; color:#fff !important; }
+
+/* فواصل أرق في الغامق + صفوف أوسع */
+html[data-theme=dark] .row, html[data-theme=dark] .goal, html[data-theme=dark] .check, html[data-theme=dark] .chap, html[data-theme=dark] .dhikr{ border-bottom-color:rgba(255,255,255,.08) !important; }
+.row, .check{ padding-top:16px; padding-bottom:16px; }
+
+/* زر الإضافة: أخضر واضح */
+#fab, .fab{
+  background:linear-gradient(180deg,#2f9e77,#1f7a58) !important; color:#fff !important;
+  border:0 !important; width:56px !important; height:56px !important; border-radius:50% !important;
+  box-shadow:0 8px 22px -10px rgba(0,0,0,.7) !important;
+}
+
+/* المخططات والأشرطة */
+html[data-theme=dark] .bar{ background:rgba(255,255,255,.10) !important; }
+html[data-theme=dark] .callout{ background:#2c2c2e !important; border:0 !important; color:var(--ink) !important; }
+html[data-theme=dark] .label, html[data-theme=dark] .note, html[data-theme=dark] label.f, html[data-theme=dark] div.f{ color:var(--ink2) !important; }
+
+/* عنوان القسم الكبير في شاشات الأقسام */
+#areaTitle{ font-size:30px; font-weight:700; letter-spacing:-1px; margin:12px 2px 10px; color:var(--ink); }
+
 </style>
 </head>
 <body>
@@ -438,22 +489,22 @@ html[data-theme=dark] .menubtn.appbtn{ box-shadow:0 10px 26px -18px rgba(0,0,0,.
 </main>
 <script>window.addEventListener("error",function(e){var s=document.getElementById("sections");if(s&&s.children.length<2)s.innerHTML="<p style=\"padding:16px;direction:ltr;font:14px monospace\">Error: "+(e.message||"")+" "+(e.filename||"")+":"+(e.lineno||"")+"</p>"});</script>
 <noscript><p style="padding:16px">الموقع محتاج جافاسكريبت يشتغل.</p></noscript>
-<script defer src="config.js?v=64"></script>
-<script defer src="adhkar.js?v=64"></script>
-<script defer src="quran.js?v=64"></script>
-<script defer src="quran-2.js?v=64"></script>
-<script defer src="quran-3.js?v=64"></script>
-<script defer src="quran-4.js?v=64"></script>
-<script defer src="quran-5.js?v=64"></script>
-<script defer src="quran-6.js?v=64"></script>
-<script defer src="quran-7.js?v=64"></script>
-<script defer src="quran-8.js?v=64"></script>
-<script defer src="games.js?v=64"></script>
-<script defer src="photo.js?v=64"></script>
-<script defer src="books.js?v=64"></script>
-<script defer src="library.js?v=64"></script>
-<script defer src="app.js?v=64"></script>
-<script defer src="ai.js?v=64"></script>
+<script defer src="config.js?v=65"></script>
+<script defer src="adhkar.js?v=65"></script>
+<script defer src="quran.js?v=65"></script>
+<script defer src="quran-2.js?v=65"></script>
+<script defer src="quran-3.js?v=65"></script>
+<script defer src="quran-4.js?v=65"></script>
+<script defer src="quran-5.js?v=65"></script>
+<script defer src="quran-6.js?v=65"></script>
+<script defer src="quran-7.js?v=65"></script>
+<script defer src="quran-8.js?v=65"></script>
+<script defer src="games.js?v=65"></script>
+<script defer src="photo.js?v=65"></script>
+<script defer src="books.js?v=65"></script>
+<script defer src="library.js?v=65"></script>
+<script defer src="app.js?v=65"></script>
+<script defer src="ai.js?v=65"></script>
 <script>
 // ui.js — تصليحات صغيرة للواجهة (v61): تظبيط التاب النشط في الشريط السفلي
 (function () {
@@ -468,13 +519,26 @@ html[data-theme=dark] .menubtn.appbtn{ box-shadow:0 10px 26px -18px rgba(0,0,0,.
       tabs.forEach(function (t) { t.setAttribute('aria-pressed', String(t.dataset.tab === area)); });
     } catch (e) {}
   }
+  function ensureTitle() {
+    try {
+      var mainEl = document.querySelector('main'); if (!mainEl) return;
+      var isMenu = (typeof menuMode !== 'undefined') && menuMode;
+      var area = (typeof currentArea !== 'undefined') ? currentArea : null;
+      var label = null;
+      if (!isMenu && area && area !== 'home' && area !== 'more' && typeof titleOf === 'function') label = titleOf(area);
+      var t = document.getElementById('areaTitle');
+      if (!label) { if (t && t.parentNode) t.parentNode.removeChild(t); return; }
+      if (!t) { t = document.createElement('h1'); t.id = 'areaTitle'; mainEl.insertBefore(t, mainEl.firstChild); }
+      if (t.textContent !== label) t.textContent = label;
+    } catch (e) {}
+  }
   function patch() {
     var orig = window.paint;
     if (typeof orig !== 'function' || orig.__patched) return;
-    var wrapped = function () { var r = orig.apply(this, arguments); fix(); return r; };
+    var wrapped = function () { var r = orig.apply(this, arguments); fix(); ensureTitle(); return r; };
     wrapped.__patched = true;
     window.paint = wrapped;
-    fix();
+    fix(); ensureTitle();
   }
   function defaultDark() {
     try {
