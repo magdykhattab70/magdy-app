@@ -273,7 +273,7 @@
       if (PB.msg) kids.push(h('p', { class: 'note', style: 'text-align:center' }, PB.msg));
       if (PB.err) kids.push(h('p', { class: 'note' }, PB.err));
       else if (!PB.pages.length) kids.push(h('p', { class: 'note' }, 'بيتحمّل الكتاب…'));
-      else kids.push(pagerView());
+      else { kids.push(pagerView()); kids.push(h('div', { class: 'shbar', style: 'justify-content:center;gap:10px' }, btn('‹ السابقة', function () { turn(-1); }), btn('التالية ›', function () { turn(1); }, true))); }
       if (!PB.allDone && PB.pages.length) kids.push(h('p', { class: 'note', id: 'pgload', style: 'text-align:center' }, 'بنجهّز باقي الكتاب… ' + fmtN(PB.got) + '/' + fmtN(PB.need) + ' جزء'));
       kids.push(h('p', { class: 'note' }, PB.book && PB.book.hid ? 'المصدر: مؤسسة هنداوي، «' + PB.book.title + '»، hindawi.org/books/' + PB.book.hid + '، الترخيص في صفحة الكتاب. مكانك بيتحفظ لوحده.' : 'المصدر: ويكي مصدر العربية (ويكيميديا)، «' + (PB.book ? PB.book.title : '') + '»، محتوى حر. مكانك بيتحفظ لوحده.'));
     } else if (S.view === 'book') {
