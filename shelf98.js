@@ -3,7 +3,6 @@
   'use strict';
   var D = window.SHELF_DATA || { books: [], novels: [], stories: [], plays: [], stats: {} };
   var WA = 'https://ar.wikisource.org/w/api.php?origin=*&format=json&';
-  var CATS = [['روايات', 'روايات'], ['قصص', 'قصص'], ['مسرحيات', 'مسرحيات'], ['شعر', 'شعر'], ['دواوين شعر', 'دواوين شعر'], ['تاريخ', 'تاريخ'], ['تراجم', 'تراجم'], ['رحلات', 'رحلات'], ['جغرافيا', 'جغرافيا'], ['فلسفة', 'فلسفة'], ['علوم', 'علوم'], ['رياضيات', 'رياضيات'], ['طب', 'طب'], ['فقه', 'فقه'], ['لغة', 'لغة'], ['نحو', 'نحو'], ['أدب', 'أدب'], ['مقالات', 'مقالات'], ['كتب', 'كتب']];
   var GR = { m: 'مجلات ودوريات', d: 'دين وفقه وحديث', h: 'تاريخ وسير', a: 'أدب', o: 'كتب متنوعة' };
   var PAL = [['#1f6f5b', '#0e3b30'], ['#8a5a2b', '#43280f'], ['#3f5aa0', '#1c2a58'], ['#8c3b57', '#4a1a2c'], ['#5b4a99', '#2a2058'], ['#2f7d8a', '#123f47'], ['#7a6a22', '#3a3210'], ['#a0452f', '#541f12']];
   var S = { tab: 'novels', g: '', cat: 'روايات', q: '', docs: [], cont: '', done: true, busy: false, err: '', view: 'list', book: null, chs: [], ci: 0, pages: [], pi: 0, text: null, rerr: '', loadedFor: '' };
@@ -33,22 +32,12 @@
   function item(t, kind, extra) { var o = { w: 1, key: t, title: t, kind: kind }; if (extra) for (var k in extra) o[k] = extra[k]; return o; }
   function listFor() {
     if (S.tab === 'novels') return D.novels.map(function (n) { return item(n[0], 'رواية', { author: n[1], lic: n[2] }); });
-    if (S.tab === 'stories') return D.stories.map(function (t) { return item(t, 'قصص وحكايات'); }).concat(D.plays.map(function (t) { return item(t, 'مسرحية'); }));
+    if (S.tab === 'stories') return D.stories.map(function (t) { return item(t[0], 'قصص وحكايات', { lic: t[1] }); }).concat(D.plays.map(function (t) { return item(t[0], 'مسرحية', { lic: t[1] }); }));
     if (S.tab === 'books') {
       var q = S.q.trim();
-      return D.books.filter(function (b) { return (!S.g || b[2] === S.g) && (!q || b[0].indexOf(q) >= 0); }).map(function (b) { return item(b[0], GR[b[2]], { parts: b[1] }); });
+      return D.books.filter(function (b) { return (!S.g || b[2] === S.g) && (!q || b[0].indexOf(q) >= 0); }).map(function (b) { return item(b[0], GR[b[2]], { parts: b[1], lic: b[3] }); });
     }
     return [];
-  }
-  function loadCat(more) {
-    if (S.busy) return; S.busy = true; S.err = ''; if (!more) { S.docs = []; S.cont = ''; S.done = false; } draw();
-    var q = S.q.trim(), req;
-    if (q) req = wget({ action: 'query', list: 'search', srsearch: q, srnamespace: 0, srlimit: 30, sroffset: more ? S.docs.length : 0 }).then(function (d) { var r = d.query.search.filter(function (x) { return x.title.indexOf('/') < 0; }).map(function (x) { return item(x.title, 'نص'); }); S.done = d.query.search.length < 30; return r; });
-    else req = wget({ action: 'query', list: 'categorymembers', cmtitle: 'تصنيف:' + S.cat, cmlimit: 50, cmtype: 'page|subcat', cmnamespace: '0|14', cmcontinue: more ? S.cont : '' }).then(function (d) {
-      S.cont = d.continue ? d.continue.cmcontinue : ''; S.done = !S.cont;
-      return d.query.categorymembers.filter(function (x) { return x.ns === 14 || x.title.indexOf('/') < 0; }).map(function (x) { return x.ns === 14 ? { w: 1, cat: x.title.replace(/^[^:]+:/, ''), title: x.title.replace(/^[^:]+:/, ''), kind: 'قسم', key: x.title } : item(x.title, 'نص'); });
-    });
-    req.then(function (r) { r.forEach(function (x) { S.docs.push(x); }); S.busy = false; draw(); }).catch(function () { S.busy = false; S.err = 'ويكي مصدر مردّش دلوقتي. جرّب تاني.'; draw(); });
   }
   function prog() { return store.get('shelf', { pos: {}, fs: 20 }); }
   function pageText(t) {
@@ -83,7 +72,7 @@
     var n = S.ci + dir; if (!S.chs || n < 0 || n >= S.chs.length) return; S.jump = 1; savePos(); readCh(n);
   }
   function btn(t, f, main) { return h('button', { type: 'button', class: 'btn' + (main ? ' main' : ''), onclick: f }, t); }
-  function tabBtn(id, label) { return h('button', { type: 'button', class: 'subtab', 'aria-pressed': String(S.tab === id), onclick: function () { S.tab = id; S.q = ''; S.g = ''; if (id === 'browse') { S.cat = S.cat || 'روايات'; loadCat(); } else draw(); } }, label); }
+  function tabBtn(id, label) { return h('button', { type: 'button', class: 'subtab', 'aria-pressed': String(S.tab === id), onclick: function () { S.tab = id; S.q = ''; S.g = ''; draw(); } }, label); }
   function stats() {
     var nB = D.books.length, nN = D.novels.filter(function (n) { return n[0] !== 'الحجاب'; }).length;
     return h('div', { class: 'shstat' }, h('div', {}, h('b', {}, fmtN(nB)), h('small', {}, 'كتاب متعدد الأجزاء')), h('div', {}, h('b', {}, fmtN(D.novels.length)), h('small', {}, 'رواية')), h('div', {}, h('b', {}, fmtN(D.stories.length + D.plays.length)), h('small', {}, 'قصة ومسرحية')));
@@ -115,18 +104,16 @@
     } else {
       kids.push(stats());
       var inp = h('input', { type: 'search', placeholder: 'دوّر على كتاب', value: S.q, style: 'flex:1;min-width:0' });
-      var go = function () { S.q = inp.value; if (S.tab === 'browse') loadCat(); else draw(); };
+      var go = function () { S.q = inp.value; draw(); };
       inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') go(); });
       kids.push(h('div', { class: 'shbar' }, inp, btn('بحث', go, true)));
-      kids.push(h('div', { class: 'shl' }, tabBtn('novels', 'روايات'), tabBtn('stories', 'قصص ومسرحيات'), tabBtn('books', 'كتب'), tabBtn('browse', 'كل الأقسام')));
+      kids.push(h('div', { class: 'shl' }, tabBtn('novels', 'روايات'), tabBtn('stories', 'قصص ومسرحيات'), tabBtn('books', 'كتب')));
       if (S.tab === 'books') kids.push(h('div', { class: 'shl' }, [h('button', { type: 'button', class: 'subtab', 'aria-pressed': String(!S.g), onclick: function () { S.g = ''; draw(); } }, 'الكل')].concat(Object.keys(GR).map(function (k) { return h('button', { type: 'button', class: 'subtab', 'aria-pressed': String(S.g === k), onclick: function () { S.g = k; draw(); } }, GR[k]); }))));
-      if (S.tab === 'browse') kids.push(h('div', { class: 'shl' }, CATS.map(function (c) { return h('button', { type: 'button', class: 'subtab', 'aria-pressed': String(!S.q.trim() && S.cat === c[1]), onclick: function () { S.cat = c[1]; S.q = ''; loadCat(); } }, c[0]); })));
-      var items = S.tab === 'browse' ? S.docs : listFor();
-      kids.push(h('p', { class: 'note' }, S.tab === 'browse' ? (S.busy && !S.docs.length ? 'بيحمّل…' : S.err || ('معروض ' + fmtN(S.docs.length) + (S.q.trim() ? ' نتيجة بحث' : ' في «' + S.cat + '»') + (S.done ? '' : '، والباقي بـ«المزيد».'))) : 'العدد: ' + fmtN(items.length) + (S.tab === 'books' ? ' (كل كتاب ليه أجزاء تقراها بالترتيب)' : '')));
+      var items = listFor();
+      kids.push(h('p', { class: 'note' }, 'العدد: ' + fmtN(items.length) + (S.tab === 'books' ? ' (كل كتاب ليه أجزاء تقراها بالترتيب)' : '')));
       kids.push(h('div', { class: 'shg' }, items.map(function (x) {
-        return h('button', { type: 'button', class: 'shb', onclick: function () { if (x.cat) { S.cat = x.cat; S.q = ''; loadCat(); } else openBook(x); } }, cover(x), h('span', {}, x.parts ? fmtN(x.parts) + ' جزء' : x.cat ? 'قسم' : x.kind));
+        return h('button', { type: 'button', class: 'shb', onclick: function () { openBook(x); } }, cover(x), h('span', {}, x.parts ? fmtN(x.parts) + ' جزء' : x.kind));
       })));
-      if (S.tab === 'browse' && !S.done && S.docs.length) kids.push(btn(S.busy ? 'بيحمّل…' : 'المزيد', function () { loadCat(true); }));
       kids.push(h('p', { class: 'note' }, 'كل النصوص من ويكي مصدر العربية (ويكيميديا)، محتوى حر، وبتتحمّل من المصدر وقت الفتح. الأغلفة من عمل التطبيق. الروايات العربية الحديثة محمية بحقوق نشر فمش موجودة هنا.'));
     }
     root.replaceChildren.apply(root, kids);
