@@ -83,7 +83,8 @@
       '.shc i{display:block;width:28px;height:2px;background:rgba(255,255,255,.6);margin:6px auto}.shc b{font-size:13px;line-height:1.5;display:block;max-height:7.5em;overflow:hidden;position:relative}.shc small{font-size:10px;opacity:.85;position:relative}' +
       '.shb>span{display:block;font-size:11px;margin-top:5px;opacity:.75}.shbig{display:flex;gap:14px;align-items:flex-start;margin:10px 0}.shbig .shc{width:118px;flex:0 0 118px}' +
       '.shtx{white-space:pre-wrap;line-height:2.1;margin:12px 0}.pgwrap{position:relative;margin:10px auto;max-width:600px;touch-action:pan-y}.pgwrap.wide{display:flex;gap:12px;max-width:980px}.pgsheet{position:relative;flex:1;min-width:0;height:100%;display:flex;flex-direction:column;background:#fbf5e2;color:#1b1a17;border-radius:10px;box-shadow:0 10px 26px rgba(0,0,0,.45);padding:14px 16px 12px;overflow:hidden;direction:rtl;transition:transform .18s ease,opacity .18s ease}.pgwrap.pgfl .pgsheet{transform:translateX(-18%) rotateY(-8deg);opacity:.15}.pgwrap.pgfr .pgsheet{transform:translateX(18%) rotateY(8deg);opacity:.15}.pghead{display:flex;justify-content:space-between;gap:8px;font-size:12px;color:#6b5a2a;border-bottom:1px solid #cbb887;padding-bottom:6px;margin-bottom:8px;white-space:nowrap;overflow:hidden}.pgbody{flex:1;min-height:0;overflow:hidden;text-align:justify;line-height:2.05;font-size:20px}.pgbody .pgp{margin:0 0 .55em}.pgbody .pgch{font-size:1.15em;margin:.2em 0 .6em;color:#5a4410;border-bottom:2px double #c9a95a;padding-bottom:.35em}.pgfoot{display:flex;justify-content:space-between;gap:8px;font-size:12px;color:#6b5a2a;border-top:1px solid #cbb887;padding-top:6px;margin-top:8px;white-space:nowrap;overflow:hidden}.pgcover{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;height:100%;text-align:center;padding:10px}.pgcover .shc{width:120px;height:180px}.pgcover h3{margin:6px 0 0;font-size:20px}.shbar{display:flex;gap:8px;align-items:center;justify-content:space-between;margin:10px 0;flex-wrap:wrap}.shstat{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0 12px}.shstat div{background:rgba(127,127,127,.12);border-radius:12px;padding:8px;text-align:center}.shstat b{display:block;font-size:18px}.shstat small{font-size:11px;opacity:.8}' +
-      '.shchs{max-height:55vh;overflow:auto;margin:8px 0}.shchs button{display:block;width:100%;text-align:right;padding:10px 12px;margin:4px 0;border-radius:10px;border:1px solid var(--line,#ccc);background:transparent;color:inherit;font:inherit}';
+      '.shchs{max-height:55vh;overflow:auto;margin:8px 0}.shchs button{display:block;width:100%;text-align:right;padding:10px 12px;margin:4px 0;border-radius:10px;border:1px solid var(--line,#ccc);background:transparent;color:inherit;font:inherit}' +
+      '.pgwrap.night .pgsheet{background:#14161a;color:#e9e5db;box-shadow:0 10px 26px rgba(0,0,0,.7)}.pgwrap.night .pghead,.pgwrap.night .pgfoot{color:#8f939b;border-color:#2c3138}.pgwrap.night .pgbody .pgch{color:#c9b37e;border-color:#4a3f22}.pgwrap.night .pgcover h3{color:#e9e5db}';
     document.head.appendChild(st);
   }
   function hash(s) { var h = 0; for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0; return h; }
@@ -307,7 +308,7 @@
   function pagerView() {
     var pm = pmetrics(), wide = pm.wide && PB.idx > 0 && PB.idx + 1 <= PB.total;
     PB.wide = pm.wide;
-    var wrap = h('div', { class: 'pgwrap' + (wide ? ' wide' : ''), id: 'pgwrap', style: 'height:' + pm.box + 'px' });
+    var wrap = h('div', { class: 'pgwrap' + (wide ? ' wide' : '') + (prog().night ? ' night' : ''), id: 'pgwrap', style: 'height:' + pm.box + 'px' });
     wrap.appendChild(sheet(PB.pages[PB.idx] || { paras: [''] }, PB.idx));
     if (wide) wrap.appendChild(sheet(PB.pages[PB.idx + 1], PB.idx + 1));
     wrap.addEventListener('click', function (e) {
@@ -338,7 +339,8 @@
       kids.push(h('div', { class: 'shbar' }, btn('‹ الكتاب', function () { S.view = 'book'; draw(); }),
         h('span', { class: 'note', style: 'margin:0' }, PB.total ? 'صفحة ' + fmtN(Math.max(1, PB.idx)) + ' من ' + fmtN(PB.total) : 'صفحة ' + fmtN(Math.max(1, PB.idx))),
         h('span', {}, btn('أ−', function () { var p = prog(); p.fs = Math.max(14, fsv - 1); store.set('shelf', p); repaginate(keepCur()); draw(); }), ' ',
-          btn('أ+', function () { var p = prog(); p.fs = Math.min(34, fsv + 1); store.set('shelf', p); repaginate(keepCur()); draw(); }))));
+          btn('أ+', function () { var p = prog(); p.fs = Math.min(34, fsv + 1); store.set('shelf', p); repaginate(keepCur()); draw(); }), ' ',
+          btn(prog().night ? 'ليلي ✓' : 'ليلي', function () { var p = prog(); p.night = !p.night; store.set('shelf', p); draw(); }))));
       if (PB.msg) kids.push(h('p', { class: 'note', style: 'text-align:center' }, PB.msg));
       if (PB.err) kids.push(h('p', { class: 'note' }, PB.err));
       else if (!PB.pages.length) kids.push(h('p', { class: 'note' }, 'بيتحمّل الكتاب…'));
