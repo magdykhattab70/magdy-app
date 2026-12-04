@@ -1,0 +1,26 @@
+// v95: رموز لكل قسم كان بيظهر بالرمز العام. بتتحمّل بعد config.js وقبل app.js.
+Object.assign(SVGS, {
+  commit: '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4M9 15l2 2 4-4"/>',
+  debts: '<rect x="3" y="7" width="18" height="10" rx="2"/><path d="M12 9.5v5M9.8 12.7l2.2 2.2 2.2-2.2"/>',
+  zakat: '<circle cx="12" cy="12" r="8.5"/><path d="M14.5 8.2a4.2 4.2 0 1 0 0 7.6 3.4 3.4 0 0 1 0-7.6z"/>',
+  prevrep: '<path d="M4 8h13l-3-3M20 16H7l3 3"/>',
+  savegoal: '<path d="M8 4h8M9 4v3M15 4v3"/><rect x="5" y="7" width="14" height="13" rx="3"/><path d="M12 11v5M9.5 13.5h5"/>',
+  libcat: '<path d="M5 4v16M9 4v16M13 6l3.5-1.5 4 14-3.5 1.5z"/><path d="M3 20h18"/>',
+  jumaa: '<path d="M4 20h16M6 20v-7a6 6 0 0 1 12 0v7"/><path d="M12 7V4M10.5 4.8h3"/><path d="M10 20v-4a2 2 0 0 1 4 0v4"/>',
+  leagues: '<path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 6H5v1.5A3 3 0 0 0 8 10M16 6h3v1.5a3 3 0 0 1-3 2.5M12 13v4M8.5 20h7M10 17h4"/>',
+  egfixtures: '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4"/><circle cx="12" cy="15" r="2.2"/>',
+  vacc: '<path d="M14 5l5 5M12.5 6.5l5 5L10 19l-5-5zM8.5 11.5l3 3M5 19l-2 2"/>',
+  mytasks: '<rect x="4" y="4" width="16" height="16" rx="2.5"/><path d="M8 9l1.5 1.5L12 8M8 15l1.5 1.5L12 14M14.5 9.5H17M14.5 15.5H17"/>',
+  mynotes: '<path d="M5 4h14v11l-5 5H5z"/><path d="M14 20v-5h5M8 9h8M8 13h4"/>',
+  myplan: '<rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M8.5 4.5v15M15.5 4.5v15M6 8.5h.01M12 8.5h.01M18 8.5h.01"/>',
+  images: '<rect x="3.5" y="4.5" width="17" height="15" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M4 17l5-4.5 4 3.5 3-2.5 4 3.5"/>',
+  gsearch: '<circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5"/>',
+  translate: '<path d="M4 6h9M8.5 4v2M6 6c.5 3 2.5 5.5 5 7M11 6c-.5 3-3 6-6.5 8"/><path d="M13 20l4-9 4 9M14.5 17h5"/>',
+  ai: '<rect x="5" y="8" width="14" height="10" rx="3"/><path d="M12 8V5M10 5h4M9 12.5v1M15 12.5v1M9.5 16h5"/>',
+  words: '<path d="M4 5h16v11H11l-4 4v-4H4z"/><path d="M8.5 13l2-5 2 5M9.3 11.5h2.4M15 13V8"/>',
+  titles: '<path d="M5 6h14M12 6v13M9 19h6"/>',
+  backupremind: '<path d="M7 18a4 4 0 0 1-.5-8A5.5 5.5 0 0 1 17 8.5a4.3 4.3 0 0 1 .5 9.5z"/><path d="M12 11v5M9.8 13.8l2.2-2.2 2.2 2.2"/>',
+  play: '<rect x="3" y="8" width="18" height="10" rx="5"/><path d="M8 11v4M6 13h4M15.5 12h.01M18 14h.01"/>',
+  clinic: '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M12 8v8M8 12h8"/>',
+});
+Object.assign(ICON_SVG, { body: 'person', workout: 'dumbbell', food: 'meal', watercalc: 'drop', resttimer: 'clock', cinema: 'film', familyfun: 'star', preg: 'heart', egfood: 'bowl' });
