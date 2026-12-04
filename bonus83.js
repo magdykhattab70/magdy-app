@@ -1,7 +1,7 @@
 // إضافات v83: ١٠ أدوات صغيرة جوه الوحدات الموجودة — كلها على الجهاز ومن غير نت.
 (function () {
   'use strict';
-  var VER = 'v83';
+  var VER = 'v' + (window.__BUILD || '');
 
   function num2(v) { return Number(v) || 0; }
   function pad(n) { return String(n).padStart(2, '0'); }
