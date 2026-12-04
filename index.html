@@ -15,7 +15,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=78">
+<link rel="stylesheet" href="style.css?v=80">
 <style>
 /* ===== polish.css — v61: نظام تصميم موحّد (خلفية هادية + أسطح بيضاء + تايبوغرافي محترم) =====
    بيتحمّل بعد style.css وبيعدّل الشكل من غير ما يلمس المنطق. */
@@ -572,6 +572,14 @@ html[data-theme=dark] .label, html[data-theme=dark] .note, html[data-theme=dark]
 .lgtrow span,.lgtrow b{text-align:center}
 .lgtrow .lgtteam{text-align:right}
 
+/* ===== كارت النهاردة (v80) ===== */
+.tcgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:6px 0 0}
+@media(min-width:760px){.tcgrid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.tctile{font:inherit;color:inherit;text-align:right;display:flex;flex-direction:column;align-items:flex-start;gap:3px;cursor:pointer;border:1px solid var(--line2);background:var(--surf2);border-radius:16px;padding:11px 12px;min-height:74px;justify-content:center}
+.tctile b{font-size:14.5px;font-weight:600;line-height:1.45;overflow-wrap:anywhere}
+.tctile .tcsub{color:var(--ink3);font-size:11px}
+.tctile:active{transform:scale(.985)}
+
 </style>
 </head>
 <body>
@@ -591,22 +599,22 @@ html[data-theme=dark] .label, html[data-theme=dark] .note, html[data-theme=dark]
 </main>
 <script>window.addEventListener("error",function(e){var s=document.getElementById("sections");if(s&&s.children.length<2)s.innerHTML="<p style=\"padding:16px;direction:ltr;font:14px monospace\">Error: "+(e.message||"")+" "+(e.filename||"")+":"+(e.lineno||"")+"</p>"});</script>
 <noscript><p style="padding:16px">الموقع محتاج جافاسكريبت يشتغل.</p></noscript>
-<script defer src="config.js?v=78"></script>
-<script defer src="adhkar.js?v=78"></script>
-<script defer src="quran.js?v=78"></script>
-<script defer src="quran-2.js?v=78"></script>
-<script defer src="quran-3.js?v=78"></script>
-<script defer src="quran-4.js?v=78"></script>
-<script defer src="quran-5.js?v=78"></script>
-<script defer src="quran-6.js?v=78"></script>
-<script defer src="quran-7.js?v=78"></script>
-<script defer src="quran-8.js?v=78"></script>
-<script defer src="games.js?v=78"></script>
-<script defer src="photo.js?v=78"></script>
-<script defer src="books.js?v=78"></script>
-<script defer src="library.js?v=78"></script>
-<script defer src="app.js?v=78"></script>
-<script defer src="ai.js?v=78"></script>
+<script defer src="config.js?v=80"></script>
+<script defer src="adhkar.js?v=80"></script>
+<script defer src="quran.js?v=80"></script>
+<script defer src="quran-2.js?v=80"></script>
+<script defer src="quran-3.js?v=80"></script>
+<script defer src="quran-4.js?v=80"></script>
+<script defer src="quran-5.js?v=80"></script>
+<script defer src="quran-6.js?v=80"></script>
+<script defer src="quran-7.js?v=80"></script>
+<script defer src="quran-8.js?v=80"></script>
+<script defer src="games.js?v=80"></script>
+<script defer src="photo.js?v=80"></script>
+<script defer src="books.js?v=80"></script>
+<script defer src="library.js?v=80"></script>
+<script defer src="app.js?v=80"></script>
+<script defer src="ai.js?v=80"></script>
 <script>
 // ui.js — تصليحات صغيرة للواجهة (v61): تظبيط التاب النشط في الشريط السفلي
 (function () {
@@ -701,13 +709,14 @@ html[data-theme=dark] .label, html[data-theme=dark] .note, html[data-theme=dark]
 })();
 
 </script>
-<script defer src="cal.js?v=78"></script>
-<script defer src="tasks2.js?v=78"></script>
-<script defer src="notes2.js?v=78"></script>
-<script defer src="planner2.js?v=78"></script>
-<script defer src="libcat.js?v=78"></script>
-<script defer src="gsearch.js?v=78"></script>
-<script defer src="privacy.js?v=78"></script>
-<script defer src="leagues.js?v=78"></script>
+<script defer src="cal.js?v=80"></script>
+<script defer src="tasks2.js?v=80"></script>
+<script defer src="notes2.js?v=80"></script>
+<script defer src="planner2.js?v=80"></script>
+<script defer src="libcat.js?v=80"></script>
+<script defer src="gsearch.js?v=80"></script>
+<script defer src="privacy.js?v=80"></script>
+<script defer src="leagues.js?v=80"></script>
+<script defer src="today.js?v=80"></script>
 </body>
 </html>
