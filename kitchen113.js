@@ -190,7 +190,7 @@
   }
 
   // ---------- ٦) مشروبات / ٧) حلويات ----------
-  function lib(key, list, title) {
+  function lib(key, list, secKey) {
     var d = db(), out = [];
     var favs = d.fav[key] || [];
     out.push(h('p', { class: 'note' }, 'أفكار بسيطة من عندنا — الطريقة سطر واحد بس، والتفاصيل على مزاجك.'));
@@ -200,14 +200,14 @@
         h('div', { class: 'lc-row' }, btn(on ? 'في المفضلة ✓' : 'ضيفه للمفضلة', function () {
           var z = db(); z.fav[key] = z.fav[key] || [];
           var i = z.fav[key].indexOf(it[0]); if (i >= 0) z.fav[key].splice(i, 1); else z.fav[key].push(it[0]);
-          save(z); redraw(key);
+          save(z); redraw(secKey);
         }, !on))));
     });
     if (favs.length) out.push(h('p', { class: 'note' }, 'المفضلة: ' + favs.join(' · ')));
     return out;
   }
-  function kdrinks() { return lib('drinks', DRINKS, 'مشروبات'); }
-  function ksweets() { return lib('sweets', SWEETS, 'حلويات'); }
+  function kdrinks() { return lib('drinks', DRINKS, 'kdrinks'); }
+  function ksweets() { return lib('sweets', SWEETS, 'ksweets'); }
 
   // ---------- ٨) ذوق العيلة ----------
   function ktaste() {
