@@ -101,7 +101,7 @@
     var wide = window.innerWidth >= 900;
     var sheet = Math.max(240, Math.min(window.innerWidth - 40, wide ? 470 : 600));
     var ih = Math.min(window.innerHeight || 800, 900);
-    var box = Math.max(300, ih - 270);
+    var box = Math.max(300, ih - 330);
     return { w: sheet - 34, h: box - 108, box: box, wide: wide };
   }
   function measurer() {
