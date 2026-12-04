@@ -110,7 +110,7 @@
         if (S.chs && S.chs.length) kids.push(h('p', { class: 'note', style: 'margin:0' }, S.chs[S.ci].split('/').slice(1).join(' › ')));
         kids.push(h('div', { class: 'shtx', style: 'font-size:' + p.fs + 'px' }, S.pages[S.pi]));
         kids.push(h('div', { class: 'shbar' }, btn('‹ اللي فات', function () { move(-1); }), btn('اللي بعده ›', function () { move(1); }, true)));
-        kids.push(h('p', { class: 'note' }, 'المصدر: ويكي مصدر العربية (ويكيميديا)، «' + S.book.title + '»، محتوى حر. مكانك بيتحفظ لوحده.'));
+        kids.push(h('p', { class: 'note' }, (S.book.hid ? 'المصدر: مؤسسة هنداوي، «' + S.book.title + '»، hindawi.org/books/' + S.book.hid + '، الترخيص في صفحة الكتاب. مكانك بيتحفظ لوحده.' : 'المصدر: ويكي مصدر العربية (ويكيميديا)، «' + S.book.title + '»، محتوى حر. مكانك بيتحفظ لوحده.')));
       }
     } else if (S.view === 'book') {
       var b = S.book, sv = prog().pos[b.key];
@@ -120,7 +120,7 @@
       kids.push(h('p', { class: 'note', style: 'line-height:1.9' }, (b.hid ? 'المصدر: مؤسسة هنداوي، النص الأصلي زي ما هو من غير أي تعديل، عن مدونة الكتب الإلكترونية العربية (أندرياس هالبرغ، جامعة غوتنبرج ٢٠٢٤) كما أعادت Bayanat Labs نشرها بترخيص CC BY 4.0. الترخيص حسب بيان هنداوي في الكتاب نفسه: ' + (b.lk === 'b' ? 'الترجمة العربية والتصميم CC BY 4.0، والنص الأصلي ملكية عامة.' : 'النص الأصلي ملكية عامة، وتصميم الكتاب CC BY 4.0.') + ' رابط الكتاب: hindawi.org/books/' + b.hid : 'المصدر: ويكي مصدر العربية، النص الأصلي زي ما هو من غير أي تعديل. الترخيص: ' + (b.lic || 'راجع صفحة النص على ويكي مصدر') + '.')));
       kids.push(btn(sv ? 'كمّل القراءة (جزء ' + fmtN((sv.ci || 0) + 1) + ')' : 'اقرا جوه الموقع', function () { readCh(sv && S.chs && sv.ci < S.chs.length ? sv.ci : 0); }, true));
       if (S.chs && S.chs.length > 1) kids.push(h('div', { class: 'shchs' }, h('p', { class: 'label' }, 'الفهرس'), S.chs.slice(0, 500).map(function (c, i) { return h('button', { type: 'button', onclick: function () { S.jump = 1; readCh(i); } }, c.split('/').slice(1).join(' › ')); })));
-      kids.push(h('p', { class: 'note' }, 'المصدر: ويكي مصدر العربية (ويكيميديا)، محتوى حر.'));
+      if (!b.hid) kids.push(h('p', { class: 'note' }, 'المصدر: ويكي مصدر العربية (ويكيميديا)، محتوى حر.'));
     } else {
       kids.push(stats());
       var inp = h('input', { type: 'search', placeholder: 'دوّر على كتاب', value: S.q, style: 'flex:1;min-width:0' });
