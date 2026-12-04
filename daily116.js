@@ -34,6 +34,11 @@
     return out;
   }
 
+  function refreshSleep() {
+    var old = document.getElementById('sleep');
+    if (!old || !old.parentNode) return;
+    old.parentNode.replaceChild(sleepSec(), old);
+  }
   function sleepSec() {
     var s = sdb(), w = last7();
     var have = w.filter(function (x) { return x.h > 0; });
@@ -55,7 +60,7 @@
       bars,
       h('p', { class: 'note' }, 'الطريقة: التطبيق بيسجل وقت آخر استخدام، ولما تفتحه تاني بعد ٣ ساعات أو أكتر بيعتبر الفرق ده نوم. مفيش أي حاجة بتتسجل بره جهازك.'),
       h('p', { class: 'note' }, 'ده تقدير من استخدامك للموبايل، مش قياس للنوم.'),
-      h('div', { class: 'lc-row' }, h('button', { type: 'button', class: 'btn', onclick: function () { var z = sdb(); delete z.days[ymd(new Date(Date.now() - 86400000))]; saveS(z); draw(); } }, 'امسح آخر ليلة')));
+      h('div', { class: 'lc-row' }, h('button', { type: 'button', class: 'btn', onclick: function () { var z = sdb(); delete z.days[ymd(new Date(Date.now() - 86400000))]; saveS(z); refreshSleep(); } }, 'امسح آخر ليلة')));
   }
 
   // ---- يوم في صفحة: صورة ملخصة قابلة للمشاركة ----
