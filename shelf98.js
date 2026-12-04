@@ -6,7 +6,7 @@
   var CATS = [['روايات', 'روايات'], ['قصص', 'قصص'], ['مسرحيات', 'مسرحيات'], ['شعر', 'شعر'], ['دواوين شعر', 'دواوين شعر'], ['تاريخ', 'تاريخ'], ['تراجم', 'تراجم'], ['رحلات', 'رحلات'], ['جغرافيا', 'جغرافيا'], ['فلسفة', 'فلسفة'], ['علوم', 'علوم'], ['رياضيات', 'رياضيات'], ['طب', 'طب'], ['فقه', 'فقه'], ['لغة', 'لغة'], ['نحو', 'نحو'], ['أدب', 'أدب'], ['مقالات', 'مقالات'], ['كتب', 'كتب']];
   var GR = { m: 'مجلات ودوريات', d: 'دين وفقه وحديث', h: 'تاريخ وسير', a: 'أدب', o: 'كتب متنوعة' };
   var PAL = [['#1f6f5b', '#0e3b30'], ['#8a5a2b', '#43280f'], ['#3f5aa0', '#1c2a58'], ['#8c3b57', '#4a1a2c'], ['#5b4a99', '#2a2058'], ['#2f7d8a', '#123f47'], ['#7a6a22', '#3a3210'], ['#a0452f', '#541f12']];
-  var S = { tab: 'novels', g: '', cat: 'روايات', q: '', docs: [], cont: '', done: true, busy: false, err: '', view: 'list', book: null, blurb: '', chs: [], ci: 0, pages: [], pi: 0, text: null, rerr: '', loadedFor: '' };
+  var S = { tab: 'novels', g: '', cat: 'روايات', q: '', docs: [], cont: '', done: true, busy: false, err: '', view: 'list', book: null, chs: [], ci: 0, pages: [], pi: 0, text: null, rerr: '', loadedFor: '' };
   var root;
   function qs(o) { return Object.keys(o).map(function (k) { return k + '=' + encodeURIComponent(o[k]); }).join('&'); }
   function wget(o) { return fetch(WA + qs(o)).then(function (r) { if (!r.ok) throw 0; return r.json(); }); }
@@ -32,7 +32,7 @@
   }
   function item(t, kind, extra) { var o = { w: 1, key: t, title: t, kind: kind }; if (extra) for (var k in extra) o[k] = extra[k]; return o; }
   function listFor() {
-    if (S.tab === 'novels') return D.novels.map(function (n) { return item(n[0], 'رواية', { author: n[1], blurb: n[2] }); });
+    if (S.tab === 'novels') return D.novels.map(function (n) { return item(n[0], 'رواية', { author: n[1], lic: n[2] }); });
     if (S.tab === 'stories') return D.stories.map(function (t) { return item(t, 'قصص وحكايات'); }).concat(D.plays.map(function (t) { return item(t, 'مسرحية'); }));
     if (S.tab === 'books') {
       var q = S.q.trim();
@@ -65,7 +65,7 @@
       return (doc.body.textContent || '').replace(/\u200b/g, '').replace(/\n[ \t]+/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
     });
   }
-  function openBook(x) { S.view = 'book'; S.book = x; S.blurb = x.blurb || ''; S.chs = null; draw(); scrollTo(0, 0);
+  function openBook(x) { S.view = 'book'; S.book = x; S.chs = null; draw(); scrollTo(0, 0);
     wget({ action: 'query', list: 'allpages', apprefix: x.title + '/', apnamespace: 0, aplimit: 500 }).then(function (d) {
       var isCh = function (t) { return /الفصل|الباب|الجزء|\d|[\u0660-\u0669]|[أ-ي]/.test(t) ? 0 : 1; };
       S.chs = d.query.allpages.map(function (p) { return p.title; }).sort(function (a, b) { return a.localeCompare(b, 'ar', { numeric: true }); });
@@ -108,7 +108,7 @@
       kids.push(btn('‹ للرف', function () { S.view = 'list'; draw(); }));
       kids.push(h('div', { class: 'shbig' }, cover(b, 1), h('div', {}, h('h3', { style: 'margin:0 0 4px' }, b.title), b.author ? h('p', { class: 'note', style: 'margin:0' }, b.author) : null,
         h('p', { class: 'note', style: 'margin:4px 0' }, b.kind + (S.chs ? (S.chs.length ? ' · ' + fmtN(S.chs.length) + ' جزء' : ' · نص واحد') : '')))));
-      kids.push(h('p', { style: 'line-height:1.9' }, b.blurb || (b.kind + ' من ويكي مصدر العربية' + (S.chs && S.chs.length ? '، مقسوم على ' + fmtN(S.chs.length) + ' جزء تقراهم بالترتيب.' : '.'))));
+      kids.push(h('p', { class: 'note', style: 'line-height:1.9' }, 'المصدر: ويكي مصدر العربية، النص الأصلي زي ما هو من غير أي تعديل. الترخيص: ' + (b.lic || 'راجع صفحة النص على ويكي مصدر') + '.'));
       kids.push(btn(sv ? 'كمّل القراءة (جزء ' + fmtN((sv.ci || 0) + 1) + ')' : 'اقرا جوه الموقع', function () { readCh(sv && S.chs && sv.ci < S.chs.length ? sv.ci : 0); }, true));
       if (S.chs && S.chs.length > 1) kids.push(h('div', { class: 'shchs' }, h('p', { class: 'label' }, 'الفهرس'), S.chs.slice(0, 500).map(function (c, i) { return h('button', { type: 'button', onclick: function () { S.jump = 1; readCh(i); } }, c.split('/').slice(1).join(' › ')); })));
       kids.push(h('p', { class: 'note' }, 'المصدر: ويكي مصدر العربية (ويكيميديا)، محتوى حر.'));
