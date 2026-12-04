@@ -41,6 +41,7 @@
   function rec() { var k = store.get('reciter', 'm'); return RECS[k] ? k : 'm'; }
   function ayUrl(x, fb) { return 'https://everyayah.com/data/' + (fb ? 'Abdul_Basit_Murattal_64kbps' : RECS[rec()][0]) + '/' + pad(x[0], 3) + pad(x[1], 3) + '.mp3'; }
   function hl(x) {
+    if (window.__mushafHL) { try { window.__mushafHL(x); } catch (e) {} return; }
     try {
       if (!(window.CSS && CSS.highlights && window.Highlight)) return;
       CSS.highlights.delete('ayahplay'); if (!x) return;
