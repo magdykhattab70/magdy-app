@@ -41,7 +41,7 @@
       .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
       .then(function (d) {
         var rows = parseTable(d);
-        if (!rows.length) throw new Error('مفيش جدول');
+        if (!rows.length) { var e = new Error('empty'); e.empty = true; throw e; }
         all[slug] = { ts: Date.now(), rows: rows };
         save(all);
         return { rows: rows, cached: false };
@@ -93,8 +93,11 @@
 
     box.replaceChildren(h('p', { class: 'note' }, 'بجيب ترتيب ' + labelOf(cur) + '...'));
     fetchTable(cur).then(paintTable).catch(function (err) {
-        box.replaceChildren(
-        h('p', { class: 'note' }, 'مش عارف أجيب الترتيب دلوقتي' + (err && err.message ? ' (' + err.message + ')' : '') + '. جرّب تاني بعد شوية أو شوف النت.'),
+        var msg = (err && err.empty)
+        ? 'البطولة دي مفيش لها جدول ترتيب — يمكن تكون كأس بخروج المغلوب. تقدر تشوف مبارياتها من تبويب «الماتشات».'
+        : 'مش عارف أجيب الترتيب دلوقتي' + (err && err.message ? ' (' + err.message + ')' : '') + '. جرّب تاني بعد شوية أو شوف النت.';
+      box.replaceChildren(
+        h('p', { class: 'note' }, msg),
         h('a', { class: 'btn main', href: 'https://www.espn.com/soccer/table/_/league/' + cur, target: '_blank', rel: 'noopener', style: 'display:inline-block;text-decoration:none' }, 'افتح الجدول على ESPN'));
     });
 
