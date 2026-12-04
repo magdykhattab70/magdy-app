@@ -58,9 +58,56 @@
     return tile('ورد القرآن', num(per) + ' صفحة', 'لسه ما خلصش النهاردة', 'quran');
   }
 
+
+  var WX_KEY = 'mk.wx';
+  var WX_TTL = 20 * 60 * 1000;
+  var WX_NAMES = { 0: 'صافي', 1: 'صافي أغلب الوقت', 2: 'غايم شوية', 3: 'غايم', 45: 'شبورة', 48: 'شبورة', 51: 'رشة خفيفة', 53: 'رشة', 55: 'رشة تقيلة', 61: 'مطر خفيف', 63: 'مطر', 65: 'مطر غزير', 71: 'تلج خفيف', 73: 'تلج', 75: 'تلج تقيل', 80: 'زخات مطر', 81: 'زخات مطر', 82: 'زخات قوية', 95: 'رعد ومطر', 96: 'رعد ومطر', 99: 'رعد ومطر' };
+  function wxName(code) { return WX_NAMES[code] || 'حالة الجو'; }
+  function wxCached() {
+    try { var c = JSON.parse(localStorage.getItem(WX_KEY) || 'null'); return (c && c.ts && (Date.now() - c.ts < WX_TTL)) ? c : null; } catch (e) { return null; }
+  }
+  function wxFetch() {
+    try {
+      var city = (typeof CITY !== 'undefined' && CITY) ? CITY : { lat: 30.7865, lon: 31.0004 };
+      var u = 'https://api.open-meteo.com/v1/forecast?latitude=' + city.lat + '&longitude=' + city.lon +
+        '&current=temperature_2m,weather_code&daily=precipitation_probability_max,temperature_2m_max,temperature_2m_min' +
+        '&timezone=Africa%2FCairo&forecast_days=1';
+      return fetch(u, { cache: 'no-store' }).then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+        .then(function (j) {
+          var d = {
+            ts: Date.now(),
+            t: j.current && j.current.temperature_2m,
+            code: j.current && j.current.weather_code,
+            rain: (j.daily && j.daily.precipitation_probability_max && j.daily.precipitation_probability_max[0]) || 0,
+            hi: (j.daily && j.daily.temperature_2m_max && j.daily.temperature_2m_max[0]),
+            lo: (j.daily && j.daily.temperature_2m_min && j.daily.temperature_2m_min[0])
+          };
+          try { localStorage.setItem(WX_KEY, JSON.stringify(d)); } catch (e) {}
+          return d;
+        });
+    } catch (e) { return Promise.resolve(null); }
+  }
+  var wxData = wxCached();
+  var wxPending = false;
+  function wxStrip() {
+    if (!wxData) return null;
+    var t = Math.round(Number(wxData.t));
+    var line = ((typeof CITY !== 'undefined' && CITY.name) ? CITY.name : 'الجو') + ' · ' + num(t) + '° · ' + wxName(wxData.code);
+    var kids = [h('span', { class: 'tcwx-main' }, line)];
+    if (wxData.hi != null && wxData.lo != null) kids.push(h('span', { class: 'tcwx-sub' }, 'من ' + num(Math.round(wxData.lo)) + '° لـ ' + num(Math.round(wxData.hi)) + '°'));
+    if (Number(wxData.rain) >= 40) kids.push(h('span', { class: 'tcwx-rain' }, 'ممكن مطر النهاردة (' + num(Math.round(wxData.rain)) + '٪)'));
+    return h('div', { class: 'tcwx' }, kids);
+  }
+  function wxStart() {
+    if (wxPending || wxCached()) return;
+    wxPending = true;
+    wxFetch().then(function (d) { wxPending = false; if (d) { wxData = d; sync(); } }).catch(function () { wxPending = false; });
+  }
+
   function content() {
     return [
       h('p', { class: 'label' }, 'النهاردة'),
+      wxStrip(),
       h('div', { class: 'tkgrid tcgrid' }, prayerTile(), waterTile(), taskTile(), wirdTile())
     ];
   }
@@ -106,7 +153,7 @@
     } catch (e) {}
   }
 
-  function boot() { patchPaint(); ensure(); setTimeout(ensure, 400); setTimeout(ensure, 1500); }
+  function boot() { patchPaint(); ensure(); wxStart(); setTimeout(ensure, 400); setTimeout(ensure, 1500); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
   else boot();
   window.addEventListener('load', boot);
