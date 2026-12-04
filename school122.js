@@ -70,7 +70,7 @@
       var a = (sj.value || '').trim(), b = (wh.value || '').trim();
       if (!a && !b) { toast('اكتب المادة أو المطلوب'); return; }
       var z = db();
-      z.items.push({ id: 'x' + Date.now(), sj: a || 'عام', w: b, due: du.value || '', done: false });
+      z.items.push({ id: 'x' + Date.now() + Math.random().toString(36).slice(2, 6), sj: a || 'عام', w: b, due: du.value || '', done: false });
       save(z); sj.value = ''; wh.value = ''; du.value = '';
       toast('اتسجلت'); refresh();
     }
