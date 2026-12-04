@@ -123,7 +123,7 @@
     css();
     var s = state(), box = h('div', {}), reading = false, page = 1, timer = null, showBan = false, seq = 0, audioOn = false;
     function openReader() { var k = cur(s); reading = true; page = Math.min(TOTAL, Math.max(1, (k.pos || 0) + (k.pos >= TOTAL ? 0 : 1))); drawR(); }
-    function stopReader() { clearTimeout(timer); window.__mushafHL = null; try { window.speakStop && window.speakStop(); } catch (e) {} }
+    function stopReader() { clearTimeout(timer); window.__mushafHL = null; window.__mushafAyahs = null; try { window.speakStop && window.speakStop(); } catch (e) {} }
     function counter() {
       var n = todayPages().length, per = perDay();
       return n >= per ? ar(n) + ' من ' + ar(per) + (n > per ? ' (+' + ar(n - per) + ' زيادة)' : ' ✓') : ar(n) + ' من ' + ar(per);
@@ -147,6 +147,14 @@
         if (my !== seq) return; pb = document.getElementById('mpagebox'); if (!pb) return;
         return document.fonts.ready.then(function () { if (my !== seq) return; renderPage(pb, data); arm(my); setTimeout(function () { var p2 = document.getElementById('mpagebox'); if (my === seq && p2) renderPage(p2, data); }, 450); });
       }).catch(function () { if (my !== seq) return; var pb2 = document.getElementById('mpagebox'); if (pb2) { pb2.replaceChildren.apply(pb2, simpleHTML(page)); } arm(my); });
+      window.__mushafAyahs = function () {
+        var pr = pageRange(page), out = [], su, a2;
+        for (su = pr.s[0]; su <= Math.min(114, pr.e[0]); su++) {
+          var S = Q.surahs[su - 1], from = su === pr.s[0] ? pr.s[1] : 1, to = su === pr.e[0] ? pr.e[1] - 1 : S.ayat.length;
+          for (a2 = from; a2 <= to; a2++) out.push([su, a2]);
+        }
+        return out;
+      };
       window.__mushafHL = function (x) {
         var root = document.getElementById('mpagebox'); if (!root) return;
         root.querySelectorAll('.ayhl').forEach(function (n) { n.classList.remove('ayhl'); });
