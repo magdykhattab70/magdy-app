@@ -64,7 +64,7 @@
       h('div', { style: 'height:9px;background:rgba(127,127,127,.22);border-radius:6px;overflow:hidden;margin:8px 0' },
         h('div', { style: 'height:100%;width:' + Math.round((Math.min(s.rep, REP) / REP) * 100) + '%;background:' + (s.rep >= REP ? '#2f9e6f' : '#2f7d8a') + ';border-radius:6px' })),
       h('p', { class: 'note', style: 'margin:6px 0 10px' },
-        finished ? 'اتكررت ' + num(REP) + ' مرات — تقدر تكمل للآية اللي بعدها.' : 'كررت ' + num(Math.min(s.rep, REP)) + ' من ' + num(REP) + ' · متخفي ' + num(pct) + '٪ من الكلمات'),
+        (s.rep >= REP) ? 'اتكررت ' + num(REP) + ' مرات — تقدر تكمل للآية اللي بعدها.' : 'كررت ' + num(Math.min(s.rep, REP)) + ' من ' + num(REP) + ' · متخفي ' + num(pct) + '٪ من الكلمات'),
       h('div', { class: 'lc-row' },
         h('button', {
           type: 'button', class: 'btn main',
