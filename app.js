@@ -2272,6 +2272,24 @@ BUILTIN.familyfun = () => {
   return sec('familyfun', 'نشاط الأسبوع للعيلة', 'نشاط جديد كل أسبوع — للبيت وبره', box);
 };
 
+function cacheBox() {
+  const msg = h('p', { class: 'note' });
+  const go = async () => {
+    msg.textContent = 'بينضّف الملفات القديمة…';
+    let ok = true;
+    try { if (window.caches) { const ks = await caches.keys(); await Promise.all(ks.map(k => caches.delete(k))); } } catch (e) { ok = false; }
+    try { if ('serviceWorker' in navigator) { const rs = await navigator.serviceWorker.getRegistrations(); await Promise.all(rs.map(r => r.unregister())); } } catch (e) { ok = false; }
+    if (!ok) { msg.textContent = 'المتصفح رفض التنضيف. اقفل التطبيق من فوق وافتحه تاني.'; return; }
+    msg.textContent = 'تم ✓ — بنعيد تحميل النسخة الجديدة. بياناتك زي ما هي.';
+    setTimeout(() => location.replace(location.pathname + '?fresh=' + Date.now()), 800);
+  };
+  return h('div', { style: 'margin-top:14px' },
+    h('h2', {}, 'تنضيف الكاش'),
+    h('p', { class: 'note' }, 'لو التطبيق باين عليه نسخة قديمة أو حاجة مش بتتحدّث، دوس الزرار ده. بيمسح ملفات التطبيق المحفوظة في المتصفح بس — مهامك وفلوسك وكتبك المحمّلة مش بتتمسح.'),
+    h('button', { type: 'button', class: 'btn', onclick: go }, 'امسح الكاش وحدّث'),
+    msg);
+}
+
 BUILTIN.settings = () => {
   const apply = on => { if (on) document.documentElement.dataset.theme = 'dark'; else delete document.documentElement.dataset.theme; };
   const v = store.get('theme', { dark: false });
@@ -2279,6 +2297,7 @@ BUILTIN.settings = () => {
     check('الوضع الليلي', v.dark, on => { v.dark = on; store.set('theme', v); apply(on); }),
     h('p', { class: 'note' }, 'الاختيار بيتحفظ وبيشتغل أول ما تفتح الموقع.'),
     h('p', { class: 'note' }, 'النسخة ' + APP_V + ' · ' + (('serviceWorker' in navigator && navigator.serviceWorker.controller) ? 'محدّث' : 'أول تحميل')),
+    cacheBox(),
     h('div', { style: 'margin-top:14px' }, backup()));
 };
 
@@ -3309,4 +3328,4 @@ if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
     setInterval(() => reg.update().catch(() => {}), 1800000);
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') reg.update().catch(() => {}); });
   }).catch(() => {});
-  }
+                                                                  }
