@@ -39,7 +39,9 @@
     var d = parseKey(sel);
     var list = (map[sel] || []).slice().sort(function (a, b) { return String(a.time || '').localeCompare(String(b.time || '')); });
     var title = h('input', { type: 'text', class: 'evin', placeholder: 'اسم الحدث (مثال: دكتور الأسنان)', 'aria-label': 'اسم الحدث' });
-    var time = h('input', { type: 'time', class: 'evin evin-t', 'aria-label': 'الوقت' });
+    var time = h('input', { type: 'time', class: 'evin evin-t', 'aria-label': 'الوقت (اختياري)' });
+    var timeWrap = h('label', { class: 'tkdate evdate' }, time, h('span', { class: 'tkdlabel' }, 'الوقت (اختياري)'));
+    time.addEventListener('change', function () { timeWrap.classList.toggle('has', !!time.value); });
     function add() {
       var t = String(title.value || '').trim(); if (!t) { try { toast('اكتب اسم الحدث الأول'); } catch (e) {} return; }
       var m = load(); var k = sel; if (!m[k]) m[k] = [];
@@ -52,7 +54,7 @@
         hijri(d) ? h('span', { class: 'hij' }, hijri(d)) : null),
       list.length ? h('div', { class: 'evlist' }, list.map(function (ev) { return eventRow(ev, sel); }))
         : h('p', { class: 'note' }, 'مفيش أحداث في اليوم ده.'),
-      h('div', { class: 'evadd' }, title, time, h('button', { type: 'button', class: 'btn', onclick: add }, 'أضف')));
+      h('div', { class: 'evadd' }, title, timeWrap, h('button', { type: 'button', class: 'btn', onclick: add }, 'أضف')));
   }
 
   function upcoming(map) {
@@ -79,13 +81,15 @@
     var dim = new Date(y, mo + 1, 0).getDate();
     var first = (new Date(y, mo, 1).getDay() + 1) % 7; // الأسبوع يبدأ بالسبت
     var todayK = keyOf(new Date());
+    var dueSet = {};
+    try { JSON.parse(localStorage.getItem('mk.tasks2') || '[]').forEach(function (t) { if (!t.done && t.due) dueSet[t.due] = 1; }); } catch (e) {}
     var cells = [];
     for (var i = 0; i < first; i++) cells.push(h('span', { class: 'calblank' }));
     for (var d = 1; d <= dim; d++) {
       (function (d) {
         var k = y + '-' + pad(mo + 1) + '-' + pad(d);
         var evs = map[k] || [];
-        var cls = 'calday plain' + (evs.length ? ' dot' : '') + (k === todayK ? ' today' : '') + (k === sel ? ' sel' : '');
+        var cls = 'calday plain' + ((evs.length || dueSet[k]) ? ' dot' : '') + (k === todayK ? ' today' : '') + (k === sel ? ' sel' : '');
         cells.push(h('button', { type: 'button', class: cls, 'aria-label': 'يوم ' + num(d), onclick: function () { sel = k; redraw(); } }, num(d)));
       })(d);
     }
