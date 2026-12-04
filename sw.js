@@ -1,6 +1,6 @@
 // Service worker: keeps the app files so it opens offline. Football data always comes live from the network.
-const CACHE = 'mk-app-v87';
-const FILES = ['./', './?v=46', './index.html', './style.css', './polish.css', './app.js', './config.js', './books.js', './library.js', './libcat.js', './gsearch.js', './privacy.js', './leagues.js', './today.js', './pie2.js', './bonus83.js', './fixtures84.js', './khatma87.js', './ai.js', './cal.js', './tasks2.js', './notes2.js', './planner2.js', './games.js', './photo.js', './adhkar.js', './quran.js', './quran-2.js', './quran-3.js', './quran-4.js', './quran-5.js', './quran-6.js', './quran-7.js', './quran-8.js', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable-512.png'];
+const CACHE = 'mk-app-v88';
+const FILES = ['./', './?v=46', './index.html', './style.css', './polish.css', './app.js', './config.js', './books.js', './library.js', './libcat.js', './gsearch.js', './privacy.js', './leagues.js', './today.js', './pie2.js', './bonus83.js', './fixtures84.js', './khatma87.js', './jumaa88.js', './ai.js', './cal.js', './tasks2.js', './notes2.js', './planner2.js', './games.js', './photo.js', './adhkar.js', './quran.js', './quran-2.js', './quran-3.js', './quran-4.js', './quran-5.js', './quran-6.js', './quran-7.js', './quran-8.js', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable-512.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', e => {
