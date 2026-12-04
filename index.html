@@ -15,7 +15,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=77">
+<link rel="stylesheet" href="style.css?v=78">
 <style>
 /* ===== polish.css — v61: نظام تصميم موحّد (خلفية هادية + أسطح بيضاء + تايبوغرافي محترم) =====
    بيتحمّل بعد style.css وبيعدّل الشكل من غير ما يلمس المنطق. */
@@ -560,6 +560,18 @@ html[data-theme=dark] .label, html[data-theme=dark] .note, html[data-theme=dark]
 /* تنبيه خصوصية (v77) */
 .pv-note{border:1px solid var(--line2);background:var(--surf2);border-radius:14px;padding:10px 12px;margin:0 0 12px;font-size:13.5px;line-height:1.75;color:var(--ink2)}
 
+/* ===== ترتيب الدوريات (v78) ===== */
+.lgt{display:flex;flex-direction:column;gap:2px;margin-top:6px}
+.lgtrow{display:grid;grid-template-columns:26px 1fr 32px 26px 26px 26px 40px;align-items:center;gap:4px;padding:8px 8px;border-radius:10px;font-size:13.5px;background:var(--surf2)}
+.lgtrow:nth-child(even){background:transparent}
+.lgtrow.head{background:transparent;font-size:11.5px;color:var(--ink3);padding-bottom:2px}
+.lgtrow.top{border-right:3px solid var(--teal)}
+.lgtrow b{font-weight:700}
+.lgtrank{color:var(--ink3);font-size:12px}
+.lgtteam{overflow-wrap:anywhere;font-weight:500}
+.lgtrow span,.lgtrow b{text-align:center}
+.lgtrow .lgtteam{text-align:right}
+
 </style>
 </head>
 <body>
@@ -579,22 +591,22 @@ html[data-theme=dark] .label, html[data-theme=dark] .note, html[data-theme=dark]
 </main>
 <script>window.addEventListener("error",function(e){var s=document.getElementById("sections");if(s&&s.children.length<2)s.innerHTML="<p style=\"padding:16px;direction:ltr;font:14px monospace\">Error: "+(e.message||"")+" "+(e.filename||"")+":"+(e.lineno||"")+"</p>"});</script>
 <noscript><p style="padding:16px">الموقع محتاج جافاسكريبت يشتغل.</p></noscript>
-<script defer src="config.js?v=77"></script>
-<script defer src="adhkar.js?v=77"></script>
-<script defer src="quran.js?v=77"></script>
-<script defer src="quran-2.js?v=77"></script>
-<script defer src="quran-3.js?v=77"></script>
-<script defer src="quran-4.js?v=77"></script>
-<script defer src="quran-5.js?v=77"></script>
-<script defer src="quran-6.js?v=77"></script>
-<script defer src="quran-7.js?v=77"></script>
-<script defer src="quran-8.js?v=77"></script>
-<script defer src="games.js?v=77"></script>
-<script defer src="photo.js?v=77"></script>
-<script defer src="books.js?v=77"></script>
-<script defer src="library.js?v=77"></script>
-<script defer src="app.js?v=77"></script>
-<script defer src="ai.js?v=77"></script>
+<script defer src="config.js?v=78"></script>
+<script defer src="adhkar.js?v=78"></script>
+<script defer src="quran.js?v=78"></script>
+<script defer src="quran-2.js?v=78"></script>
+<script defer src="quran-3.js?v=78"></script>
+<script defer src="quran-4.js?v=78"></script>
+<script defer src="quran-5.js?v=78"></script>
+<script defer src="quran-6.js?v=78"></script>
+<script defer src="quran-7.js?v=78"></script>
+<script defer src="quran-8.js?v=78"></script>
+<script defer src="games.js?v=78"></script>
+<script defer src="photo.js?v=78"></script>
+<script defer src="books.js?v=78"></script>
+<script defer src="library.js?v=78"></script>
+<script defer src="app.js?v=78"></script>
+<script defer src="ai.js?v=78"></script>
 <script>
 // ui.js — تصليحات صغيرة للواجهة (v61): تظبيط التاب النشط في الشريط السفلي
 (function () {
@@ -689,12 +701,13 @@ html[data-theme=dark] .label, html[data-theme=dark] .note, html[data-theme=dark]
 })();
 
 </script>
-<script defer src="cal.js?v=77"></script>
-<script defer src="tasks2.js?v=77"></script>
-<script defer src="notes2.js?v=77"></script>
-<script defer src="planner2.js?v=77"></script>
-<script defer src="libcat.js?v=77"></script>
-<script defer src="gsearch.js?v=77"></script>
-<script defer src="privacy.js?v=77"></script>
+<script defer src="cal.js?v=78"></script>
+<script defer src="tasks2.js?v=78"></script>
+<script defer src="notes2.js?v=78"></script>
+<script defer src="planner2.js?v=78"></script>
+<script defer src="libcat.js?v=78"></script>
+<script defer src="gsearch.js?v=78"></script>
+<script defer src="privacy.js?v=78"></script>
+<script defer src="leagues.js?v=78"></script>
 </body>
 </html>
