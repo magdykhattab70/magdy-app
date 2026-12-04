@@ -59,14 +59,17 @@
       h('div', { style: 'height:9px;background:rgba(127,127,127,.22);border-radius:6px;overflow:hidden;margin:8px 0' },
         h('div', { style: 'height:100%;width:' + Math.round((Math.min(s.rep, REP) / REP) * 100) + '%;background:' + (s.rep >= REP ? '#2f9e6f' : '#2f7d8a') + ';border-radius:6px' })),
       h('p', { class: 'note', style: 'margin:6px 0 10px' },
-        finished ? 'خلصت الآية دي وحفظتها ✓ — كررت ' + num(REP) + ' مرات.' : 'كررت ' + num(Math.min(s.rep, REP)) + ' من ' + num(REP) + ' · متخفي ' + num(pct) + '٪ من الكلمات'),
+        finished ? 'اتكررت ' + num(REP) + ' مرات — تقدر تكمل للآية اللي بعدها.' : 'كررت ' + num(Math.min(s.rep, REP)) + ' من ' + num(REP) + ' · متخفي ' + num(pct) + '٪ من الكلمات'),
       h('div', { class: 'lc-row' },
         h('button', {
           type: 'button', class: 'btn main',
           onclick: function () {
             var z = db();
-            if (z.rep < REP) z.rep++;
-            if (z.rep >= REP) z.done[z.s + ':' + (z.a + 1)] = 1;
+            if (z.rep >= REP) { z.rep = 0; }
+            else {
+              z.rep++;
+              if (z.rep >= REP) z.done[z.s + ':' + (z.a + 1)] = 1;
+            }
             save(z); draw();
           }
         }, s.rep >= REP ? 'كرر تاني من الأول' : 'كررت — كمّل'),
@@ -74,18 +77,16 @@
           type: 'button', class: 'btn',
           onclick: function () {
             var z = db();
-            if (z.rep >= REP) { z.rep = 0; } else {
-              z.a = (z.a + 1) % ayat.length; z.rep = 0;
-            }
+            z.a = (z.a + 1) % ayat.length; z.rep = 0;
             save(z); draw();
           }
-        }, s.rep >= REP ? 'ابدأ من جديد' : 'الآية اللي بعدها'),
+        }, 'الآية اللي بعدها'),
         h('button', {
           type: 'button', class: 'btn',
           onclick: function () { var z = db(); z.a = (z.a - 1 + ayat.length) % ayat.length; z.rep = 0; save(z); draw(); }
         }, 'اللي قبلها')),
       h('p', { class: 'note' }, 'حفظت ' + num(doneCount) + ' آية لحد دلوقتي. الحفظ والتكرار بيتسجلوا على جهازك بس.'),
-      h('p', { class: 'note' }, 'النص: مشروع تنزيل (tanzil.net) — رواية عثمانية، رخصة CC BY 3.0، من غير تعديل.'));
+      h('p', { class: 'note' }, 'النص: مشروع تنزيل (tanzil.net) — رواية عثمانية، رخصة CC BY 3.0، من غير تعديل. ', h('a', { href: 'https://tanzil.net/docs/text_license', target: '_blank', rel: 'noopener', style: 'text-decoration:underline' }, 'رخصة النص')));
   }
 
   function install() {
