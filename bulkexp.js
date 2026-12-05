@@ -59,16 +59,20 @@
       if (!rows.length) { out.replaceChildren(h('p', { class: 'note' }, 'لسه مفيش بنود. الصق القايمة ودوس «اقرا القايمة».')); stat.textContent = ''; return; }
       var box = h('div', {});
       rows.forEach(function (r, i) {
-        var amtIn = h('input', { type: 'text', inputmode: 'decimal', value: String(r.amt), style: 'max-width:96px' });
+        var amtIn = h('input', { type: 'text', inputmode: 'decimal', value: String(r.amt), style: 'flex:0 0 104px;text-align:center' });
         amtIn.addEventListener('input', function () { var v = parseFloat(ar2en(amtIn.value).replace(',', '.')); r.amt = isNaN(v) ? 0 : v; stat.textContent = 'الإجمالي: ' + fmt(total()) + ' جنيه في ' + fmt(rows.length) + ' بند'; });
         var sel = h('select', {}, CATS.map(function (c) { return h('option', { value: c }, c); }));
         sel.value = r.cat;
         sel.addEventListener('change', function () { r.cat = sel.value; });
         var nameIn = h('input', { type: 'text', value: r.note, style: 'flex:1;min-width:0' });
         nameIn.addEventListener('input', function () { r.note = nameIn.value; });
-        box.append(h('div', { class: 'row', style: 'display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px' },
-          nameIn, amtIn, sel,
-          h('button', { type: 'button', class: 'x', 'aria-label': 'امسح البند', onclick: function () { rows.splice(i, 1); drawRows(); } }, '✕')));
+        var del = h('button', { type: 'button', class: 'x', 'aria-label': 'امسح البند', onclick: function () { rows.splice(i, 1); drawRows(); } }, '✕');
+        var card = h('div', { style: 'display:grid;gap:8px;margin-bottom:10px;padding:10px;border-radius:14px;border:1px solid rgba(255,255,255,.08);background:rgba(255,255,255,.03);box-shadow:0 6px 14px rgba(0,0,0,.18),inset 0 1px 0 rgba(255,255,255,.05)' },
+          h('div', { style: 'display:flex;gap:8px;align-items:center' }, nameIn, del),
+          h('div', { style: 'display:flex;gap:8px;align-items:center' }, amtIn, sel));
+        sel.style.flex = '1';
+        sel.style.minWidth = '0';
+        box.append(card);
       });
       out.replaceChildren(box);
       stat.textContent = 'الإجمالي: ' + fmt(total()) + ' جنيه في ' + fmt(rows.length) + ' بند';
