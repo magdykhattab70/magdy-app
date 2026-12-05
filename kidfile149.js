@@ -147,6 +147,7 @@
     return out;
   }
 
+  try { window.__NEXT_VACC = nextVacc; } catch (e) {}
   BUILTIN.kidfile = kidFileSec;
   try { TITLES.kidfile = 'ملف البنت'; } catch (e) {}
   try {
