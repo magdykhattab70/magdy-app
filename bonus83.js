@@ -206,7 +206,7 @@
       var nextLine = !next
         ? 'كل بنود الجدول الأساسي متسجلة كـ«تم». راجع الوحدة الصحية لو في جرعة ناقصة أو منشطة.'
         : next.dd < 0
-          ? 'متأخر: ' + next.t + ' — كان ' + arDate(next.due) + ' (فاضل ' + fmt(-next.dd) + ' يوم)'
+          ? 'متأخر: ' + next.t + ' — كان ' + arDate(next.due) + ' (عدّى ' + fmt(-next.dd) + ' يوم)'
           : next.dd === 0
             ? 'النهاردة: ' + next.t
             : 'الجاي: ' + next.t + ' — ' + arDate(next.due) + ' (فاضل ' + fmt(next.dd) + ' يوم)';
@@ -216,7 +216,8 @@
           h('div', { class: 'grid' },
             h('div', { class: 'stat' }, h('small', {}, 'متسجل «تم»'), h('b', {}, ar(doneCount) + ' من ' + ar(rows.length))),
             h('div', { class: 'stat' }, h('small', {}, 'تاريخ الميلاد'), h('b', {}, arDate(b)))),
-          h('p', { class: 'note' }, nextLine)),
+          h('p', { class: 'note' }, nextLine),
+          h('p', { class: 'note' }, 'علّم «تم» على اللي أخده فعلاً. أي بند من غير علامة وعدّى ميعاده بيظهر «متأخر».')),
         ...rows.map(function (r) {
           var on = !!given[r.k];
           var chip = on ? 'تم ✓' : r.dd < 0 ? 'متأخر' : r.dd === 0 ? 'النهاردة' : 'بعد ' + fmt(r.dd) + ' يوم';
