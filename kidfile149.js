@@ -42,20 +42,10 @@
   }
 
   function nextVacc(dob, given) {
-    var VT = (typeof window !== 'undefined') ? window.__VACC : null;
-    if (!VT || !VT.main) return null;
-    var rows = VT.main.slice();
-    (VT.supp || []).forEach(function (sp) { rows.push(['supp' + sp[1], sp[0] + ' (' + sp[2] + ')', sp[1], '']); });
-    var today = mid(new Date());
-    var best = null;
-    rows.forEach(function (row) {
-      if (given[row[0]]) return;
-      var due = new Date(dob.getFullYear(), dob.getMonth() + (+row[2]), dob.getDate());
-      due.setHours(0, 0, 0, 0);
-      if (due < today) return;
-      if (!best || due < best.due) best = { id: row[0], name: row[1], due: due };
-    });
-    return best;
+    var CALC = (typeof window !== 'undefined') ? window.__VACCALC : null;
+    if (!CALC || !dob) return null;
+    var n = CALC.next(dob.getFullYear() + '-' + pad(dob.getMonth() + 1) + '-' + pad(dob.getDate()), given);
+    return n ? { id: n.id, name: n.name, due: n.due } : null;
   }
 
   function kidFileSec() {
