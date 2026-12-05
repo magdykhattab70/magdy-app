@@ -269,6 +269,9 @@
     var expToday = (stg('expenses', { items: [] }).items || []).some(function (x) { return x && x.d === today(); });
     if (!expToday) add('exp', 1300, 'سجل مصاريف النهاردة', 'مفيش مصاريف متسجلة النهاردة', 'expenses', 'money');
 
+    // ٢ج) يوم الجمعة: تذكير واحد بملخص الأسبوع
+    if (new Date().getDay() === 5) add('wk:sum', 700, 'ملخص الأسبوع', 'أرقام الأسبوع اللي سجلتها', 'weeklysum', 'money', 1);
+
     // ٢ب) زيارة تطعيم قريبة: بند من الجدول الرسمي ميعاده خلال ٧ أيام. تذكير محايد بس — مفيش «متأخر» ولا «تم».
     try {
       var chd = stg('child', {}) || {};
@@ -355,6 +358,7 @@
     var alive = items.filter(function (i) { return !st.done[i.id] && !st.skip[i.id]; });
     // تذكير زيارة التطعيم بياخد الأولوية في الكارت (مش بيظهر غير لو ميعاده خلال ٧ أيام)
     var vpin = alive.filter(function (i) { return String(i.id).indexOf('vacc:') === 0; })[0];
+    if (!vpin) { var wpin = alive.filter(function (i) { return String(i.id).indexOf('wk:') === 0; })[0]; if (wpin) return { pick: wpin, total: items.length, done: items.filter(function (i) { return st.done[i.id]; }).length, nowMin: nowMin }; }
     if (vpin) return { pick: vpin, total: items.length, done: items.filter(function (i) { return st.done[i.id]; }).length, nowMin: nowMin };
     var near = alive.filter(function (i) { return i.at <= nowMin && (nowMin - i.at) <= 240; });
     var later = alive.filter(function (i) { return i.at > nowMin; });
