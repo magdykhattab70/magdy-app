@@ -183,23 +183,34 @@
     return wrap;
   };
 
-  // التركيب: بعد ما التطبيق يبني القايمة القديمة، بنستبدلها بالرئيسية الجديدة.
-  // لو الملف مش محمّل لأي سبب، القايمة القديمة بتفضل شغالة — مفيش شاشة فاضية.
+  // التركيب: بنحط الرئيسية الجديدة جوه #menu (اللي paint بتظهره/تخفيه)،
+  // وبعدين نراقبه: unify93 بيفضّي #menu عن قصد، فبنرجّعها تاني.
+  function fill() {
+    var m = document.getElementById('menu');
+    if (!m || m.querySelector('#h5')) return false;
+    try { m.append(window.homeMenu()); return true; }
+    catch (e) { console.error('home128', e); return false; }
+  }
   function mount() {
     var main = document.querySelector('main');
-    if (!main || document.getElementById('h5')) return;
-    try {
-      var m = document.getElementById('menu');
-      if (!m) return;
-      main.insertBefore(m, main.firstElementChild);
-      m.replaceChildren(window.homeMenu());
-      var achEl = document.getElementById('ach');
-      var apps = document.getElementById('homeapps');
-      if (achEl && apps && achEl.nextElementSibling !== apps) achEl.after(apps);
-      var pc = document.getElementById('prayercard');
-      if (pc) pc.remove();
-    } catch (e) { console.error('home128', e); }
+    if (!main) return;
+    var m = document.getElementById('menu');
+    if (m && main.firstElementChild !== m) main.insertBefore(m, main.firstElementChild);
+    var achEl = document.getElementById('ach');
+    var apps = document.getElementById('homeapps');
+    if (achEl && apps && achEl.nextElementSibling !== apps) achEl.after(apps);
+    var pc = document.getElementById('prayercard');
+    if (pc) pc.remove();
+    fill();
+    var host = document.getElementById('menu');
+    if (host && !host.__h5watch) {
+      host.__h5watch = 1;
+      new MutationObserver(function () {
+        if (!host.querySelector('#h5')) setTimeout(fill, 30);
+      }).observe(host, { childList: true });
+    }
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mount);
   else mount();
+  window.addEventListener('load', function () { setTimeout(mount, 50); });
 })();
