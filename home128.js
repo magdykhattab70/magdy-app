@@ -46,6 +46,11 @@
       '.h5-check svg{width:24px;height:24px}',
       '.h5-check.on{background:linear-gradient(180deg,#8bf3d8,#2fb69a);color:#08201b;border-color:transparent;transform:translateY(3px)}',
       '.h5-now-ft{display:flex;align-items:center;justify-content:space-between;margin-top:9px;font-size:10px;color:#8fb0aa}',
+      '.h5-now-cat{font-size:9.5px;font-weight:800;color:#0b1b18;background:linear-gradient(180deg,#8bf3d8,#2fb69a);padding:2px 8px;border-radius:999px;box-shadow:0 4px 10px -6px rgba(47,182,154,.9)}',
+      '.h5-bar{position:relative;height:7px;margin:10px 0 0;border-radius:99px;background:linear-gradient(180deg,#0a1316,#142226);box-shadow:inset 0 2px 4px rgba(0,0,0,.75),0 1px 0 rgba(255,255,255,.06);overflow:hidden}',
+      '.h5-bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(180deg,#8bf3d8,#2fb69a);box-shadow:inset 0 1px 0 rgba(255,255,255,.65),0 0 10px rgba(47,182,154,.6);transition:width .35s ease}',
+      '.h5-now.pop{animation:h5pop .32s ease}',
+      '@keyframes h5pop{from{transform:scale(.984);opacity:.65}to{transform:scale(1);opacity:1}}',
       '.h5-skip{background:none;border:0;font:inherit;font-size:10.5px;color:#cfe4df;text-decoration:underline;padding:4px 2px}',
       '.h5-panels{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}',
       '.h5-panel{position:relative;overflow:hidden;min-height:82px;border-radius:16px;padding:10px 9px 9px;text-align:right;font:inherit;color:#eef7f5;border:1px solid rgba(255,255,255,.11);background:linear-gradient(165deg,#2c444b 0%,#1a262c 60%,#141d22 100%);box-shadow:0 18px 26px -18px rgba(0,0,0,.95),inset 0 1px 0 rgba(255,255,255,.2),inset 0 -10px 18px rgba(0,0,0,.45)}',
@@ -100,7 +105,93 @@
       h('span', { class: 'cnt' }, fmt(totalSections())));
   }
 
-  // ===== اعمل إيه دلوقتي: مهمة واحدة حسب الساعة، بتتسجل على الجهاز =====
+  // ===== اعمل إيه دلوقتي: خطة يوم كاملة بمهام متنوعة من كل جوانب حياته =====
+  var CATS = {
+    pray: { t: 'صلاة' }, dhikr: { t: 'ذكر وقرآن' }, quran: { t: 'قرآن' }, water: { t: 'مية' },
+    food: { t: 'أكل' }, move: { t: 'حركة' }, health: { t: 'صحة' }, family: { t: 'العيلة' },
+    wife: { t: 'مراتك' }, kid: { t: 'بنتك' }, work: { t: 'الشغل' }, clinic: { t: 'العيادة' },
+    learn: { t: 'تعلم' }, money: { t: 'فلوس' }, home: { t: 'البيت' }, social: { t: 'قرايب وناس' },
+    content: { t: 'محتوى' }, read: { t: 'قراءة' }, fun: { t: 'راحة' }, sleep: { t: 'نوم' }, self: { t: 'نفسك' }
+  };
+  // كل مهمة: i المعرّف، c النوع، t النص، s المصدر، o القسم اللي بتفتحه، p أوقات اليوم المسموحة (m صبح، d وسط، a عصر، e مسا، n ليل)
+  var POOL = [
+    { i: 'q1', c: 'quran', t: 'قرآن النهاردة: صفحتين', s: 'المصحف', o: 'quran', p: ['m', 'd'] },
+    { i: 'q2', c: 'quran', t: 'مراجعة حفظ آية', s: 'حفظ بالتكرار', o: 'hifz', p: ['m', 'd'] },
+    { i: 'd1', c: 'dhikr', t: 'تسبيح ١٠٠ مرة', s: 'عدّاد التسبيح', o: 'tasbeeh', p: ['m', 'd', 'a', 'e'] },
+    { i: 'd2', c: 'dhikr', t: 'دعاء من القرآن', s: 'أدعية من القرآن', o: 'duas', p: ['m', 'e'] },
+    { i: 'd3', c: 'dhikr', t: 'ورد القرآن', s: 'قسم القرآن', o: 'wird', p: ['m', 'd', 'e'] },
+    { i: 'd4', c: 'dhikr', t: 'استغفار ١٠٠ مرة', s: 'عدّاد التسبيح', o: 'tasbeeh', p: ['a', 'e'] },
+    { i: 'f1', c: 'food', t: 'سناك خفيف', s: 'من غير سكر', o: 'meals', p: ['d', 'a'] },
+    { i: 'f2', c: 'food', t: 'جهّز أكل بكرة', s: 'المطبخ', o: 'food', p: ['e'] },
+    { i: 'f3', c: 'food', t: 'شوف وجبات البيت النهاردة', s: 'الوجبات', o: 'lunch', p: ['m', 'd'] },
+    { i: 'f4', c: 'food', t: 'فاكهة أو مكسرات', s: 'سناك صحي', o: 'meals', p: ['a'] },
+    { i: 'm1', c: 'move', t: 'حركة ٥ دقايق', s: 'قف واتحرك', o: 'workout', p: ['m', 'd', 'a'] },
+    { i: 'm2', c: 'move', t: 'مشي ١٠ دقايق', s: 'بعد الشغل', o: 'workout', p: ['a', 'e'] },
+    { i: 'm3', c: 'move', t: 'تمرين النهاردة من الخطة', s: 'خطة التمرين', o: 'gymplan', p: ['d', 'a'] },
+    { i: 'm4', c: 'move', t: 'تمدد ٣ دقايق', s: 'تمارين الظهر', o: 'back', p: ['m', 'd'] },
+    { i: 'm5', c: 'move', t: 'طلع السلم بدل الأسانسير', s: 'حركة صغيرة', o: 'workout', p: ['m', 'd', 'a'] },
+    { i: 'h1', c: 'health', t: 'سجل وزنك', s: 'متابعة الوزن', o: 'weight', p: ['m'] },
+    { i: 'h2', c: 'health', t: 'سجل مزاجك', s: 'المزاج', o: 'mood', p: ['e'] },
+    { i: 'h3', c: 'health', t: '٥ دقايق تركيز', s: 'تمرين التركيز', o: 'focus', p: ['m', 'd'] },
+    { i: 'h4', c: 'health', t: 'دقيقة تنفس', s: 'تمرين التنفس', o: 'breath', p: ['d', 'a', 'e'] },
+    { i: 'h5', c: 'health', t: 'راجع جدول الجرعات', s: 'جدول جرعات الدوا', o: 'doses', p: ['m', 'e'] },
+    { i: 'fa1', c: 'family', t: 'وقت مع البنت من غير موبايل ١٥ دقيقة', s: 'قسم البنت', o: 'kid', p: ['a', 'e'] },
+    { i: 'fa2', c: 'family', t: 'لعبة مع البنت', s: 'وقت العيلة', o: 'familyfun', p: ['e'] },
+    { i: 'fa3', c: 'family', t: 'قراية قصة للبنت', s: 'قسم البنت', o: 'kid', p: ['e', 'n'] },
+    { i: 'fa4', c: 'family', t: 'شوف مهام العيلة مين عليه إيه', s: 'مهام العيلة', o: 'famtasks', p: ['m', 'd'] },
+    { i: 'fa5', c: 'family', t: 'حاجة للبيت من مهام العيلة', s: 'مهام العيلة', o: 'famtasks', p: ['d', 'a'] },
+    { i: 'w1', c: 'wife', t: 'كلمة حلوة لمراتك', s: 'قسم مراتك', o: 'wife', p: ['m', 'd'] },
+    { i: 'w2', c: 'wife', t: 'اسألها إيه اللي محتاجاه النهاردة', s: 'قسم مراتك', o: 'wife', p: ['d', 'e'] },
+    { i: 'w3', c: 'wife', t: 'خطة خروجة صغيرة', s: 'قسم مراتك', o: 'wife', p: ['e', 'n'] },
+    { i: 'w4', c: 'wife', t: 'ساعدها في حاجة في البيت', s: 'قسم مراتك', o: 'wife', p: ['a', 'e'] },
+    { i: 'k1', c: 'kid', t: 'راجع حضانة/واجب البنت', s: 'قسم المدرسة', o: 'school', p: ['d'] },
+    { i: 'k2', c: 'kid', t: 'لعبة ١٠ دقايق مع البنت', s: 'قسم البنت', o: 'kid', p: ['d', 'a'] },
+    { i: 'k3', c: 'kid', t: 'صورة للبنت تنضم للحظات', s: 'لحظات مصورة', o: 'album', p: ['e'] },
+    { i: 'k4', c: 'kid', t: 'شوف مواعيد تطعيمات البنت', s: 'التطعيمات', o: 'vacc', p: ['m'] },
+    { i: 'wo1', c: 'work', t: 'راجع مهام العيادة', s: 'العيادة', o: 'clinic', p: ['m', 'd'] },
+    { i: 'wo2', c: 'work', t: 'كلم مريض متابع', s: 'العيادة', o: 'clinic', p: ['d', 'a'] },
+    { i: 'wo3', c: 'work', t: 'راجع مواعيد بكرة', s: 'التقويم', o: 'calendar', p: ['e', 'n'] },
+    { i: 'wo4', c: 'work', t: 'خطة بكرة', s: 'خطة اليوم', o: 'myplan', p: ['e', 'n'] },
+    { i: 'wo5', c: 'work', t: 'اقفل مهمة من القايمة', s: 'المهام', o: 'mytasks', p: ['m', 'd', 'a'] },
+    { i: 'l1', c: 'learn', t: 'مراجعة بطاقات', s: 'البطاقات', o: 'cards', p: ['m', 'd'] },
+    { i: 'l2', c: 'learn', t: 'اقرا بحث أو مقال ١٠ دقايق', s: 'القراءة', o: 'reading', p: ['d', 'a'] },
+    { i: 'l3', c: 'learn', t: 'ملاحظة جديدة في ملاحظاتي', s: 'ملاحظاتي', o: 'mynotes', p: ['m', 'd', 'a'] },
+    { i: 'l4', c: 'learn', t: 'فكرة جديدة تتكتب', s: 'الأفكار', o: 'ideas', p: ['e'] },
+    { i: 'mo1', c: 'money', t: 'سجل مصاريف النهاردة', s: 'المصاريف', o: 'expenses', p: ['e'] },
+    { i: 'mo2', c: 'money', t: 'راجع ميزانية الأسبوع', s: 'ميزانية الأسبوع', o: 'wbudget', p: ['e'] },
+    { i: 'mo3', c: 'money', t: 'شوف الأقساط', s: 'الأقساط', o: 'debts', p: ['m', 'd'] },
+    { i: 'mo4', c: 'money', t: 'حسبة الزكاة', s: 'الزكاة', o: 'zakat', p: ['e'] },
+    { i: 'mo5', c: 'money', t: 'راجع هدف الفلوس', s: 'الأهداف', o: 'goal', p: ['m', 'd'] },
+    { i: 'ho1', c: 'home', t: 'رتّب حاجة صغيرة في البيت', s: 'مهام العيلة', o: 'famtasks', p: ['d', 'a'] },
+    { i: 'ho2', c: 'home', t: 'مواعين أو غسيل', s: 'مهام العيلة', o: 'famtasks', p: ['d', 'e'] },
+    { i: 'ho3', c: 'home', t: 'شوف حاجة محتاجة تصليح', s: 'مهام العيلة', o: 'famtasks', p: ['a', 'e'] },
+    { i: 'ho4', c: 'home', t: 'رتّب مكان الشغل', s: 'المهام', o: 'mytasks', p: ['d', 'a'] },
+    { i: 'so1', c: 'social', t: 'اتصل بقريب', s: 'العيلة', o: 'family', p: ['a', 'e'] },
+    { i: 'so2', c: 'social', t: 'اطمن على صاحب', s: 'العيلة', o: 'family', p: ['e'] },
+    { i: 'so3', c: 'social', t: 'حدد زيارة أو عزومة', s: 'التقويم', o: 'calendar', p: ['e'] },
+    { i: 'so4', c: 'social', t: 'رد على الرسايل المهمة', s: 'ملاحظاتي', o: 'notes', p: ['m', 'd'] },
+    { i: 'co1', c: 'content', t: 'فكرة بوست', s: 'مخطط المحتوى', o: 'fb', p: ['d'] },
+    { i: 'co2', c: 'content', t: 'اكتب بوست قصير', s: 'مخطط المحتوى', o: 'fb', p: ['a', 'e'] },
+    { i: 'co3', c: 'content', t: 'صورة أو تصميم للبوست', s: 'الصور', o: 'images', p: ['e'] },
+    { i: 'co4', c: 'content', t: 'خطة محتوى الأسبوع', s: 'مخطط المحتوى', o: 'fb', p: ['m'] },
+    { i: 'r1', c: 'read', t: 'اقرا ١٠ صفحات', s: 'القراءة', o: 'reading', p: ['d', 'e'] },
+    { i: 'r2', c: 'read', t: 'كتاب من المكتبة', s: 'فهرس المكتبة', o: 'libcat', p: ['e'] },
+    { i: 'r3', c: 'read', t: 'كتاب صوتي ١٠ دقايق', s: 'الرف', o: 'shelf', p: ['a'] },
+    { i: 'fu1', c: 'fun', t: '١٠ دقايق راحة من غير شاشة', s: 'تمرين التنفس', o: 'breath', p: ['d', 'a'] },
+    { i: 'fu2', c: 'fun', t: 'حلقة من مسلسل', s: 'أفلام ومسلسلات', o: 'cinema', p: ['e', 'n'] },
+    { i: 'fu3', c: 'fun', t: 'لعبة كورة', s: 'الكورة', o: 'games', p: ['e'] },
+    { i: 'fu4', c: 'fun', t: 'شوف ترتيب الدوري', s: 'الدوريات', o: 'leagues', p: ['m', 'd'] },
+    { i: 'sl1', c: 'sleep', t: 'سجل نوم امبارح', s: 'نومك', o: 'sleep', p: ['m'] },
+    { i: 'se1', c: 'self', t: 'نية اليوم', s: 'النية', o: 'intention', p: ['m'] },
+    { i: 'se2', c: 'self', t: 'امتنان ٣ حاجات', s: 'الامتنان', o: 'gratitude', p: ['e'] },
+    { i: 'se3', c: 'self', t: 'سؤال المراجعة', s: 'سؤال اليوم', o: 'question', p: ['e', 'n'] },
+    { i: 'se4', c: 'self', t: 'صفحة اليوم', s: 'يوم في صفحة', o: 'daypage', p: ['n'] },
+    { i: 'se5', c: 'self', t: 'مراجعة العادات', s: 'العادات', o: 'habits', p: ['e'] },
+    { i: 'se6', c: 'self', t: 'شوف الأهداف', s: 'الأهداف', o: 'goals', p: ['m'] }
+  ];
+  // أوقات اليوم اللي بتتملى بمهام متنوعة (بالدقايق)
+  var SLOTS = [400, 440, 520, 545, 615, 680, 725, 770, 880, 905, 975, 1015, 1085, 1135, 1205, 1235, 1265, 1305, 1325, 1360];
+
   function nowKey() { var d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
   function nowState() {
     var st = null;
@@ -111,67 +202,155 @@
     return st;
   }
   function saveNow(st) { try { localStorage.setItem('mk.now', JSON.stringify(st)); } catch (e) {} }
-  function waterCups() { try { var w = store.get('water', { date: '', cups: 0 }); return w.date === today() ? (w.cups || 0) : 0; } catch (e) { return 0; } }
+  function lsj(k, d) { try { var v = JSON.parse(localStorage.getItem(k) || 'null'); return v == null ? d : v; } catch (e) { return d; } }
+  function stg(k, d) { try { return store.get(k, d); } catch (e) { return d; } }
+  function waterCups() { var w = stg('water', { date: '', cups: 0 }); return w.date === today() ? (w.cups || 0) : 0; }
+  function rnd(seed) {
+    return function () {
+      seed = (seed + 0x6D2B79F5) | 0;
+      var t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  function period(m) { return m < 660 ? 'm' : m < 900 ? 'd' : m < 1080 ? 'a' : m < 1260 ? 'e' : 'n'; }
 
   function dayPlan() {
-    var d = new Date(), T = null;
+    var d = new Date(), items = [], T = null;
     try { T = prayerTimesFor(d.getFullYear(), d.getMonth() + 1, d.getDate()); } catch (e) { T = null; }
-    var cups = waterCups(), items = [];
-    function add(id, at, t, sub, o, kind) { if (at == null) return; items.push({ id: id, at: at, t: t, s: sub, o: o || null, k: kind || 'gen' }); }
+    var cups = waterCups();
+    function add(id, at, t, s, o, c, fx) { if (at == null) return; items.push({ id: id, at: at, t: t, s: s, o: o || null, c: c || 'self', fx: !!fx }); }
+
+    // ١) المواعيد الثابتة: صلاة، أذكار، أكل، شغل، نوم
     if (T) {
-      add('fajr', T.fajr, 'صلاة الفجر', 'من مواقيت التطبيق', 'salah', 'pray');
-      add('am', T.fajr + 25, 'أذكار الصباح', 'قسم الأذكار', 'am');
-      add('dhuhr', T.dhuhr, 'صلاة الظهر', 'من مواقيت التطبيق', 'salah', 'pray');
-      add('asr', T.asr, 'صلاة العصر', 'من مواقيت التطبيق', 'salah', 'pray');
-      add('maghrib', T.maghrib, 'صلاة المغرب', 'من مواقيت التطبيق', 'salah', 'pray');
-      add('pm', T.maghrib + 20, 'أذكار المساء', 'قسم الأذكار', 'pm');
-      add('isha', T.isha, 'صلاة العشاء', 'من مواقيت التطبيق', 'salah', 'pray');
+      add('fajr', T.fajr, 'صلاة الفجر', 'من مواقيت التطبيق', 'salah', 'pray', 1);
+      add('am', T.fajr + 25, 'أذكار الصباح', 'قسم الأذكار', 'am', 'dhikr', 1);
+      add('dhuhr', T.dhuhr, 'صلاة الظهر', 'من مواقيت التطبيق', 'salah', 'pray', 1);
+      add('asr', T.asr, 'صلاة العصر', 'من مواقيت التطبيق', 'salah', 'pray', 1);
+      add('maghrib', T.maghrib, 'صلاة المغرب', 'من مواقيت التطبيق', 'salah', 'pray', 1);
+      add('pm', T.maghrib + 20, 'أذكار المساء', 'قسم الأذكار', 'pm', 'dhikr', 1);
+      add('isha', T.isha, 'صلاة العشاء', 'من مواقيت التطبيق', 'salah', 'pray', 1);
     }
-    add('breakfast', 8 * 60, 'فطار', 'ابدأ يومك بأكل حقيقي', 'meals');
-    add('work1', 9 * 60 + 30, 'بلوك شغل ٤٥ دقيقة', 'من غير موبايل', null);
-    if (cups < 8) add('water1', 10 * 60 + 30, 'كوباية مية', 'المية النهاردة: ' + fmt(cups) + ' من ٨', 'water');
-    add('move1', 11 * 60, 'حركة ٥ دقايق', 'قف واتحرك شوية', 'workout');
-    if (cups < 8) add('water2', 12 * 60 + 30, 'كوباية مية', 'مع الغدا', 'water');
-    add('lunch', 13 * 60 + 30, 'غدا', 'وجبة واحدة كفاية', 'meals');
-    add('rest1', 14 * 60 + 15, 'راحة ١٠ دقايق', 'ابعد عن الشاشة', null);
-    add('work2', 15 * 60 + 30, 'بلوك شغل تاني', 'أصعب مهمة لسه واقفة', 'tasks');
-    if (cups < 8) add('water3', 16 * 60, 'كوباية مية', 'قبل ما تنزل', 'water');
-    add('move2', 17 * 60 + 30, 'مشي ١٠ دقايق', 'بعد الشغل', 'workout');
-    if (cups < 8) add('water4', 18 * 60 + 30, 'كوباية مية', 'مع العشا', 'water');
-    add('dinner', 19 * 60 + 30, 'عشا خفيف', 'متتقلش قبل النوم', 'meals');
-    add('review', 21 * 60 + 30, 'راجع مهام بكرة', '٥ دقايق ترتيب', 'tasks');
-    add('wind', 22 * 60 + 30, 'جهّز للنوم', 'اقفل الشاشة وحدد ميعاد النوم', null);
-    add('sleep', 23 * 60, 'نوم', '٧ ساعات على الأقل', null);
+    add('breakfast', 480, 'فطار', 'قبل ما تبدأ', 'meals', 'food', 1);
+    add('work1', 570, 'بلوك شغل ٤٥ دقيقة', 'من غير موبايل', 'clinic', 'work', 1);
+    add('lunch', 810, 'غدا', 'وجبة واحدة كفاية', 'meals', 'food', 1);
+    add('rest1', 855, 'راحة ١٠ دقايق', 'ابعد عن الشاشة', 'breath', 'fun', 1);
+    add('work2', 930, 'بلوك شغل تاني', 'أصعب مهمة لسه واقفة', 'mytasks', 'work', 1);
+    add('dinner', 1170, 'عشا خفيف', 'متتقلش قبل النوم', 'meals', 'food', 1);
+    add('wind', 1350, 'جهّز للنوم', 'اقفل الشاشة وحدد ميعاد النوم', 'sleep', 'sleep', 1);
+    add('sleep', 1380, 'نوم', '٧ ساعات على الأقل', 'sleep', 'sleep', 1);
+
+    // ٢) مهام من بيانات التطبيق نفسها
+    if (cups < 8) {
+      [630, 750, 960, 1110].forEach(function (at, n) {
+        add('water' + (n + 1), at, 'كوباية مية', 'المية النهاردة: ' + fmt(cups) + ' من ٨', 'water', 'water');
+      });
+    }
+    var open = (lsj('mk.tasks2', []) || []).filter(function (x) { return x && !x.done; });
+    if (open.length) {
+      var t0 = open[0];
+      add('task:' + (t0.id || t0.t), 565, 'اقفل: ' + (t0.t || t0.title || 'مهمة'), 'من مهامك المفتوحة (' + fmt(open.length) + ')', 'mytasks', 'work');
+    }
+    var fam = (stg('famtasks', { items: [] }).items || []).filter(function (x) { return x && !x.done; });
+    if (fam.length) add('fam:' + (fam[0].id || fam[0].t), 1000, 'مهمة البيت: ' + fam[0].t, 'من مهام العيلة · ' + (fam[0].ow || ''), 'famtasks', 'home');
+    var pend = null;
+    (stg('doses', { items: [] }).items || []).forEach(function (it) {
+      if (pend || !it) return;
+      var tk = it.taken || {}, n = Math.round((it.days || 1) * 24 / (it.everyH || 24));
+      for (var i = 0; i < n; i++) if (!tk[i]) { pend = it; break; }
+    });
+    if (pend) add('dose:' + (pend.id || pend.name), 700, 'جرعة: ' + (pend.name || 'الدوا'), 'من جدول الجرعات', 'doses', 'health');
+    var expToday = (stg('expenses', { items: [] }).items || []).some(function (x) { return x && x.d === today(); });
+    if (!expToday) add('exp', 1300, 'سجل مصاريف النهاردة', 'مفيش مصاريف متسجلة النهاردة', 'expenses', 'money');
+
+    // ٣) باقي اليوم: مهام متنوعة بتتغير كل يوم، ومن غير نوعين ورا بعض
+    var seed = d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate();
+    var r = rnd(seed), bag = POOL.slice();
+    for (var i = bag.length - 1; i > 0; i--) { var j = Math.floor(r() * (i + 1)); var tmp = bag[i]; bag[i] = bag[j]; bag[j] = tmp; }
+    var used = {}, prevC = null, counts = {};
+    SLOTS.forEach(function (at) {
+      var p = period(at), best = null, bs = null;
+      for (var k = 0; k < bag.length; k++) {
+        var it = bag[k];
+        if (used[it.i]) continue;
+        if (it.p && it.p.indexOf(p) < 0) continue;
+        var sc = counts[it.c] || 0;
+        if (it.c === prevC) sc += 100;
+        if (bs === null || sc < bs) { best = it; bs = sc; }
+      }
+      if (!best) return;
+      used[best.i] = 1; prevC = best.c;
+      counts[best.c] = (counts[best.c] || 0) + 1;
+      add(best.i, at, best.t, best.s, best.o, best.c);
+    });
     items.sort(function (a, b) { return a.at - b.at; });
+    settle(items);
+    dedupe(items);
     return items;
+  }
+  // مفيش مهمتين في نفس الدقيقة: اللي مش ثابت بيتأخر ٥ دقايق
+  function settle(items) {
+    for (var pass = 0; pass < 3; pass++) {
+      var moved = false;
+      for (var i = 1; i < items.length; i++) {
+        if (items[i].at === items[i - 1].at && !items[i].fx) { items[i].at = items[i - 1].at + 5; moved = true; }
+      }
+      items.sort(function (a, b) { return a.at - b.at; });
+      if (!moved) break;
+    }
+  }
+  // منع إن نوعين متشابهين ييجوا ورا بعض: بتبديل محتوى مهمتين من غير ما يتغير وقتهم
+  function dedupe(items) {
+    for (var i = 1; i < items.length; i++) {
+      if (items[i].c !== items[i - 1].c) continue;
+      var a = items[i].fx ? (items[i - 1].fx ? null : items[i - 1]) : items[i];
+      if (!a) continue;
+      var ai = items.indexOf(a);
+      for (var j = 0; j < items.length; j++) {
+        var b = items[j];
+        if (b === a || b.fx) continue;
+        if (Math.abs(j - ai) < 2) continue;
+        if (b.c === items[ai].c) continue;
+        if (items[ai - 1] && b.c === items[ai - 1].c) continue;
+        if (items[ai + 1] && b.c === items[ai + 1].c) continue;
+        ['id', 't', 's', 'o', 'c'].forEach(function (k) { var t = a[k]; a[k] = b[k]; b[k] = t; });
+        break;
+      }
+    }
   }
 
   function pickNow() {
     var st = nowState(), items = dayPlan();
     var d = new Date(), nowMin = d.getHours() * 60 + d.getMinutes();
     var alive = items.filter(function (i) { return !st.done[i.id] && !st.skip[i.id]; });
-    var started = alive.filter(function (i) { return i.at <= nowMin && (nowMin - i.at) <= 180; });
-    var pick = started.length ? started[started.length - 1] : (alive.length ? alive[0] : null);
+    var near = alive.filter(function (i) { return i.at <= nowMin && (nowMin - i.at) <= 240; });
+    var later = alive.filter(function (i) { return i.at > nowMin; });
+    var pick = near.length ? near[0] : (later.length ? later[0] : (alive.length ? alive[0] : null));
     var doneN = items.filter(function (i) { return st.done[i.id]; }).length;
     return { pick: pick, total: items.length, done: doneN, nowMin: nowMin };
   }
-  function openTarget(o) { if (!o) return; if (o === 'tasks') { openApp('tasks'); return; } showSection(o); }
+  function openTarget(o) {
+    if (!o) return;
+    try { if (typeof BUILTIN !== 'undefined' && BUILTIN[o]) { showSection(o); return; } } catch (e) {}
+    try { if (typeof MODULES !== 'undefined' && MODULES[o]) { openApp(o); return; } } catch (e) {}
+    try { openApp('tools'); } catch (e) {}
+  }
   function refreshNow() {
     var old = document.getElementById('h5now');
     if (!old) return;
     var fresh = nowCard();
+    fresh.classList.add('pop');
     old.replaceWith(fresh);
   }
   function doneNow(id, btn) {
     var st = nowState(); st.done[id] = 1; saveNow(st);
     if (btn) { btn.classList.add('on'); btn.setAttribute('aria-checked', 'true'); }
-    setTimeout(refreshNow, 300);
+    setTimeout(refreshNow, 320);
   }
   function skipNow(id) { var st = nowState(); st.skip[id] = 1; saveNow(st); refreshNow(); }
 
   function nowCard() {
-    var r = pickNow();
-    var p = r.pick;
+    var r = pickNow(), p = r.pick;
     var box = h('div', { class: 'h5-now', id: 'h5now' });
     if (!p) {
       box.append(h('div', { class: 'h5-now-hd' }, h('span', {}, 'اعمل إيه دلوقتي'), h('span', { class: 'h5-now-time' }, 'خلصت النهاردة')),
@@ -179,18 +358,21 @@
       box.dataset.nid = '';
       return box;
     }
-    if (p.k === 'pray') box.classList.add('pray');
+    if (p.c === 'pray') box.classList.add('pray');
     box.dataset.nid = p.id;
+    var pct = Math.round((r.done / Math.max(1, r.total)) * 100);
+    var cat = CATS[p.c] ? CATS[p.c].t : '';
     var soon = p.at > r.nowMin;
     box.append(
       h('div', { class: 'h5-now-hd' },
         h('span', {}, 'اعمل إيه دلوقتي'),
-        h('span', { class: 'h5-now-time' }, (soon ? 'بعدين · ' : '') + fmtClock(p.at))),
+        h('span', { class: 'h5-now-time' }, (cat ? cat + ' · ' : '') + (soon ? 'بعدين ' : '') + fmtClock(p.at))),
       h('div', { class: 'h5-now-row' },
         h('button', { type: 'button', class: 'h5-now-txt', onclick: function () { openTarget(p.o); } },
           h('b', {}, p.t), h('i', {}, p.s)),
         h('button', { type: 'button', class: 'h5-check', role: 'checkbox', 'aria-checked': 'false', 'aria-label': 'خلصت: ' + p.t, onclick: function (ev) { doneNow(p.id, ev.currentTarget); } },
           svgIcon('check', 'h5ci'))),
+      h('div', { class: 'h5-bar', 'aria-hidden': 'true' }, h('i', { style: 'width:' + pct + '%' })),
       h('div', { class: 'h5-now-ft' },
         h('span', {}, 'خلصت ' + fmt(r.done) + ' من ' + fmt(r.total) + ' النهاردة'),
         h('button', { type: 'button', class: 'h5-skip', onclick: function () { skipNow(p.id); } }, 'تخطّى')));
