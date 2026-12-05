@@ -2352,6 +2352,7 @@ function backup() {
     h('button', { type: 'button', class: 'btn', onclick: restore }, 'استرجع من كود'),
     h('button', { type: 'button', class: 'btn', onclick: () => { try { const o = JSON.parse(ta.value); for (const [k, v] of Object.entries(o)) store.set(k, v); msg.textContent = 'تم. بعمل تحديث للصفحة...'; setTimeout(() => location.reload(), 600); } catch (e) { msg.textContent = 'الكود مش سليم.'; } } }, 'استورد من الخانة'),
     len, msg,
+    h('p', { class: 'note', style: 'color:var(--ink)' }, 'الصور في «لحظات مصورة» مش داخلة في الكود ده — بتتحفظ في مخزن منفصل على المتصفح ده بس، فاحتفظ بالأصل في تطبيق الصور.'),
     h('p', { class: 'note' }, storageOK ? 'التخزين شغال في المتصفح ده.' : 'المتصفح مانع التخزين (يمكن وضع الخصوصية) — البيانات هتضيع لما تقفل الصفحة.'));
 }
 
