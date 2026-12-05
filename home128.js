@@ -32,6 +32,21 @@
       '.h5-search svg{width:19px;height:19px;flex:none;color:#7ff0d2}',
       '.h5-search .ph{flex:1;color:#87a6a1}',
       '.h5-search .cnt{font-size:10.5px;font-weight:800;color:#0a1416;background:linear-gradient(180deg,#7ff0d2,#2fb69a);padding:3px 8px;border-radius:999px;box-shadow:0 6px 14px -6px rgba(47,182,154,.8)}',
+      '.h5-now{position:relative;overflow:hidden;margin:0 0 10px;padding:12px 13px;border-radius:20px;border:1px solid rgba(255,255,255,.14);background:linear-gradient(160deg,#2f4a4c 0%,#1a2a2c 55%,#121c1f 100%);box-shadow:0 22px 34px -22px rgba(0,0,0,.95),inset 0 1px 0 rgba(255,255,255,.22),inset 0 -12px 22px rgba(0,0,0,.5)}',
+      '.h5-now.pray{background:linear-gradient(160deg,#4a4227 0%,#2a2718 55%,#191710 100%);border-color:rgba(255,205,110,.35)}',
+      '.h5-now-hd{display:flex;align-items:center;justify-content:space-between;font-size:10.5px;color:#9db8b3;margin-bottom:8px}',
+      '.h5-now-time{color:#7ff0d2;font-weight:700}',
+      '.h5-now.pray .h5-now-time{color:#ffd479}',
+      '.h5-now-row{display:flex;align-items:center;gap:10px}',
+      '.h5-now-txt{flex:1;text-align:right;background:none;border:0;font:inherit;color:#f2fbf9;padding:0}',
+      '.h5-now-txt b{display:block;font-size:16px;line-height:1.35}',
+      '.h5-now-txt i{display:block;font-style:normal;font-size:10.5px;color:#9db8b3;margin-top:2px}',
+      '.h5-check{flex:none;display:grid;place-items:center;width:46px;height:46px;border-radius:15px;border:1px solid rgba(255,255,255,.18);background:linear-gradient(180deg,#3a4a52,#202c33);box-shadow:0 6px 0 #0c1215,0 16px 22px -14px rgba(0,0,0,.95),inset 0 1px 0 rgba(255,255,255,.26);color:#7ff0d2}',
+      '.h5-check:active{transform:translateY(3px);box-shadow:0 3px 0 #0c1215,inset 0 1px 0 rgba(255,255,255,.2)}',
+      '.h5-check svg{width:24px;height:24px}',
+      '.h5-check.on{background:linear-gradient(180deg,#8bf3d8,#2fb69a);color:#08201b;border-color:transparent;transform:translateY(3px)}',
+      '.h5-now-ft{display:flex;align-items:center;justify-content:space-between;margin-top:9px;font-size:10px;color:#8fb0aa}',
+      '.h5-skip{background:none;border:0;font:inherit;font-size:10.5px;color:#cfe4df;text-decoration:underline;padding:4px 2px}',
       '.h5-panels{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}',
       '.h5-panel{position:relative;overflow:hidden;min-height:82px;border-radius:16px;padding:10px 9px 9px;text-align:right;font:inherit;color:#eef7f5;border:1px solid rgba(255,255,255,.11);background:linear-gradient(165deg,#2c444b 0%,#1a262c 60%,#141d22 100%);box-shadow:0 18px 26px -18px rgba(0,0,0,.95),inset 0 1px 0 rgba(255,255,255,.2),inset 0 -10px 18px rgba(0,0,0,.45)}',
       '.h5-panel:after{content:"";position:absolute;top:-45%;left:-25%;width:150%;height:80%;background:radial-gradient(closest-side,rgba(255,255,255,.13),transparent 70%);pointer-events:none}',
@@ -83,6 +98,103 @@
       svgIcon('search', 'h5si'),
       h('span', { class: 'ph' }, 'دوّر في كل حاجة… قسم، كتاب، ذكر، دوا'),
       h('span', { class: 'cnt' }, fmt(totalSections())));
+  }
+
+  // ===== اعمل إيه دلوقتي: مهمة واحدة حسب الساعة، بتتسجل على الجهاز =====
+  function nowKey() { var d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
+  function nowState() {
+    var st = null;
+    try { st = JSON.parse(localStorage.getItem('mk.now') || 'null'); } catch (e) { st = null; }
+    if (!st || st.date !== nowKey()) st = { date: nowKey(), done: {}, skip: {} };
+    if (!st.done) st.done = {};
+    if (!st.skip) st.skip = {};
+    return st;
+  }
+  function saveNow(st) { try { localStorage.setItem('mk.now', JSON.stringify(st)); } catch (e) {} }
+  function waterCups() { try { var w = store.get('water', { date: '', cups: 0 }); return w.date === today() ? (w.cups || 0) : 0; } catch (e) { return 0; } }
+
+  function dayPlan() {
+    var d = new Date(), T = null;
+    try { T = prayerTimesFor(d.getFullYear(), d.getMonth() + 1, d.getDate()); } catch (e) { T = null; }
+    var cups = waterCups(), items = [];
+    function add(id, at, t, sub, o, kind) { if (at == null) return; items.push({ id: id, at: at, t: t, s: sub, o: o || null, k: kind || 'gen' }); }
+    if (T) {
+      add('fajr', T.fajr, 'صلاة الفجر', 'من مواقيت التطبيق', 'salah', 'pray');
+      add('am', T.fajr + 25, 'أذكار الصباح', 'قسم الأذكار', 'am');
+      add('dhuhr', T.dhuhr, 'صلاة الظهر', 'من مواقيت التطبيق', 'salah', 'pray');
+      add('asr', T.asr, 'صلاة العصر', 'من مواقيت التطبيق', 'salah', 'pray');
+      add('maghrib', T.maghrib, 'صلاة المغرب', 'من مواقيت التطبيق', 'salah', 'pray');
+      add('pm', T.maghrib + 20, 'أذكار المساء', 'قسم الأذكار', 'pm');
+      add('isha', T.isha, 'صلاة العشاء', 'من مواقيت التطبيق', 'salah', 'pray');
+    }
+    add('breakfast', 8 * 60, 'فطار', 'ابدأ يومك بأكل حقيقي', 'meals');
+    add('work1', 9 * 60 + 30, 'بلوك شغل ٤٥ دقيقة', 'من غير موبايل', null);
+    if (cups < 8) add('water1', 10 * 60 + 30, 'كوباية مية', 'المية النهاردة: ' + fmt(cups) + ' من ٨', 'water');
+    add('move1', 11 * 60, 'حركة ٥ دقايق', 'قف واتحرك شوية', 'workout');
+    if (cups < 8) add('water2', 12 * 60 + 30, 'كوباية مية', 'مع الغدا', 'water');
+    add('lunch', 13 * 60 + 30, 'غدا', 'وجبة واحدة كفاية', 'meals');
+    add('rest1', 14 * 60 + 15, 'راحة ١٠ دقايق', 'ابعد عن الشاشة', null);
+    add('work2', 15 * 60 + 30, 'بلوك شغل تاني', 'أصعب مهمة لسه واقفة', 'tasks');
+    if (cups < 8) add('water3', 16 * 60, 'كوباية مية', 'قبل ما تنزل', 'water');
+    add('move2', 17 * 60 + 30, 'مشي ١٠ دقايق', 'بعد الشغل', 'workout');
+    if (cups < 8) add('water4', 18 * 60 + 30, 'كوباية مية', 'مع العشا', 'water');
+    add('dinner', 19 * 60 + 30, 'عشا خفيف', 'متتقلش قبل النوم', 'meals');
+    add('review', 21 * 60 + 30, 'راجع مهام بكرة', '٥ دقايق ترتيب', 'tasks');
+    add('wind', 22 * 60 + 30, 'جهّز للنوم', 'اقفل الشاشة وحدد ميعاد النوم', null);
+    add('sleep', 23 * 60, 'نوم', '٧ ساعات على الأقل', null);
+    items.sort(function (a, b) { return a.at - b.at; });
+    return items;
+  }
+
+  function pickNow() {
+    var st = nowState(), items = dayPlan();
+    var d = new Date(), nowMin = d.getHours() * 60 + d.getMinutes();
+    var alive = items.filter(function (i) { return !st.done[i.id] && !st.skip[i.id]; });
+    var started = alive.filter(function (i) { return i.at <= nowMin && (nowMin - i.at) <= 180; });
+    var pick = started.length ? started[started.length - 1] : (alive.length ? alive[0] : null);
+    var doneN = items.filter(function (i) { return st.done[i.id]; }).length;
+    return { pick: pick, total: items.length, done: doneN, nowMin: nowMin };
+  }
+  function openTarget(o) { if (!o) return; if (o === 'tasks') { openApp('tasks'); return; } showSection(o); }
+  function refreshNow() {
+    var old = document.getElementById('h5now');
+    if (!old) return;
+    var fresh = nowCard();
+    old.replaceWith(fresh);
+  }
+  function doneNow(id, btn) {
+    var st = nowState(); st.done[id] = 1; saveNow(st);
+    if (btn) { btn.classList.add('on'); btn.setAttribute('aria-checked', 'true'); }
+    setTimeout(refreshNow, 300);
+  }
+  function skipNow(id) { var st = nowState(); st.skip[id] = 1; saveNow(st); refreshNow(); }
+
+  function nowCard() {
+    var r = pickNow();
+    var p = r.pick;
+    var box = h('div', { class: 'h5-now', id: 'h5now' });
+    if (!p) {
+      box.append(h('div', { class: 'h5-now-hd' }, h('span', {}, 'اعمل إيه دلوقتي'), h('span', { class: 'h5-now-time' }, 'خلصت النهاردة')),
+        h('div', { class: 'h5-now-row' }, h('div', { class: 'h5-now-txt' }, h('b', {}, 'مفيش حاجة واقفة'), h('i', {}, 'كل مهام النهاردة اتسجلت'))));
+      box.dataset.nid = '';
+      return box;
+    }
+    if (p.k === 'pray') box.classList.add('pray');
+    box.dataset.nid = p.id;
+    var soon = p.at > r.nowMin;
+    box.append(
+      h('div', { class: 'h5-now-hd' },
+        h('span', {}, 'اعمل إيه دلوقتي'),
+        h('span', { class: 'h5-now-time' }, (soon ? 'بعدين · ' : '') + fmtClock(p.at))),
+      h('div', { class: 'h5-now-row' },
+        h('button', { type: 'button', class: 'h5-now-txt', onclick: function () { openTarget(p.o); } },
+          h('b', {}, p.t), h('i', {}, p.s)),
+        h('button', { type: 'button', class: 'h5-check', role: 'checkbox', 'aria-checked': 'false', 'aria-label': 'خلصت: ' + p.t, onclick: function (ev) { doneNow(p.id, ev.currentTarget); } },
+          svgIcon('check', 'h5ci'))),
+      h('div', { class: 'h5-now-ft' },
+        h('span', {}, 'خلصت ' + fmt(r.done) + ' من ' + fmt(r.total) + ' النهاردة'),
+        h('button', { type: 'button', class: 'h5-skip', onclick: function () { skipNow(p.id); } }, 'تخطّى')));
+    return box;
   }
 
   function panels() {
@@ -163,6 +275,7 @@
     }));
   }
 
+  window.__h5 = { plan: dayPlan, pick: pickNow, state: nowState };
   window.homeMenu = function () {
     style();
     GS = groups();
@@ -173,6 +286,7 @@
     var wrap = h('div', { class: 'h5', id: 'h5' });
     wrap.append(h('div', { class: 'h5-halo' }));
     wrap.append(searchRow());
+    wrap.append(nowCard());
     wrap.append(panels());
     wrap.append(h('div', { class: 'h5-hint' },
       h('span', {}, 'المجموعات · اسحب الكارت'),
@@ -193,9 +307,11 @@
 
     if (timer) clearInterval(timer);
     timer = setInterval(function () {
-      if (!panelsEl || !document.getElementById('h5')) return;
-      var fresh = panels();
-      panelsEl.replaceWith(fresh);
+      if (!document.getElementById('h5')) return;
+      var box = document.getElementById('h5now');
+      var r = pickNow();
+      if (box && (box.dataset.nid || '') !== (r.pick ? r.pick.id : '')) refreshNow();
+      if (panelsEl && panelsEl.parentNode) panelsEl.replaceWith(panels());
     }, 45000);
     return wrap;
   };
