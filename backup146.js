@@ -73,6 +73,7 @@
             return;
           }
           picked = o;
+          try { fileName.textContent = (file && file.name) ? String(file.name) : 'ملف مختار'; } catch (e) {}
           var at = String(o.at || '').slice(0, 10);
           var n = Object.keys(o.data).length;
           preview.replaceChildren(
@@ -88,7 +89,9 @@
         r.readAsText(file);
       }
 
-      var fileIn = h('input', { type: 'file', accept: '.json,application/json', 'aria-label': 'اختار ملف النسخة الاحتياطية' });
+      var fileName = h('span', { class: 'note', style: 'margin-inline-start:8px' }, 'مفيش ملف مختار');
+      var fileIn = h('input', { type: 'file', accept: '.json,application/json', 'aria-label': 'اختار ملف النسخة الاحتياطية', style: 'position:absolute;left:-9999px;width:1px;height:1px;opacity:0' });
+      var pickBtn = h('button', { type: 'button', class: 'btn', onclick: function () { fileIn.click(); } }, 'اختار ملف من الموبايل');
       fileIn.addEventListener('change', function () { readFile(fileIn.files && fileIn.files[0]); });
 
       out.replaceChildren(
@@ -104,7 +107,7 @@
         h('div', { class: 'card', style: 'margin-top:10px' },
           h('h3', {}, 'استرجع من ملف'),
           h('p', { class: 'note' }, 'اختار الملف اللي نزّلته قبل كده. مش هيحصل أي حاجة غير لما تدوس «استورد الملف دلوقتي».'),
-          h('label', { class: 'f' }, 'ملف النسخة', fileIn),
+          h('div', { style: 'display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:8px 0' }, pickBtn, fileName, fileIn),
           preview,
           confirmBtn),
         h('p', { class: 'note' }, 'الصور في «لحظات مصورة» مش داخلة في الملف — بتتحفظ في مخزن منفصل على المتصفح. احتفظ بالأصل في تطبيق الصور.'),
