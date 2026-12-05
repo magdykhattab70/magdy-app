@@ -159,45 +159,90 @@
   };
 
   // ===== ٥) جدول تطعيمات الطفل (العيلة) =====
+  // المواعيد من الجدول الرسمي المنشور (وزارة الصحة والسكان + يونيسف مصر) وصفحة هيئة الرعاية الصحية المصرية.
+  // الحساب كله من تاريخ الميلاد المسجّل في «بيانات البنت» (mk.child.dob). مفيش جرعات ولا نصايح طبية.
   var VACC = [
-    ['عند الميلاد (أول ٢٤ ساعة)', 'كبد ب — الجرعة الصفرية', 0],
-    ['أول شهر', 'شلل أطفال (فموي) — الجرعة الصفرية + درن (BCG)', 1],
-    ['شهرين', 'شلل + الخماسي — الجرعة الأولى', 2],
-    ['٤ شهور', 'شلل + الخماسي — الجرعة الثانية', 4],
-    ['٦ شهور', 'شلل + الخماسي — الجرعة الثالثة', 6],
-    ['٩ شهور', 'شلل — الجرعة الرابعة + فيتامين أ', 9],
-    ['١٢ شهر', 'MMR (حصبة ونكاف وحصبة ألماني) + فيتامين أ', 12],
-    ['١٨ شهر', 'الجرعة المنشطة: شلل + الثلاثي + MMR + فيتامين أ', 18]
+    ['v0', 'كبد ب — الجرعة الصفرية', 0],
+    ['v1a', 'شلل أطفال (فموي) — الجرعة الصفرية', 1],
+    ['v1b', 'درن (BCG) — الجرعة الصفرية', 1],
+    ['v2', 'شلل أطفال + الخماسي — الجرعة الأولى', 2],
+    ['v4', 'شلل أطفال + الخماسي — الجرعة الثانية', 4],
+    ['v6', 'شلل أطفال + الخماسي — الجرعة الثالثة', 6],
+    ['v9', 'شلل أطفال — الجرعة الرابعة', 9],
+    ['v9a', 'فيتامين أ', 9],
+    ['v12', 'MMR (حصبة ونكاف وحصبة ألماني) — جرعة السنة', 12],
+    ['v12a', 'فيتامين أ', 12],
+    ['v18', 'الثلاثي البكتيري — الجرعة المنشطة', 18],
+    ['v18m', 'MMR — جرعة ثانية', 18],
+    ['v18a', 'فيتامين أ', 18]
   ];
   BUILTIN.vacc = function () {
-    var st = store.get('vacc', { birth: '' });
     var out = h('div', {});
-    var draw = function () {
-      var b = parseD(st.birth);
-      if (!b) { out.replaceChildren(h('p', { class: 'note' }, 'اكتب تاريخ ميلاد الطفل بصيغة ٢٠٢٥-٠٣-١٤ عشان تظهر المواعيد.')); return; }
+    function pad2(n) { return n < 10 ? '0' + n : '' + n; }
+    function isoOf(d) { return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); }
+    function draw() {
+      var child = store.get('child', {}) || {};
+      var vac = store.get('vacc', {}) || {};
+      var given = (vac.given && typeof vac.given === 'object') ? vac.given : {};
+      var b = parseD(child.dob || '');
       var now = new Date(); now.setHours(0, 0, 0, 0);
+      if (!b) {
+        out.replaceChildren(
+          h('p', { class: 'note' }, 'محتاج تاريخ الميلاد الأول. هو نفسه التاريخ اللي في قسم «عمر البنت والمناسبات»، فلو دخلته هناك هيظهر هنا لوحده.'),
+          field('تاريخ الميلاد (سنة-شهر-يوم)', '', function (v) {
+            var c = store.get('child', {}) || {};
+            c.dob = String(v || '').trim();
+            store.set('child', c);
+            draw();
+          }));
+        return;
+      }
       var rows = VACC.map(function (v) {
         var due = addMonths(b, v[2]);
-        var dd = days(now, due);
-        return { t: v[0], d: v[1], due: due, dd: dd };
+        return { k: v[0], t: v[1], due: due, dd: days(now, due) };
       });
-      var next = rows.filter(function (r) { return r.dd >= 0; })[0];
+      var doneCount = rows.filter(function (r) { return !!given[r.k]; }).length;
+      var next = rows.filter(function (r) { return !given[r.k]; })[0];
+      var nextLine = !next
+        ? 'كل بنود الجدول الأساسي متسجلة كـ«تم». راجع الوحدة الصحية لو في جرعة ناقصة أو منشطة.'
+        : next.dd < 0
+          ? 'متأخر: ' + next.t + ' — كان ' + arDate(next.due) + ' (فاضل ' + fmt(-next.dd) + ' يوم)'
+          : next.dd === 0
+            ? 'النهاردة: ' + next.t
+            : 'الجاي: ' + next.t + ' — ' + arDate(next.due) + ' (فاضل ' + fmt(next.dd) + ' يوم)';
       out.replaceChildren(
-        h('p', { class: 'note' }, next ? 'الجاي: ' + next.t + ' — ' + arDate(next.due) + ' (فاضل ' + fmt(next.dd) + ' يوم)' : 'كل التطعيمات الأساسية عدت، راجع الوحدة الصحية لو محتاج منشطة.'),
+        h('div', { class: 'card' },
+          h('h3', {}, 'التقدم'),
+          h('div', { class: 'grid' },
+            h('div', { class: 'stat' }, h('small', {}, 'متسجل «تم»'), h('b', {}, ar(doneCount) + ' من ' + ar(rows.length))),
+            h('div', { class: 'stat' }, h('small', {}, 'تاريخ الميلاد'), h('b', {}, arDate(b)))),
+          h('p', { class: 'note' }, nextLine)),
         ...rows.map(function (r) {
-          var state = r.dd < 0 ? 'عدّى' : r.dd === 0 ? 'النهاردة' : 'فاضل ' + fmt(r.dd) + ' يوم';
-          return h('div', { class: 'row' },
-            h('b', {}, r.t + ' · ' + r.d),
-            h('span', {}, arDate(r.due)),
-            h('span', { style: 'font-weight:700;color:' + (r.dd < 0 ? 'var(--ink3)' : 'var(--teal-d)') }, '· ' + state));
+          var on = !!given[r.k];
+          var chip = on ? 'تم ✓' : r.dd < 0 ? 'متأخر' : r.dd === 0 ? 'النهاردة' : 'بعد ' + fmt(r.dd) + ' يوم';
+          var color = on ? 'var(--teal-d)' : r.dd <= 0 ? '#c98a3a' : 'var(--ink3)';
+          return h('div', { style: 'display:flex;gap:10px;align-items:center;justify-content:space-between;padding:9px 0;border-bottom:1px solid rgba(255,255,255,.07)' },
+            h('div', { style: 'flex:1;min-width:0' },
+              h('b', { style: 'display:block;font-size:14px' }, r.t),
+              h('small', { class: 'note' }, arDate(r.due) + (on ? ' · اتسجل ' + ar(String(given[r.k]).split('-').reverse().join(' / ')) : ''))),
+            h('button', {
+              type: 'button', class: 'btn' + (on ? ' main' : ''), style: 'color:' + color + ';min-width:88px',
+              'aria-label': (on ? 'امسح تسجيل ' : 'سجّل ') + r.t,
+              onclick: function () {
+                var v2 = store.get('vacc', {}) || {};
+                v2.given = (v2.given && typeof v2.given === 'object') ? v2.given : {};
+                if (v2.given[r.k]) { delete v2.given[r.k]; } else { v2.given[r.k] = isoOf(new Date()); }
+                store.set('vacc', v2);
+                draw();
+              }
+            }, chip));
         }),
-        h('p', { class: 'note' }, 'بعد كده الجدول المدرسي: الثنائي (دفتيريا وتيتانوس) جرعتين عند ٧ و١٠ سنين، والالتهاب السحائي ٤ جرعات (٤ و٦ و١٢ و١٥ سنة).'),
-        h('p', { class: 'note' }, 'المصدر: جدول التطعيمات الرسمي لوزارة الصحة والسكان مع يونيسف مصر — ', link('https://www.unicef.org/egypt/media/11676/file', 'الجدول الأصلي'), '. والوحدة الصحية هي المرجع النهائي في المواعيد.'));
-    };
+        h('p', { class: 'note' }, 'المصدر: ', link('https://www.unicef.org/egypt/media/11676/file', 'الجدول الزمني لتطعيمات الطفولة — وزارة الصحة والسكان مع يونيسف مصر'), '، وصفحة ', link('https://eha.gov.eg/en/medical-info/children-vaccinations-from-day1-to-18-months/children-vaccinations-from-day1-to-18-months/', 'هيئة الرعاية الصحية المصرية — التطعيمات من يوم الولادة لـ١٨ شهر'), '.'),
+        h('p', { class: 'note' }, 'المواعيد محسوبة من تاريخ الميلاد، والوحدة الصحية أو الدكتور هو المرجع النهائي في الميعاد والجرعة. التطعيمات الاختيارية أو الخاصة قرار الدكتور، والتطبيق مش بيدي جرعات ولا نصايح طبية.'),
+        h('p', { class: 'note' }, 'بعد كده الجدول المدرسي: الثنائي (دفتيريا وتيتانوس) جرعتين عند ٧ و١٠ سنين، والالتهاب السحائي ٤ جرعات (٤ و٦ و١٢ و١٥ سنة).'));
+    }
     draw();
-    return sec('vacc', 'تطعيمات الطفل', 'جدول بالمواعيد',
-      out,
-      field('تاريخ ميلاد الطفل (سنة-شهر-يوم)', st.birth || '', function (v) { st.birth = v; store.set('vacc', st); draw(); }));
+    return sec('vacc', 'تطعيمات الطفل', 'مواعيد من تاريخ الميلاد', out);
   };
 
   // ===== ٦) حاسبة الحمل (العيلة) =====
