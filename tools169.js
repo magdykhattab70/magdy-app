@@ -1,4 +1,4 @@
-// v169: كارت «معلومات النسخة» في الإعدادات (مع فحص تحديث) + زرار «انسخ جدول التطعيمات»
+// v170: زرار «انسخ الجدول كنص» في قسم التطعيمات (الإعدادات فيها نسخة التطبيق وزر التحديث أصلاً)
 (function () {
   'use strict';
   if (typeof h !== 'function') return;
@@ -20,30 +20,6 @@
     } catch (e) { toast('مقدرتش أنسخ'); }
   }
 
-  function versionCard() {
-    var sec = document.getElementById('settings');
-    if (!sec || document.getElementById('ver169')) return;
-    var b = (typeof window.__BUILD !== 'undefined') ? String(window.__BUILD) : '—';
-    var status = h('p', { class: 'note' }, 'النسخة اللي شغالة دلوقتي على الجهاز: ' + b.replace(/[0-9]/g, function (d) { return '٠١٢٣٤٥٦٧٨٩'[d]; }));
-    var btn = h('button', { type: 'button', class: 'btn', style: 'margin-top:8px', onclick: function () {
-      status.textContent = 'بيدوّر على تحديث…';
-      try {
-        if (!navigator.serviceWorker) { status.textContent = 'المتصفح ده مش بيدعم التحديث التلقائي.'; return; }
-        navigator.serviceWorker.getRegistration().then(function (reg) {
-          if (!reg) { status.textContent = 'مفيش تسجيل للتحديث على الصفحة دي. افتح التطبيق من الشاشة الرئيسية.'; return; }
-          return reg.update().then(function () {
-            status.textContent = 'خلص الفحص. لو فيه نسخة أحدث هتنزل لوحدها لما تقفل التطبيق وتفتحه تاني.';
-          });
-        }).catch(function () { status.textContent = 'الفحص ما نجحش. جرّب تاني بعد شوية.'; });
-      } catch (e) { status.textContent = 'الفحص ما نجحش.'; }
-    } }, 'دوّر على تحديث');
-    var card = h('div', { class: 'card', id: 'ver169', style: 'margin-top:10px' },
-      h('h3', {}, 'معلومات النسخة'), status,
-      h('p', { class: 'note' }, 'التطبيق بيحدّث نفسه لما تفتحه والنت شغال. الزرار ده بيفحص بدري لو حابب.'),
-      btn);
-    sec.appendChild(card);
-  }
-
   function vaccCopy() {
     var sec = document.getElementById('vacc');
     if (!sec || document.getElementById('copy169')) return;
@@ -63,7 +39,7 @@
     sec.appendChild(btn);
   }
 
-  function tick() { try { versionCard(); } catch (e) {} try { vaccCopy(); } catch (e) {} }
+  function tick() { try { vaccCopy(); } catch (e) {} }
   function start() {
     tick();
     setInterval(tick, 1500);
