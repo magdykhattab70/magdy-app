@@ -211,7 +211,7 @@
         h('p', { class: 'label', style: 'margin-top:16px' }, 'فهرس الختمات'), h('div', { class: 'grid' }, st('ختمات خلصتها', fmt(doneCount)), st('كل الختمات', fmt(s.list.length))), ...history);
     }
     function draw() { var k = cur(s); if (reading) drawR(); else box.replaceChildren(listView(k)); }
-    window.__khatma = { state: function () { return s; }, open: function (p) { reading = true; page = p; drawR(); }, redraw: function () { s = state(); reading = false; draw(); } };
+    window.__khatma = { state: function () { return s; }, open: function (p) { reading = true; page = p; drawR(); }, redraw: function () { s = state(); reading = false; draw(); }, rerender: function () { if (reading) drawR(); } };
     draw();
     return sec(id || 'quran', 'المصحف', 'مصحف المدينة، وعدّاد الورد من اللي بتقراه فعلاً', box);
   }
