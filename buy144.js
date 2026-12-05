@@ -27,7 +27,9 @@
     if (!Array.isArray(ex.items)) ex.items = [];
     var id = 'buy-' + (it.id || Date.now());
     if (ex.items.some(function (x) { return x && x.id === id; })) return id;
-    ex.items.push({ id: id, d: isoOf(new Date()), amt: p, cat: 'مشتريات', note: String(it.n || '').slice(0, 80) });
+    var td = new Date();
+    var dstr = td.getFullYear() + '-' + (td.getMonth() + 1) + '-' + td.getDate(); // نفس صيغة today() في التطبيق
+    ex.items.push({ id: id, d: dstr, amt: p, cat: 'مشتريات', note: String(it.n || '').slice(0, 80) });
     store.set('expenses', ex);
     try { if (typeof rebuildSection === 'function') rebuildSection('expenses'); } catch (e) {}
     return id;
