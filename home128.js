@@ -290,28 +290,13 @@
     // ٢ج) يوم الجمعة: تذكير واحد بملخص الأسبوع
     if (new Date().getDay() === 5) add('wk:sum', 700, 'ملخص الأسبوع', 'أرقام الأسبوع اللي سجلتها', 'weeklysum', 'money', 1);
 
-    // ٢ب) زيارة تطعيم قريبة: بند من الجدول الرسمي ميعاده خلال ٧ أيام. تذكير محايد بس — مفيش «متأخر» ولا «تم».
+    // ٢ب) تذكير محايد واحد: راجع كارت التطعيم. من التطعيمات بس (المكمّلات مش داخلة)، ونفس حساب الجدول.
     try {
       var chd = stg('child', {}) || {};
-      var dparts = String(chd.dob || '').split('-');
-      var bd = dparts.length === 3 ? new Date(+dparts[0], (+dparts[1]) - 1, +dparts[2]) : null;
-      var VT = (typeof window !== 'undefined') ? window.__VACC : null;
-      if (bd && VT && VT.main && VT.main.length) {
-        var gv = (stg('vacc', {}) || {}).given2 || {};
-        var td = new Date(); td.setHours(0, 0, 0, 0);
-        var rows = VT.main.slice();
-        (VT.supp || []).forEach(function (sp) { rows.push(['supp' + sp[1], sp[0] + ' (' + sp[2] + ')', sp[1], '']); });
-        var soon = null, soonD = null;
-        rows.forEach(function (row) {
-          if (soon) return;
-          if (gv[row[0]]) return;
-          var due = new Date(bd.getFullYear(), bd.getMonth() + (+row[2]), bd.getDate());
-          due.setHours(0, 0, 0, 0);
-          var dd = Math.round((due - td) / 86400000);
-          if (dd >= 0 && dd <= 7) { soon = row; soonD = dd; }
-        });
-        if (soon) add('vacc:' + soon[0], 620, 'زيارة تطعيم قريبة: ' + soon[1], soonD === 0 ? 'ميعادها النهاردة — راجع الجدول' : 'بعد ' + fmt(soonD) + ' يوم — راجع الجدول', 'vacc', 'health', 1);
-      }
+      var gv = (stg('vacc', {}) || {}).given2 || {};
+      var CALC = (typeof window !== 'undefined') ? window.__VACCALC : null;
+      var sn = CALC ? CALC.soon(chd.dob, gv, CALC.WINDOW) : null;
+      if (sn) add('vacc:' + sn.id, 620, 'راجع كارت التطعيم', sn.days === 0 ? 'في موعد في الجدول النهاردة — الكارت أو الوحدة الصحية هي المرجع' : 'في موعد في الجدول بعد ' + fmt(sn.days) + ' يوم — الكارت أو الوحدة الصحية هي المرجع', 'vacc', 'health', 1);
     } catch (e) {}
 
     // ٣) باقي اليوم: مهام متنوعة بتتغير كل يوم، ومن غير نوعين ورا بعض
