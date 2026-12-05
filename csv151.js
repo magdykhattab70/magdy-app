@@ -24,7 +24,14 @@
     function draw() {
       var all = (store.get('expenses', { items: [] }) || {}).items || [];
       var mk = monthKey(new Date());
-      var monthIn = h('input', { type: 'month', value: mk, 'aria-label': 'الشهر' });
+      var opts = [];
+      var base = new Date();
+      for (var i = 0; i < 13; i++) {
+        var dd = new Date(base.getFullYear(), base.getMonth() - i, 1);
+        var key = monthKey(dd);
+        opts.push(h('option', { value: key }, arMonth(key)));
+      }
+      var monthIn = h('select', { 'aria-label': 'الشهر' }, opts);
       var msg = h('p', { class: 'note' });
       var table = h('div', {});
       var totals = h('div', { class: 'grid' });
