@@ -22,6 +22,7 @@
     var step = base * 10;
     for (var i = 0; i < cands.length; i++) { if (span / (base * cands[i]) <= 3.2) { step = base * cands[i]; break; } }
     var nlo = Math.floor(lo / step) * step, nhi = Math.ceil(hi / step) * step;
+    if (nhi - hi < step * 0.3) nhi += step;
     var ticks = [];
     for (var v = nlo; v <= nhi + step * 1e-6; v += step) { ticks.push(Math.round(v / step) * step); }
     return { lo: nlo, hi: nhi, ticks: ticks, step: step };
@@ -31,7 +32,7 @@
   function chart(rows, field, unit, color) {
     var pts = rows.filter(function (r) { return r[field] != null && !isNaN(r[field]); });
     if (pts.length < 2) return h('p', { class: 'note' }, 'محتاج قياسين على الأقل عشان يترسم خط ' + unit + '.');
-    var W = 600, H = 240, PL = 34, PR = 58, PT = 22, PB = 32;
+    var W = 600, H = 240, PL = 34, PR = 66, PT = 24, PB = 32;
     var vals = pts.map(function (r) { return Number(r[field]); });
     var sc = niceScale(Math.min.apply(null, vals), Math.max.apply(null, vals));
     var svg = svgEl('svg', { viewBox: '0 0 ' + W + ' ' + H, width: '100%', height: '240', role: 'img', 'aria-label': 'رسم ' + unit + ' من ' + pts.length + ' قياسات' });
@@ -41,7 +42,7 @@
     sc.ticks.forEach(function (v) {
       var y = Y(v);
       svg.appendChild(svgEl('line', { x1: PL, y1: y, x2: PL + plotW, y2: y, stroke: 'rgba(255,255,255,.10)', 'stroke-width': 1 }));
-      var t = svgEl('text', { x: PL + plotW + 15, y: y + 4, fill: 'rgba(255,255,255,.62)', 'font-size': 12 });
+      var t = svgEl('text', { x: PL + plotW + 22, y: y + 4, fill: 'rgba(255,255,255,.62)', 'font-size': 12 });
       t.textContent = tickTxt(v, sc.step);
       svg.appendChild(t);
     });
