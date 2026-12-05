@@ -64,6 +64,8 @@
       '.h5-chip svg{width:15px;height:15px;color:#7ff0d2}',
       '.h5-chip[aria-pressed=true]{color:#1b1305;border-color:transparent;background:linear-gradient(180deg,#ffd479,#c98f2a);box-shadow:0 8px 16px -8px rgba(255,190,80,.7),inset 0 1px 0 rgba(255,255,255,.7)}',
       '.h5-chip[aria-pressed=true] svg{color:#1b1305}',
+      '.h5-chips{scrollbar-width:none}',
+      '.h5-chips::-webkit-scrollbar{display:none;height:0}',
       '.h5-keys{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;margin-top:12px}',
       '.h5-key{position:relative;display:flex;flex-direction:column;align-items:center;gap:7px;padding:12px 3px 10px;border-radius:16px;font:inherit;color:#e2eaf0;border:1px solid rgba(255,255,255,.1);background:linear-gradient(180deg,#39434f,#1c222b);box-shadow:0 5px 0 #0c1015,0 18px 24px -16px rgba(0,0,0,.95),inset 0 1px 0 rgba(255,255,255,.26)}',
       '.h5-key:active{transform:translateY(3px);box-shadow:0 2px 0 #0c1015,0 10px 16px -14px rgba(0,0,0,.95),inset 0 1px 0 rgba(255,255,255,.26)}',
