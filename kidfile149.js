@@ -95,8 +95,8 @@
 
       cards.push(h('div', { class: 'card' },
         h('h3', {}, 'العمر'),
+        h('p', { style: 'font-size:22px;font-weight:800;margin:8px 0 10px;line-height:1.5' }, ageText(ap)),
         h('div', { class: 'grid' },
-          stat('بالسنة والشهر', ageText(ap), 'من تاريخ الميلاد المسجل'),
           stat('بالشهور', num(mo) + ' شهر', 'لو الطبيب سأل'),
           stat('تاريخ الميلاد', arDate(ch.dob)))));
 
