@@ -1,0 +1,100 @@
+// v126: جدول جرعات الدوا — تنظيم مواعيد الجرعات بس (مفيش أي جرعات أو نصائح طبية).
+// كل حاجة على الجهاز. الجرعة نفسها والكمية من الدكتور أو الصيدلي.
+(function () {
+  'use strict';
+  function num(n) { return String(n == null ? '' : n).replace(/[0-9]/g, function (d) { return '٠١٢٣٤٥٦٧٨٩'[d]; }); }
+  function two(n) { return n < 10 ? '0' + n : '' + n; }
+  function db() { var d = store.get('doses', null); if (!d || typeof d !== 'object') d = {}; d.items = d.items || []; return d; }
+  function save(d) { store.set('doses', d); }
+  function fmtT(ts) { var dt = new Date(ts), h = dt.getHours(), m = dt.getMinutes(), ap = h < 12 ? 'ص' : 'م', h12 = h % 12 || 12; return num(h12) + ':' + num(two(m)) + ' ' + ap; }
+  function fmtD(ts) { try { return new Intl.DateTimeFormat('ar-EG', { weekday: 'short', day: 'numeric', month: 'short' }).format(new Date(ts)); } catch (e) { return ''; } }
+  function left(ts) {
+    var d = ts - Date.now();
+    if (d < 0) return 'فات ميعادها';
+    var m = Math.round(d / 60000), h = Math.floor(m / 60), mm = m % 60;
+    if (h >= 24) { var dd = Math.floor(h / 24); return num(dd) + ' يوم و' + num(h % 24) + ' ساعة'; }
+    if (h) return num(h) + ' ساعة و' + num(mm) + ' دقيقة';
+    return num(mm) + ' دقيقة';
+  }
+  function times(it) {
+    var out = [], step = it.everyH * 3600000, n = Math.round(it.days * 24 / it.everyH);
+    for (var i = 0; i < n; i++) out.push(it.start + i * step);
+    return out;
+  }
+  function nextIdx(it) {
+    var ts = times(it);
+    for (var i = 0; i < ts.length; i++) if (!it.taken[i]) return i;
+    return -1;
+  }
+
+  function dosesSec() {
+    var nm = h('input', { type: 'text', placeholder: 'اسم الدوا (مثلًا: مضاد حيوي)' });
+    var tm = h('input', { type: 'time' });
+    var now = new Date(); tm.value = two(now.getHours()) + ':' + two(now.getMinutes());
+    var ev = h('select', {}, [4, 6, 8, 12, 24].map(function (x) { return h('option', { value: String(x) }, 'كل ' + num(x) + ' ساعة'); }));
+    var dy = h('select', {}, [1, 2, 3, 5, 7, 10].map(function (x) { return h('option', { value: String(x) }, num(x) + ' يوم'); }));
+    var box = h('div', {});
+
+    function add() {
+      var name = (nm.value || '').trim();
+      if (!name) { toast('اكتب اسم الدوا الأول'); return; }
+      var parts = (tm.value || '').split(':');
+      if (parts.length < 2) { toast('اختار وقت أول جرعة'); return; }
+      var d0 = new Date(); d0.setHours(+parts[0], +parts[1], 0, 0);
+      var d = db();
+      d.items.push({
+        id: 'd' + Date.now() + Math.random().toString(36).slice(2, 5),
+        name: name, everyH: +ev.value, days: +dy.value, start: d0.getTime(), taken: {}
+      });
+      save(d); nm.value = ''; refresh();
+      toast('اتضاف الجدول');
+    }
+
+    function card(it) {
+      var ts = times(it), ni = nextIdx(it), doneCount = 0;
+      for (var k in it.taken) if (it.taken[k]) doneCount++;
+      var head = h('p', { style: 'margin:0 0 4px;font-weight:700' }, it.name);
+      var sub = h('p', { class: 'note', style: 'margin:0' }, 'كل ' + num(it.everyH) + ' ساعة لمدة ' + num(it.days) + ' يوم — ' + num(doneCount) + ' من ' + num(ts.length) + ' جرعة اتاخدت');
+      var nx;
+      if (ni < 0) nx = h('p', { class: 'note', style: 'margin:6px 0 0' }, 'خلصت كل الجرعات ✓');
+      else nx = h('p', { class: 'note', style: 'margin:6px 0 0' }, 'الجاية: ' + fmtD(ts[ni]) + ' الساعة ' + fmtT(ts[ni]) + ' — باقي ' + left(ts[ni]));
+      var btns = h('div', { class: 'lc-row', style: 'margin-top:8px' },
+        ni >= 0 ? h('button', { type: 'button', class: 'btn main', onclick: function () { var d = db(); var t = d.items.filter(function (x) { return x.id === it.id; })[0]; if (!t) return; t.taken[ni] = true; save(d); refresh(); toast('اتسجلت'); } }, 'خدت الجرعة') : null,
+        h('button', { type: 'button', class: 'btn', onclick: function () { var d = db(); d.items = d.items.filter(function (x) { return x.id !== it.id; }); save(d); refresh(); toast('اتمسح'); } }, 'امسح'));
+      return h('div', { style: 'background:rgba(127,127,127,.10);border-radius:14px;padding:12px;margin:8px 0' }, head, sub, nx, btns);
+    }
+
+    function refresh() {
+      var d = db();
+      if (!d.items.length) { box.replaceChildren(h('p', { class: 'note' }, 'مفيش أدوية متسجلة. ضيف أول دوا من فوق.')); return; }
+      box.replaceChildren.apply(box, d.items.map(card));
+    }
+    refresh();
+    setInterval(function () { if (document.getElementById('doses') && document.getElementById('doses').offsetParent) refresh(); }, 60000);
+
+    return sec('doses', 'جدول جرعات الدوا', 'مواعيد الجرعات في مكان واحد — الجرعة نفسها من الدكتور',
+      h('div', { class: 'goal' },
+        h('label', { class: 'f' }, 'الدوا', nm),
+        h('label', { class: 'f' }, 'أول جرعة', tm),
+        h('label', { class: 'f' }, 'التكرار', ev),
+        h('label', { class: 'f' }, 'المدة', dy),
+        h('button', { type: 'button', class: 'btn main wide', onclick: add }, 'ضيف')),
+      box,
+      h('p', { class: 'note' }, 'الأداة دي بتنظّم المواعيد بس. الجرعة والكمية ومدة العلاج من الدكتور أو الصيدلي — لو نسيت جرعة أو الدوا خلص، اسألهم.'));
+  }
+
+  var installed = false;
+  function install() {
+    if (installed) return true;
+    if (typeof BUILTIN === 'undefined' || typeof MODULES === 'undefined') return false;
+    BUILTIN.doses = dosesSec;
+    try { TITLES.doses = 'جدول جرعات الدوا'; } catch (e) {}
+    try { if (MODULES.family && MODULES.family.secs.indexOf('doses') < 0) MODULES.family.secs.push('doses'); } catch (e) {}
+    installed = true;
+    return true;
+  }
+  function boot() { install(); setTimeout(install, 0); setTimeout(install, 400); setTimeout(install, 1500); }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+  else boot();
+  window.addEventListener('load', boot);
+})();
