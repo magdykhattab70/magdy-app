@@ -450,7 +450,7 @@
       var since = last ? days(last, now) : null;
       out.replaceChildren(
         h('p', { class: 'big' }, since === null ? 'مفيش نسخة متسجلة' : since === 0 ? 'عملت نسخة النهاردة' : 'آخر نسخة قبل ' + fmt(since) + ' يوم'),
-        h('p', { class: 'note' }, since !== null && since >= 7 ? 'عدّى أسبوع، وقتها تعمل نسخة احتياطية من آخر الصفحة.' : 'النسخة الاحتياطية بتطلع نص واحد فيه كل بياناتك — خزّنه في مكان أمين بره الموبايل.'),
+        h('p', { class: 'note' }, since !== null && since >= 7 ? 'عدّى أسبوع، وقتها تعمل نسخة احتياطية من آخر الصفحة.' : 'النسخة الاحتياطية بتطلع ملف فيه سجلاتك النصية (من غير صور) وغير مشفّر — خزّنه في «ملفات» على جهازك ومتبعتوش في شات.'),
         h('button', {
           type: 'button', class: 'btn main',
           onclick: function () { st.d = today(); store.set('lastbackup', st); draw(); }
