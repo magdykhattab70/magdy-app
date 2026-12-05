@@ -122,7 +122,15 @@
   function build(id) {
     css();
     var s = state(), box = h('div', {}), reading = false, page = 1, timer = null, showBan = false, seq = 0, audioOn = false;
-    function openReader() { var k = cur(s); reading = true; page = Math.min(TOTAL, Math.max(1, (k.pos || 0) + (k.pos >= TOTAL ? 0 : 1))); drawR(); }
+    // المكان اللي وقف عليه فعلاً (k.at) — مش أبعد صفحة قراها (k.pos). pos للتقدّم، at للمتابعة.
+    function saveAt(n) { var k = cur(s); if (k && k.at !== n) { k.at = n; save(s); } }
+    function openReader() {
+      var k = cur(s);
+      var at = Math.round(k.at || 0);
+      var start = at >= 1 ? at : Math.round(k.pos || 0);
+      if (!start) start = 1;
+      reading = true; page = Math.min(TOTAL, Math.max(1, start)); saveAt(page); drawR();
+    }
     function stopReader() { clearTimeout(timer); window.__mushafHL = null; window.__mushafAyahs = null; try { window.speakStop && window.speakStop(); } catch (e) {} }
     function counter() {
       var n = todayPages().length, per = perDay();
@@ -131,6 +139,7 @@
     function go(d) { stopReader(); page = Math.min(TOTAL, Math.max(1, page + d)); drawR(); }
     function drawR() {
       var k = cur(s), my = ++seq;
+      saveAt(page);
       var cntEl = h('b', { id: 'mcounter' }, counter());
       var frame = h('div', { class: 'mfr' }, h('div', { class: 'mtop' }, h('span', {}, 'الجزء ' + fmt(juzOf(page))), h('span', {}, mushafSurahOf(page))), h('div', { id: 'mpagebox' }, h('p', { class: 'note', style: 'text-align:center' }, 'بيحمّل الصفحة…')), h('div', { class: 'mft' }, fmt(page)));
       var speak = h('button', { type: 'button', class: 'btn', id: 'speakbtn', onclick: function () { window.speakText && window.speakText(mushafPageHTML(page).filter(function (x) { return x.t === 'ayat'; }).map(function (x) { return x.x; }).join(' '), this); } }, 'اسمع');
