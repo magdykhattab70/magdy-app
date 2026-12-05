@@ -210,7 +210,15 @@
       }).observe(host, { childList: true });
     }
   }
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mount);
-  else mount();
-  window.addEventListener('load', function () { setTimeout(mount, 50); });
+  window.__h5mount = mount;
+  document.addEventListener('DOMContentLoaded', mount);
+  window.addEventListener('load', mount);
+  // شبكة أمان: لو التطبيق بنى الرئيسية بعدنا بأي ترتيب، بنحاول تاني لحد ما تظهر.
+  var tries = 0;
+  (function tick() {
+    if (document.getElementById('h5')) return;
+    if (document.getElementById('menu')) mount();
+    if (document.getElementById('h5') || ++tries > 60) return;
+    setTimeout(tick, 100);
+  })();
 })();
