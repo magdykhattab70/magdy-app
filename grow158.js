@@ -14,35 +14,47 @@
     return e;
   }
 
+  function niceScale(lo, hi) {
+    if (!(hi > lo)) { hi = lo + 1; }
+    var span = hi - lo;
+    var base = Math.pow(10, Math.floor(Math.log(span / 2) / Math.LN10));
+    var cands = [1, 2, 2.5, 5, 10];
+    var step = base * 10;
+    for (var i = 0; i < cands.length; i++) { if (span / (base * cands[i]) <= 3.2) { step = base * cands[i]; break; } }
+    var nlo = Math.floor(lo / step) * step, nhi = Math.ceil(hi / step) * step;
+    var ticks = [];
+    for (var v = nlo; v <= nhi + step * 1e-6; v += step) { ticks.push(Math.round(v / step) * step); }
+    return { lo: nlo, hi: nhi, ticks: ticks, step: step };
+  }
+  function tickTxt(v, step) { return step >= 1 ? num(Math.round(v)) : one(Math.round(v * 10) / 10); }
+
   function chart(rows, field, unit, color) {
     var pts = rows.filter(function (r) { return r[field] != null && !isNaN(r[field]); });
     if (pts.length < 2) return h('p', { class: 'note' }, 'محتاج قياسين على الأقل عشان يترسم خط ' + unit + '.');
-    var W = 600, H = 240, P = 40;
+    var W = 600, H = 240, PL = 34, PR = 58, PT = 22, PB = 32;
     var vals = pts.map(function (r) { return Number(r[field]); });
-    var lo = Math.min.apply(null, vals), hi = Math.max.apply(null, vals);
-    if (hi - lo < 1) { lo -= 0.5; hi += 0.5; }
+    var sc = niceScale(Math.min.apply(null, vals), Math.max.apply(null, vals));
     var svg = svgEl('svg', { viewBox: '0 0 ' + W + ' ' + H, width: '100%', height: '240', role: 'img', 'aria-label': 'رسم ' + unit + ' من ' + pts.length + ' قياسات' });
     svg.style.display = 'block';
-    // شبكة أفقية
-    [0, 0.5, 1].forEach(function (f) {
-      var y = P + (H - P * 2) * f;
-      svg.appendChild(svgEl('line', { x1: P, y1: y, x2: W - P, y2: y, stroke: 'rgba(255,255,255,.12)', 'stroke-width': 1 }));
-      var t = svgEl('text', { x: W - P + 6, y: y + 4, fill: 'rgba(255,255,255,.6)', 'font-size': 12 });
-      t.textContent = one(hi - (hi - lo) * f);
+    var plotW = W - PL - PR, plotH = H - PT - PB;
+    var Y = function (v) { return PT + plotH - plotH * (v - sc.lo) / (sc.hi - sc.lo); };
+    sc.ticks.forEach(function (v) {
+      var y = Y(v);
+      svg.appendChild(svgEl('line', { x1: PL, y1: y, x2: PL + plotW, y2: y, stroke: 'rgba(255,255,255,.10)', 'stroke-width': 1 }));
+      var t = svgEl('text', { x: PL + plotW + 15, y: y + 4, fill: 'rgba(255,255,255,.62)', 'font-size': 12 });
+      t.textContent = tickTxt(v, sc.step);
       svg.appendChild(t);
     });
-    var X = function (i) { return P + (W - P * 2) * (pts.length === 1 ? 0.5 : i / (pts.length - 1)); };
-    var Y = function (v) { return H - P - (H - P * 2) * (v - lo) / (hi - lo); };
+    var X = function (i) { return PL + plotW * (pts.length === 1 ? 0.5 : i / (pts.length - 1)); };
     var d = pts.map(function (r, i) { return (i ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(Number(r[field])).toFixed(1); }).join(' ');
     svg.appendChild(svgEl('path', { d: d, fill: 'none', stroke: color, 'stroke-width': 3, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }));
     pts.forEach(function (r, i) {
       svg.appendChild(svgEl('circle', { cx: X(i), cy: Y(Number(r[field])), r: 4.5, fill: color, stroke: 'rgba(0,0,0,.35)', 'stroke-width': 1 }));
     });
-    // أول وآخر تاريخ
-    var t1 = svgEl('text', { x: P, y: H - 10, fill: 'rgba(255,255,255,.6)', 'font-size': 12 });
+    var t1 = svgEl('text', { x: PL, y: H - 10, fill: 'rgba(255,255,255,.6)', 'font-size': 12 });
     t1.textContent = arDate(pts[0].d);
     svg.appendChild(t1);
-    var t2 = svgEl('text', { x: W - P, y: H - 10, fill: 'rgba(255,255,255,.6)', 'font-size': 12, 'text-anchor': 'end' });
+    var t2 = svgEl('text', { x: PL + plotW, y: H - 10, fill: 'rgba(255,255,255,.6)', 'font-size': 12, 'text-anchor': 'end' });
     t2.textContent = arDate(pts[pts.length - 1].d);
     svg.appendChild(t2);
     return svg;
