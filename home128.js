@@ -5,7 +5,7 @@
   var GI = { home: 'home', money: 'money', faith: 'mosque', health: 'dumbbell', learn: 'openbook', family: 'family', media: 'film', football: 'ball', history: 'column', track: 'chart', tools: 'calc', play: 'games' };
   var ORDER = ['money', 'faith', 'health', 'family', 'learn', 'track', 'tools', 'media', 'football', 'history', 'home'];
   var DAILY = ['salah', 'water', 'expenses', 'baby', 'am', 'workout', 'calendar', 'calc'];
-  var GS = [], cur = 0, deck = null, chipsEl = null, panelsEl = null, timer = null;
+  var GS = [], cur = 0, deck = null, chipsEl = null, panelsEl = null, timer = null, lastSwipe = 0;
 
   function groups() {
     var out = [];
@@ -122,7 +122,7 @@
           h('span', { class: 'ic' }, svgIcon(g.ic, 'h5ci')),
           h('div', {}, h('b', {}, g.t), h('i', {}, fmt(g.secs.length) + ' قسم'))),
         h('div', { class: 'h5-tiles' }, g.secs.slice(0, 4).map(function (id) {
-          return h('button', { type: 'button', class: 'h5-tile', onclick: function () { showSection(id); } },
+          return h('button', { type: 'button', class: 'h5-tile', onclick: function () { go(id); } },
             svgIcon(id, 'h5ti'), h('span', {}, titleOf(id)));
         })),
         h('button', { type: 'button', class: 'h5-more', onclick: function () { showArea(g.k); } },
@@ -139,11 +139,26 @@
     var n = GS.length;
     deck.replaceChildren(deckCard(GS[(cur + 2) % n], 'c1'), deckCard(GS[(cur + 1) % n], 'c2'), deckCard(GS[cur], 'c3'));
     drawChips();
+    try { localStorage.setItem('h5.grp', GS[cur].k); } catch (e) {}
+  }
+  function swipe(dx) {
+    if (Math.abs(dx) < 34) return;
+    var now = Date.now();
+    if (now - lastSwipe < 350) return;
+    lastSwipe = now;
+    cur = (cur + (dx < 0 ? 1 : GS.length - 1)) % GS.length;
+    drawDeck();
   }
 
+  function usage() { try { return JSON.parse(localStorage.getItem('h5.use') || '{}') || {}; } catch (e) { return {}; } }
+  function bump(id) { try { var u = usage(); u[id] = (u[id] || 0) + 1; localStorage.setItem('h5.use', JSON.stringify(u)); } catch (e) {} }
+  function go(id) { bump(id); showSection(id); }
+  // الأزرار اليومية بتترتب حسب اللي بيتفتح أكتر، وبترجع لترتيبها الافتراضي لو مفيش استخدام.
   function keys() {
-    return h('div', { class: 'h5-keys' }, DAILY.map(function (id) {
-      return h('button', { type: 'button', class: 'h5-key', onclick: function () { showSection(id); } },
+    var u = usage();
+    var list = DAILY.slice().sort(function (a, b) { return (u[b] || 0) - (u[a] || 0); });
+    return h('div', { class: 'h5-keys' }, list.map(function (id) {
+      return h('button', { type: 'button', class: 'h5-key', onclick: function () { go(id); } },
         svgIcon(id, 'h5ki'), h('span', {}, titleOf(id)));
     }));
   }
@@ -151,6 +166,10 @@
   window.homeMenu = function () {
     style();
     GS = groups();
+    try {
+      var sg = localStorage.getItem('h5.grp');
+      for (var i = 0; i < GS.length; i++) if (GS[i].k === sg) { cur = i; break; }
+    } catch (e) {}
     var wrap = h('div', { class: 'h5', id: 'h5' });
     wrap.append(h('div', { class: 'h5-halo' }));
     wrap.append(searchRow());
@@ -161,13 +180,9 @@
     deck = h('div', { class: 'h5-deck' });
     var sx = null;
     deck.addEventListener('pointerdown', function (e) { sx = e.clientX; });
-    deck.addEventListener('pointerup', function (e) {
-      if (sx === null) return;
-      var dx = e.clientX - sx; sx = null;
-      if (Math.abs(dx) < 34) return;
-      cur = (cur + (dx < 0 ? 1 : GS.length - 1)) % GS.length;
-      drawDeck();
-    });
+    deck.addEventListener('pointerup', function (e) { if (sx === null) return; var dx = e.clientX - sx; sx = null; swipe(dx); });
+    deck.addEventListener('touchstart', function (e) { if (e.touches && e.touches[0]) sx = e.touches[0].clientX; }, { passive: true });
+    deck.addEventListener('touchend', function (e) { if (sx === null || !e.changedTouches || !e.changedTouches[0]) return; var dx = e.changedTouches[0].clientX - sx; sx = null; swipe(dx); });
     wrap.append(deck);
     chipsEl = h('div', { class: 'h5-chips' });
     wrap.append(chipsEl);
