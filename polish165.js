@@ -1,4 +1,4 @@
-// v165: شريط «مفيش نت» + زر «شارك» في شريط الرجوع
+// v167: شريط «مفيش نت»
 (function () {
   'use strict';
   if (typeof h !== 'function' || typeof store === 'undefined') return;
@@ -10,7 +10,6 @@
     s.textContent = [
       '#off165{position:fixed;top:0;left:0;right:0;z-index:60;display:none;padding:7px 12px;text-align:center;font-size:13px;background:#7a2f2f;color:#fff}',
       '#off165.on{display:block}',
-      '#share165{margin-inline-start:auto;padding:5px 12px;border-radius:999px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.06);color:inherit;font:inherit;font-size:13px}',
       '#p165toast{position:fixed;bottom:110px;left:50%;transform:translateX(-50%);z-index:70;padding:9px 16px;border-radius:999px;background:rgba(20,20,24,.92);color:#fff;font-size:13px;border:1px solid rgba(255,255,255,.16);display:none}',
       '#p165toast.on{display:block}'
     ].join('\n');
@@ -66,31 +65,12 @@
     sync();
   }
 
-  // ٤) زر «شارك» في شريط الرجوع
-  function shareBtn() {
-    var row = document.getElementById('backrow');
-    if (!row || document.getElementById('share165')) return;
-    var b = h('button', { type: 'button', id: 'share165', onclick: function () {
-      var id = secId() || 'home';
-      var url = location.origin + location.pathname + '#' + id;
-      var t = nameOf(id);
-      if (navigator.share) {
-        navigator.share({ title: t, text: t, url: url }).catch(function () {});
-      } else if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(url).then(function () { toast('اتنسخ اللينك'); }, function () { toast(url); });
-      } else { toast(url); }
-    } }, 'شارك');
-    row.appendChild(b);
-  }
-
   function boot() {
     try { css(); } catch (e) {}
     try { offline(); } catch (e) {}
-    try { shareBtn(); } catch (e) {}
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
   else setTimeout(boot, 0);
-  window.addEventListener('load', function () { try { shareBtn(); } catch (e) {} });
-  try { window.__p165 = { sec: secId, share: shareBtn }; } catch (e) {}
+  try { window.__p165 = { sec: secId }; } catch (e) {}
 })();
