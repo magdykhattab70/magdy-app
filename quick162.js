@@ -6,7 +6,7 @@
     if (document.getElementById('q162css')) return;
     var s = document.createElement('style');
     s.id = 'q162css';
-    s.textContent = '#q162top{position:fixed;inset-inline-start:12px;bottom:96px;z-index:40;width:44px;height:44px;border-radius:50%;display:none;align-items:center;justify-content:center;border:1px solid rgba(255,255,255,.18);background:rgba(18,18,22,.86);color:#fff;font-size:19px;line-height:1;backdrop-filter:blur(6px);box-shadow:0 6px 18px rgba(0,0,0,.45)}#q162top.on{display:flex}';
+    s.textContent = '#q162top{position:fixed;right:14px;left:auto;bottom:150px;z-index:40;width:44px;height:44px;border-radius:50%;display:none;align-items:center;justify-content:center;border:1px solid rgba(255,255,255,.18);background:rgba(18,18,22,.86);color:#fff;font-size:19px;line-height:1;backdrop-filter:blur(6px);box-shadow:0 6px 18px rgba(0,0,0,.45)}#q162top.on{display:flex}';
     document.head.appendChild(s);
   }
   function boot() {
