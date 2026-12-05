@@ -52,7 +52,7 @@
     var out = h('div', {});
     var ch = store.get('child', {}) || {};
     var log = Array.isArray(ch.log) ? ch.log.slice() : [];
-    var rows = log.filter(function (r) { return r && parseISO(r.d); }).sort(function (a, b) { return String(a.d) < String(b.d) ? -1 : 1; });
+    var rows = log.filter(function (r) { return r && parseISO(r.d); }).sort(function (a, b) { return parseISO(a.d) - parseISO(b.d); });
     var kids = [];
     kids.push(h('div', { class: 'card' },
       h('h3', {}, 'الوزن'),
