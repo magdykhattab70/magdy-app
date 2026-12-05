@@ -11,7 +11,16 @@
   function payload() {
     var all = {};
     try { all = store.all() || {}; } catch (e) { all = {}; }
-    return { app: 'magdy-app', at: new Date().toISOString(), build: (typeof window.__BUILD !== 'undefined' ? window.__BUILD : null), data: all };
+    return {
+      app: 'magdy-app',
+      at: new Date().toISOString(),
+      build: (typeof window.__BUILD !== 'undefined' ? window.__BUILD : null),
+      private: true,
+      encrypted: false,
+      note: 'ملف خاص وغير مشفّر — فيه سجلات التطبيق النصية بس، من غير صور. أي حد يفتحه يقدر يقرا اللي فيه، فخليه على جهازك.',
+      photos: 'not included',
+      data: all
+    };
   }
 
   function backupFileSec() {
@@ -43,7 +52,7 @@
       function doExport() {
         var p = payload();
         var txt = JSON.stringify(p);
-        var name = 'magdy-backup-' + stamp() + '.json';
+        var name = 'magdy-backup-private-' + stamp() + '.json';
         var ok = false;
         try {
           var blob = new Blob([txt], { type: 'application/json' });
@@ -57,7 +66,7 @@
         store.set('lastFileExport', Date.now());
         try { lastStat.textContent = num(new Date().toLocaleDateString('ar-EG')); } catch (e) {}
         msg.textContent = ok
-          ? 'الملف ' + name + ' نزل. لو المتصفح فتح شيت المشاركة، اختار «حفظ في ملفات».'
+          ? 'الملف ' + name + ' نزل — اسمه مكتوب فيه private. لو المتصفح فتح شيت المشاركة، اختار «حفظ في ملفات» ومتبعتوش في شات.'
           : 'المتصفح منع التنزيل. جرّب تفتح التطبيق من سفاري وكرّر.';
       }
 
@@ -97,7 +106,8 @@
       out.replaceChildren(
         h('div', { class: 'card' },
           h('h3', {}, 'صدّر ملف'),
-          h('p', { class: 'note' }, 'بينزل ملف صغير فيه كل بياناتك: المصاريف، المهام، الأكل، التطعيمات، المناسبات، الملاحظات. تقدر تحفظه في «ملفات» أو تبعته لنفسك على واتساب، وترجّعه على أي موبايل.'),
+          h('p', { class: 'note' }, 'بينزل ملف JSON صغير فيه سجلات التطبيق: المصاريف، المهام، الأكل، التطعيمات، المناسبات، الملاحظات. الصور مش داخلة فيه.'),
+          h('p', { class: 'note', style: 'color:var(--ink)' }, 'الملف ده خاص بيك وغير مشفّر: نص عادي، أي حد يفتحه يقدر يقرا اللي فيه. سيبه في «ملفات» على جهازك، ومتبعتوش في شات ولا على إيميل.'),
           h('div', { class: 'grid' },
             h('div', { class: 'stat' }, h('small', {}, 'عدد المجموعات'), h('b', {}, num(keys.length))),
             h('div', { class: 'stat' }, h('small', {}, 'الحجم'), h('b', {}, fmtSize(size))),
@@ -110,8 +120,8 @@
           h('div', { style: 'display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:8px 0' }, pickBtn, fileName, fileIn),
           preview,
           confirmBtn),
-        h('p', { class: 'note' }, 'الصور في «لحظات مصورة» مش داخلة في الملف — بتتحفظ في مخزن منفصل على المتصفح. احتفظ بالأصل في تطبيق الصور.'),
-        h('p', { class: 'note' }, 'الملف بيتعمل على جهازك، ومفيش أي حاجة بتترفع لأي سيرفر.'));
+        h('p', { class: 'note' }, 'الملف فيه السجلات النصية بس. الصور في «لحظات مصورة» مش داخلة فيه — بتتحفظ في مخزن منفصل على المتصفح، فاحتفظ بالأصل في تطبيق الصور.'),
+        h('p', { class: 'note' }, 'الملف بيتعمل على جهازك، ومفيش أي حاجة بتترفع لأي سيرفر. ومش مشفّر — متحطّوش في مكان عام.'));
     }
     draw();
     return out;
