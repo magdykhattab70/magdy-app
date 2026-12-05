@@ -269,6 +269,30 @@
     var expToday = (stg('expenses', { items: [] }).items || []).some(function (x) { return x && x.d === today(); });
     if (!expToday) add('exp', 1300, 'سجل مصاريف النهاردة', 'مفيش مصاريف متسجلة النهاردة', 'expenses', 'money');
 
+    // ٢ب) زيارة تطعيم قريبة: بند من الجدول الرسمي ميعاده خلال ٧ أيام. تذكير محايد بس — مفيش «متأخر» ولا «تم».
+    try {
+      var chd = stg('child', {}) || {};
+      var dparts = String(chd.dob || '').split('-');
+      var bd = dparts.length === 3 ? new Date(+dparts[0], (+dparts[1]) - 1, +dparts[2]) : null;
+      var VT = (typeof window !== 'undefined') ? window.__VACC : null;
+      if (bd && VT && VT.main && VT.main.length) {
+        var gv = (stg('vacc', {}) || {}).given2 || {};
+        var td = new Date(); td.setHours(0, 0, 0, 0);
+        var rows = VT.main.slice();
+        (VT.supp || []).forEach(function (sp) { rows.push(['supp' + sp[1], sp[0] + ' (' + sp[2] + ')', sp[1], '']); });
+        var soon = null, soonD = null;
+        rows.forEach(function (row) {
+          if (soon) return;
+          if (gv[row[0]]) return;
+          var due = new Date(bd.getFullYear(), bd.getMonth() + (+row[2]), bd.getDate());
+          due.setHours(0, 0, 0, 0);
+          var dd = Math.round((due - td) / 86400000);
+          if (dd >= 0 && dd <= 7) { soon = row; soonD = dd; }
+        });
+        if (soon) add('vacc:' + soon[0], 620, 'زيارة تطعيم قريبة: ' + soon[1], soonD === 0 ? 'ميعادها النهاردة — راجع الجدول' : 'بعد ' + fmt(soonD) + ' يوم — راجع الجدول', 'vacc', 'health', 1);
+      }
+    } catch (e) {}
+
     // ٣) باقي اليوم: مهام متنوعة بتتغير كل يوم، ومن غير نوعين ورا بعض
     var seed = d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate();
     var r = rnd(seed), bag = POOL.slice();
@@ -329,6 +353,9 @@
     var st = nowState(), items = dayPlan();
     var d = new Date(), nowMin = d.getHours() * 60 + d.getMinutes();
     var alive = items.filter(function (i) { return !st.done[i.id] && !st.skip[i.id]; });
+    // تذكير زيارة التطعيم بياخد الأولوية في الكارت (مش بيظهر غير لو ميعاده خلال ٧ أيام)
+    var vpin = alive.filter(function (i) { return String(i.id).indexOf('vacc:') === 0; })[0];
+    if (vpin) return { pick: vpin, total: items.length, done: items.filter(function (i) { return st.done[i.id]; }).length, nowMin: nowMin };
     var near = alive.filter(function (i) { return i.at <= nowMin && (nowMin - i.at) <= 240; });
     var later = alive.filter(function (i) { return i.at > nowMin; });
     var pick = near.length ? near[0] : (later.length ? later[0] : (alive.length ? alive[0] : null));
