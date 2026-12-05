@@ -93,6 +93,12 @@
       '.h5-key span{font-size:10px;line-height:1.2;text-align:center}',
       '.h5-all{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin-top:14px;padding:14px;border-radius:18px;font:inherit;font-size:13.5px;font-weight:800;color:#04110d;border:0;background:linear-gradient(180deg,#3ad0ad,#1d8f77);box-shadow:0 22px 34px -20px rgba(58,208,173,.9),inset 0 1px 0 rgba(255,255,255,.6),inset 0 -6px 14px rgba(0,0,0,.2)}',
       '.h5-all svg{width:19px;height:19px}',
+      '#hero{position:relative;overflow:visible;background:transparent;border:0;box-shadow:none}',
+      '.hero .heroimg{display:none !important}',
+      '.h5-hero-bg{position:absolute;inset:0;border-radius:0 0 34px 34px;overflow:hidden;background:radial-gradient(58% 52% at 88% 0%,rgba(64,214,178,.32),transparent 62%),radial-gradient(46% 40% at 6% 100%,rgba(255,205,110,.18),transparent 72%),linear-gradient(180deg,#102a2c 0%,#0c1a1c 52%,#080f11 100%);box-shadow:0 26px 44px -30px rgba(0,0,0,.95),inset 0 1px 0 rgba(255,255,255,.07)}',
+      '.h5-hero-bg:after{content:"";position:absolute;left:0;right:0;bottom:0;height:2px;background:linear-gradient(90deg,transparent,rgba(127,240,210,.5),transparent)}',
+      '.h5-av{position:absolute;right:18px;bottom:-30px;width:86px;height:86px;border-radius:50%;overflow:hidden;border:2px solid rgba(255,255,255,.68);box-shadow:0 18px 30px -12px rgba(0,0,0,.95),0 0 0 8px rgba(9,17,19,.95),0 0 34px rgba(64,214,178,.55);z-index:5}',
+      '.h5-av img{width:100%;height:100%;object-fit:cover;object-position:50% 16%;transform:scale(1.6)}',
       '@media (prefers-reduced-motion: reduce){.h5-card.c3{animation:none}}'
     ].join('\n');
     document.head.appendChild(st);
@@ -465,6 +471,18 @@
       var sg = localStorage.getItem('h5.grp');
       for (var i = 0; i < GS.length; i++) if (GS[i].k === sg) { cur = i; break; }
     } catch (e) {}
+    // هيرو بتدرّج غامق + هالة، وصورة الوش في دايرة على الحافة (من غير صورة الكرسي)
+    var heroEl = document.getElementById('hero');
+    if (heroEl) {
+      var ob = heroEl.querySelector('.h5-hero-bg'); if (ob) ob.remove();
+      var oa = heroEl.querySelector('.h5-av'); if (oa) oa.remove();
+      heroEl.appendChild(h('div', { class: 'h5-hero-bg' }));
+      if (typeof HERO_PHOTO !== 'undefined') heroEl.appendChild(h('div', { class: 'h5-av' }, h('img', { src: HERO_PHOTO, alt: '' })));
+      Array.prototype.forEach.call(heroEl.children, function (c) {
+        if (!c.classList || c.classList.contains('h5-hero-bg') || c.classList.contains('h5-av')) return;
+        c.style.position = 'relative'; c.style.zIndex = '3';
+      });
+    }
     var wrap = h('div', { class: 'h5', id: 'h5' });
     wrap.append(h('div', { class: 'h5-halo' }));
     wrap.append(searchRow());
