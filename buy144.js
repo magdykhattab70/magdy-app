@@ -53,7 +53,8 @@
         var d0 = mid(new Date());
         z.items.unshift({
           id: String(Date.now()), n: n, price: p, why: String(why.value || '').trim(),
-          state: state, d: isoOf(d0), decide: isoOf(new Date(d0.getFullYear(), d0.getMonth(), d0.getDate() + WAIT))
+          state: state, d: isoOf(d0), decide: isoOf(new Date(d0.getFullYear(), d0.getMonth(), d0.getDate() + WAIT)),
+          boughtAt: state === 'bought' ? isoOf(d0) : null
         });
         save(z);
         var logged = state === 'bought' ? logExpense(z.items[0]) : null;
@@ -75,7 +76,7 @@
 
       function setState(i, st) {
         var z = db();
-        z.items = z.items.map(function (x) { return x.id === i.id ? Object.assign({}, x, { state: st }) : x; });
+        z.items = z.items.map(function (x) { return x.id === i.id ? Object.assign({}, x, { state: st, boughtAt: st === 'bought' ? (x.boughtAt || isoOf(new Date())) : x.boughtAt }) : x; });
         save(z);
         if (st === 'bought') {
           var it = z.items.filter(function (x) { return x.id === i.id; })[0];
