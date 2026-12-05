@@ -18,6 +18,21 @@
   function db() { var s = store.get(KEY, null); if (!s || typeof s !== 'object') s = {}; if (!Array.isArray(s.items)) s.items = []; return s; }
   function save(s) { store.set(KEY, s); }
 
+  // حاجة اتحولت «اشتريتها» وليها سعر => بتتسجل مصروف تلقائي في «مصاريف اليوم» (مرة واحدة بس).
+  function logExpense(it) {
+    var p = Number(it && it.price) || 0;
+    if (p <= 0) return null;
+    var ex = store.get('expenses', { items: [] });
+    if (!ex || typeof ex !== 'object') ex = { items: [] };
+    if (!Array.isArray(ex.items)) ex.items = [];
+    var id = 'buy-' + (it.id || Date.now());
+    if (ex.items.some(function (x) { return x && x.id === id; })) return id;
+    ex.items.push({ id: id, d: isoOf(new Date()), amt: p, cat: 'مشتريات', note: String(it.n || '').slice(0, 80) });
+    store.set('expenses', ex);
+    try { if (typeof rebuildSection === 'function') rebuildSection('expenses'); } catch (e) {}
+    return id;
+  }
+
   function buySec() {
     var out = h('div', {});
 
@@ -39,9 +54,10 @@
           state: state, d: isoOf(d0), decide: isoOf(new Date(d0.getFullYear(), d0.getMonth(), d0.getDate() + WAIT))
         });
         save(z);
+        var logged = state === 'bought' ? logExpense(z.items[0]) : null;
         name.value = ''; price.value = ''; why.value = '';
         draw();
-        toast(state === 'wait' ? 'دخلت قايمة الانتظار' : 'اتسجلت كمشتريات');
+        toast(state === 'wait' ? 'دخلت قايمة الانتظار' : (logged ? 'اتسجلت كمشتريات ومصروف' : 'اتسجلت كمشتريات'));
       }
 
       var wait = s.items.filter(function (i) { return i.state === 'wait'; });
@@ -58,7 +74,12 @@
       function setState(i, st) {
         var z = db();
         z.items = z.items.map(function (x) { return x.id === i.id ? Object.assign({}, x, { state: st }) : x; });
-        save(z); draw();
+        save(z);
+        if (st === 'bought') {
+          var it = z.items.filter(function (x) { return x.id === i.id; })[0];
+          if (it && logExpense(it)) toast('اتسجلت مصروف في مصاريف اليوم');
+        }
+        draw();
       }
 
       out.replaceChildren(
@@ -69,7 +90,8 @@
           h('label', { class: 'f' }, 'السبب', why),
           h('div', { class: 'row', style: 'display:flex;gap:8px;flex-wrap:wrap;margin-top:8px' },
             h('button', { type: 'button', class: 'btn main', onclick: function () { add('wait'); } }, 'استنى ' + num(WAIT) + ' يوم'),
-            h('button', { type: 'button', class: 'btn', onclick: function () { add('bought'); } }, 'اشتريتها خلاص'))),
+            h('button', { type: 'button', class: 'btn', onclick: function () { add('bought'); } }, 'اشتريتها خلاص')),
+          h('p', { class: 'note' }, 'أي حاجة ليها سعر وبتعلّم إنك اشتريتها، بتتسجل مصروف لوحدها في «مصاريف اليوم» تحت بند «مشتريات».')),
         h('div', { class: 'card', style: 'margin-top:10px' },
           h('h3', {}, 'الحصيلة'),
           h('div', { class: 'grid' },
