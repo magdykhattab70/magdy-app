@@ -133,7 +133,8 @@
     var span = (next - anchor) / 86400000;
     return m + (span > 0 ? Math.min(0.99, (d1 - anchor) / 86400000 / span) : 0);
   }
-  function daysTo(d1, d2) { return Math.round((d2 - d1) / 86400000); }
+  function mid(d) { return new Date(d.getFullYear(), d.getMonth(), d.getDate()); }
+  function daysTo(d1, d2) { return Math.round((mid(d2) - mid(d1)) / 86400000); }
   function fmtDate(d) { return num(d.getDate()) + ' / ' + num(d.getMonth() + 1) + ' / ' + num(d.getFullYear()); }
 
   function dateField(onDone) {
