@@ -269,6 +269,24 @@
     var expToday = (stg('expenses', { items: [] }).items || []).some(function (x) { return x && x.d === today(); });
     if (!expToday) add('exp', 1300, 'سجل مصاريف النهاردة', 'مفيش مصاريف متسجلة النهاردة', 'expenses', 'money');
 
+    // ٢د) مناسبة قريبة خلال ٧ أيام (تذكير محايد، من غير أي تعليق)
+    try {
+      var occ = (stg('occas', {}) || {}).items || [];
+      var nd = new Date(), t2 = new Date(nd.getFullYear(), nd.getMonth(), nd.getDate());
+      var soonO = null, soonOD = null;
+      occ.forEach(function (it) {
+        if (soonO || !it || !it.date) return;
+        var pp = String(it.date).split('-');
+        if (pp.length !== 3) return;
+        var d0 = new Date(+pp[0], (+pp[1]) - 1, +pp[2]);
+        var when = new Date(t2.getFullYear(), d0.getMonth(), d0.getDate());
+        if (it.yearly && when < t2) when = new Date(t2.getFullYear() + 1, d0.getMonth(), d0.getDate());
+        var dd = Math.round((when - t2) / 86400000);
+        if (dd >= 0 && dd <= 7) { soonO = it; soonOD = dd; }
+      });
+      if (soonO) add('occ:' + (soonO.id || soonO.n), 660, 'مناسبة قريبة: ' + soonO.n, soonOD === 0 ? 'النهاردة — راجع عدّاد المناسبات' : 'بعد ' + fmt(soonOD) + ' يوم — راجع عدّاد المناسبات', 'occas', 'family', 1);
+    } catch (e) {}
+
     // ٢ج) يوم الجمعة: تذكير واحد بملخص الأسبوع
     if (new Date().getDay() === 5) add('wk:sum', 700, 'ملخص الأسبوع', 'أرقام الأسبوع اللي سجلتها', 'weeklysum', 'money', 1);
 
@@ -357,9 +375,9 @@
     var d = new Date(), nowMin = d.getHours() * 60 + d.getMinutes();
     var alive = items.filter(function (i) { return !st.done[i.id] && !st.skip[i.id]; });
     // تذكير زيارة التطعيم بياخد الأولوية في الكارت (مش بيظهر غير لو ميعاده خلال ٧ أيام)
-    var vpin = alive.filter(function (i) { return String(i.id).indexOf('vacc:') === 0; })[0];
-    if (!vpin) { var wpin = alive.filter(function (i) { return String(i.id).indexOf('wk:') === 0; })[0]; if (wpin) return { pick: wpin, total: items.length, done: items.filter(function (i) { return st.done[i.id]; }).length, nowMin: nowMin }; }
-    if (vpin) return { pick: vpin, total: items.length, done: items.filter(function (i) { return st.done[i.id]; }).length, nowMin: nowMin };
+    function pinOf(pref) { return alive.filter(function (i) { return String(i.id).indexOf(pref) === 0; })[0]; }
+    var pin = pinOf('vacc:') || pinOf('occ:') || pinOf('wk:');
+    if (pin) return { pick: pin, total: items.length, done: items.filter(function (i) { return st.done[i.id]; }).length, nowMin: nowMin };
     var near = alive.filter(function (i) { return i.at <= nowMin && (nowMin - i.at) <= 240; });
     var later = alive.filter(function (i) { return i.at > nowMin; });
     var pick = near.length ? near[0] : (later.length ? later[0] : (alive.length ? alive[0] : null));
