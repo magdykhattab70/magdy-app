@@ -61,18 +61,17 @@
   function centerIn(el) {
     var c = scrollerOf(el);
     if (!c) return false;
-    var cr = c.getBoundingClientRect(), er = el.getBoundingClientRect();
-    var left = c.scrollLeft + (er.left - cr.left) - (c.clientWidth - er.width) / 2;
-    var max = c.scrollWidth - c.clientWidth;
-    c.scrollLeft = Math.max(0, Math.min(max, left));
-    return true;
+    return centerInRow(c, el);
   }
 
   function centerInRow(c, el) {
+    try { el.scrollIntoView({ block: 'nearest', inline: 'center' }); return true; } catch (e) {}
     var cr = c.getBoundingClientRect(), er = el.getBoundingClientRect();
-    var left = c.scrollLeft + (er.left - cr.left) - (c.clientWidth - er.width) / 2;
+    var dx = (er.left - cr.left) - (c.clientWidth - er.width) / 2;
     var max = c.scrollWidth - c.clientWidth;
-    c.scrollLeft = Math.max(0, Math.min(max, left));
+    var rtl = false;
+    try { rtl = getComputedStyle(c).direction === 'rtl'; } catch (e2) {}
+    c.scrollLeft = rtl ? Math.max(-max, Math.min(0, c.scrollLeft - dx)) : Math.max(0, Math.min(max, c.scrollLeft + dx));
     return true;
   }
 
