@@ -10,8 +10,8 @@
     s.textContent = [
       '#print171{margin-inline-start:auto;padding:6px 14px;border-radius:999px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.06);color:inherit;font:inherit;font-size:13px}',
       '@media print{',
-      ' html,body{background:#fff !important;color:#000 !important}',
-      ' nav.tabbar,.tabbar,#backrow,#ach,#homeapps,#menu,#hero,.subtabs,.treeStrip,#treeStrip,#backupNudge,#off165,#q162top,#p165toast,#print171{display:none !important}',
+      ' html,body,#appview,main,#sections{background:#fff !important;color:#000 !important}',
+      ' #hero.top,header#hero,nav.tabbar,.tabbar,#backrow,#ach,#homeapps,#menu,.subtabs,.treeStrip,#treeStrip,#backupNudge,#off165,#q162top,#p165toast,#print171{display:none !important}',
       ' section{display:none !important}',
       ' section.printme{display:block !important;border:0 !important;background:#fff !important;color:#000 !important;box-shadow:none !important;padding:0 !important;margin:0 !important}',
       ' section.printme *{color:#000 !important;background:transparent !important;border-color:#bbb !important;text-shadow:none !important}',
