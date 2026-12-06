@@ -6,7 +6,7 @@
 <title>الرئيسية</title>
 <meta name="theme-color" content="#f4f7f5">
 <meta name="color-scheme" content="light only">
-<script>(function(){var B=208;window.__BUILD=B;
+<script>(function(){var B=209;window.__BUILD=B;
 function lab(){if(document.getElementById('buildlab')||!document.body)return;var d=document.createElement('div');d.id='buildlab';d.textContent='v'+B;d.style.cssText='position:fixed;right:10px;bottom:calc(env(safe-area-inset-bottom,0px) + 82px);font:600 12px/1 monospace;color:#e6efe9;background:rgba(20,28,24,.82);border:1px solid rgba(255,255,255,.18);padding:4px 8px;border-radius:9px;pointer-events:none;z-index:5;direction:ltr';document.body.appendChild(d)}
 document.addEventListener('DOMContentLoaded',lab);window.addEventListener('load',lab);
 try{fetch('build.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){
@@ -901,6 +901,13 @@ main{padding-bottom:200px !important}
 .qcat{min-height:44px !important;min-width:44px !important}
 .h5-search .cnt{display:none !important}
 </style>
-<script>(function(){var last=0;function upd(){var y=window.scrollY||0;var dy=y-last;last=y;var end=(y+window.innerHeight)>=document.documentElement.scrollHeight-120;var ns=document.querySelectorAll("#aifab,#qfab");for(var i=0;i<ns.length;i++){var e=ns[i];e.style.transition="opacity .18s";if(end||(dy>4&&y>120)){e.style.opacity="0";e.style.pointerEvents="none";}else if(dy<-4||y<=120){e.style.opacity="";e.style.pointerEvents="";}}}window.addEventListener("scroll",upd,{passive:true});setTimeout(upd,900);})();</script>
+<script>(function(){
+var last=0,t=null;
+function ns(){return document.querySelectorAll("#aifab,#qfab");}
+function set(v){var a=ns();for(var i=0;i<a.length;i++){var e=a[i];e.style.transition="opacity .18s";e.style.opacity=v?"":"0";e.style.pointerEvents=v?"":"none";}}
+function hideSoon(){if(t)clearTimeout(t);t=setTimeout(function(){set(false);},2000);}
+function init(){set(false);setTimeout(function(){set(false);},900);window.addEventListener("scroll",function(){var y=window.scrollY||0,dy=y-last;last=y;if(dy<-4){set(true);hideSoon();}else if(dy>4){set(false);if(t){clearTimeout(t);t=null;}}},{passive:true});}
+if(document.readyState!=="loading")init();else document.addEventListener("DOMContentLoaded",init);
+})();</script>
 </body>
 </html>
