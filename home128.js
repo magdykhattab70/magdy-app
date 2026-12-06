@@ -223,30 +223,7 @@
       if (typeof credit === 'function') credit('sl' + i, on);
     } catch (e) {}
   }
-  function syncFromSalah() {
-    try {
-      var all = store.get('salah', { days: {} }) || {};
-      var dd = (all.days || {})[today()] || [];
-      var st = nowState(), changed = false;
-      Object.keys(PRAY_IDS).forEach(function (id) {
-        var i = PRAY_IDS[id];
-        if (dd[i] && !st.done[id]) { st.done[id] = 1; changed = true; }
-        else if (!dd[i] && st.done[id]) { delete st.done[id]; changed = true; }
-      });
-      if (changed) { saveNow(st); setTimeout(refreshNow, 30); }
-    } catch (e) {}
-  }
-  (function hookSalah() {
-    try {
-      if (store.__salahHooked) return;
-      store.__salahHooked = 1;
-      var origSet = store.set;
-      store.set = function (k, v) {
-        origSet.call(store, k, v);
-        if (k === 'salah') syncFromSalah();
-      };
-    } catch (e) {}
-  })();
+
   function lsj(k, d) { try { var v = JSON.parse(localStorage.getItem(k) || 'null'); return v == null ? d : v; } catch (e) { return d; } }
   function stg(k, d) { try { return store.get(k, d); } catch (e) { return d; } }
   function waterCups() { var w = stg('water', { date: '', cups: 0 }); return w.date === today() ? (w.cups || 0) : 0; }
@@ -392,7 +369,13 @@
   function pickNow() {
     var st = nowState(), items = dayPlan();
     var d = new Date(), nowMin = d.getHours() * 60 + d.getMinutes();
-    var alive = items.filter(function (i) { return !st.done[i.id] && !st.skip[i.id]; });
+    var salahDay = [];
+    try { var sa = store.get('salah', { days: {} }) || {}; salahDay = (sa.days || {})[today()] || []; } catch (e) { salahDay = []; }
+    var alive = items.filter(function (i) {
+      if (st.done[i.id] || st.skip[i.id]) return false;
+      if (PRAY_IDS.hasOwnProperty(i.id) && salahDay[PRAY_IDS[i.id]]) return false;
+      return true;
+    });
     var doneN = items.filter(function (i) { return st.done[i.id]; }).length;
     // ١) الصلاة في وقتها: من الأذان لحد ٤٥ دقيقة بعده، وبتاخد الأولوية على أي اقتراح تاني
     var prayNow = alive.filter(function (i) { return i.c === 'pray' && i.at <= nowMin && (nowMin - i.at) <= 45; });
