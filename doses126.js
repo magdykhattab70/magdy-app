@@ -54,8 +54,14 @@
       }
       return d0;
     }
-    var tm = h('input', { type: 'time' });
-    var now = new Date(); tm.value = two(now.getHours()) + ':' + two(now.getMinutes());
+    // الوقت كمان بقوائم عربية: ساعة / دقيقة / ص-م
+    var hSel = h('select', {}, Array.from({ length: 12 }, function (_, i) { return h('option', { value: String(i + 1) }, num(i + 1)); }));
+    var minSel = h('select', {}, Array.from({ length: 60 }, function (_, i) { return h('option', { value: two(i) }, num(i)); }));
+    var apSel = h('select', {}, [h('option', { value: 'am' }, 'ص'), h('option', { value: 'pm' }, 'م')]);
+    var now0 = new Date();
+    hSel.value = String(now0.getHours() % 12 || 12); minSel.value = two(now0.getMinutes()); apSel.value = now0.getHours() < 12 ? 'am' : 'pm';
+    var tm = h('div', { style: 'display:flex;gap:6px' }, hSel, minSel, apSel);
+    function pickTime() { return { h: (+hSel.value % 12) + (apSel.value === 'pm' ? 12 : 0), m: +minSel.value }; }
     var ev = h('select', {}, [4, 6, 8, 12, 24].map(function (x) { return h('option', { value: String(x) }, 'كل ' + num(x) + ' ساعة'); }));
     var dy = h('select', {}, [1, 2, 3, 5, 7, 10].map(function (x) { return h('option', { value: String(x) }, num(x) + ' يوم'); }));
     var box = h('div', {});
@@ -63,11 +69,9 @@
     function add() {
       var name = (nm.value || '').trim();
       if (!name) { toast('اكتب اسم الدوا الأول'); return; }
-      var parts = (tm.value || '').split(':');
-      if (parts.length < 2) { toast('اختار وقت أول جرعة'); return; }
-      var pd = pickDate();
+      var pd = pickDate(), pt = pickTime();
       if (isNaN(pd.getTime())) { toast('التاريخ أو الوقت مش مظبوط'); return; }
-      var d0 = new Date(pd.getFullYear(), pd.getMonth(), pd.getDate(), +parts[0], +parts[1], 0, 0);
+      var d0 = new Date(pd.getFullYear(), pd.getMonth(), pd.getDate(), pt.h, pt.m, 0, 0);
       var d = db();
       d.items.push({
         id: 'd' + Date.now() + Math.random().toString(36).slice(2, 5),
@@ -125,7 +129,7 @@
       h('div', { class: 'goal' },
         h('label', { class: 'f' }, 'الدوا', nm),
         h('label', { class: 'f' }, 'تاريخ أول جرعة (يوم / شهر / سنة)', dt),
-        h('label', { class: 'f' }, 'وقت أول جرعة', tm),
+        h('label', { class: 'f' }, 'وقت أول جرعة (ساعة / دقيقة)', tm),
         h('label', { class: 'f' }, 'التكرار', ev),
         h('label', { class: 'f' }, 'المدة', dy),
         h('button', { type: 'button', class: 'btn main wide', onclick: add }, 'ضيف')),
