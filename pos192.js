@@ -11,6 +11,16 @@
     for (var i = 0; i < bs.length; i++) if (bs[i].getAttribute('aria-pressed') === 'true') return i;
     return 0;
   }
+  function arNum(x) {
+    return String(x == null ? '' : x).replace(/[\u0660-\u0669]/g, function (d) { return String(d.charCodeAt(0) - 0x0660); });
+  }
+  // عدّاد الأذكار: «١ من ٢٣» = واقف على الذكر الأول
+  function deckPos(v) {
+    var c = v ? v.querySelector('.cnt .note') : null;
+    if (!c) return 0;
+    var m = arNum(c.textContent).match(/(\d+)\s*من\s*(\d+)/);
+    return m ? (+m[1] || 0) : 0;
+  }
   function save(extra) {
     if (!ready) return; // قبل الاستعادة مبنكتبش فوق الحالة المحفوظة
     var v = view();
@@ -20,7 +30,8 @@
       y: Math.round(window.scrollY || 0),
       app: v ? (v.dataset.app || '') : '',
       cur: v ? curIdx(v) : 0,
-      ay: v ? Math.round(v.scrollTop || 0) : 0
+      ay: v ? Math.round(v.scrollTop || 0) : 0,
+      di: v ? deckPos(v) : 0
     };
     if (extra) for (var k in extra) o[k] = extra[k];
     put(o);
@@ -49,6 +60,7 @@
     var t = e.target, v = view();
     while (t && t !== document.body) {
       if (t.classList && t.classList.contains('subtab') && v && v.contains(t)) { setTimeout(save, 60); return; }
+      if (t.tagName === 'BUTTON' && v && v.contains(t)) { setTimeout(save, 120); return; }
       t = t.parentElement;
     }
   }, true);
@@ -73,6 +85,17 @@
         v.dataset.app = p.app;
         var ci = Number(p.cur || 0);
         if (ci) { var b = v.querySelectorAll('.subtabs .subtab')[ci]; if (b) b.click(); }
+        // رجّع عدّاد الأذكار لنفس الذكر
+        var want = Number(p.di || 0);
+        if (want > 1) {
+          for (var k = 1; k < want; k++) {
+            var nb = null;
+            var btns = v.querySelectorAll('button');
+            for (var q = 0; q < btns.length; q++) { if (btns[q].textContent.indexOf('اللي بعده') > -1) { nb = btns[q]; break; } }
+            if (!nb) break;
+            nb.click();
+          }
+        }
         // المحتوى بيرسم على مراحل، فبنعيد التمرير كذا مرة بدل مرة واحدة
         var y = Math.max(0, Math.round(p.ay || 0));
         var wy = Math.max(0, Math.round(p.y || 0));
