@@ -6,7 +6,7 @@
 <title>الرئيسية</title>
 <meta name="theme-color" content="#f4f7f5">
 <meta name="color-scheme" content="light only">
-<script>(function(){var B=210;window.__BUILD=B;
+<script>(function(){var B=211;window.__BUILD=B;
 function lab(){if(document.getElementById('buildlab')||!document.body)return;var d=document.createElement('div');d.id='buildlab';d.textContent='v'+B;d.style.cssText='position:fixed;right:10px;bottom:calc(env(safe-area-inset-bottom,0px) + 82px);font:600 12px/1 monospace;color:#e6efe9;background:rgba(20,28,24,.82);border:1px solid rgba(255,255,255,.18);padding:4px 8px;border-radius:9px;pointer-events:none;z-index:5;direction:ltr';document.body.appendChild(d)}
 document.addEventListener('DOMContentLoaded',lab);window.addEventListener('load',lab);
 try{fetch('build.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){
@@ -911,5 +911,16 @@ function hideSoon(){if(t)clearTimeout(t);t=setTimeout(function(){set(false);},20
 function init(){set(false);setTimeout(function(){set(false);},900);window.addEventListener("scroll",function(){var y=window.scrollY||0,dy=y-last;last=y;if(dy<-4){set(true);hideSoon();}else if(dy>4){set(false);if(t){clearTimeout(t);t=null;}}},{passive:true});}
 if(document.readyState!=="loading")init();else document.addEventListener("DOMContentLoaded",init);
 })();</script>
+<style id="v211-fade">
+.mkfade-l{-webkit-mask-image:linear-gradient(to right,transparent 0,#000 28px);mask-image:linear-gradient(to right,transparent 0,#000 28px)}
+.mkfade-r{-webkit-mask-image:linear-gradient(to left,transparent 0,#000 28px);mask-image:linear-gradient(to left,transparent 0,#000 28px)}
+.mkfade-lr{-webkit-mask-image:linear-gradient(to right,transparent 0,#000 28px,#000 calc(100% - 28px),transparent 100%);mask-image:linear-gradient(to right,transparent 0,#000 28px,#000 calc(100% - 28px),transparent 100%)}
+</style>
+<script>(function(){function upd(el){var cr=el.getBoundingClientRect(),hl=false,hr=false;for(var i=0;i<el.children.length;i++){var r=el.children[i].getBoundingClientRect();if(r.width<1)continue;if(r.right<cr.left+2)hl=true;if(r.left>cr.right-2)hr=true;if(hl&&hr)break;}el.classList.toggle("mkfade-l",hl&&!hr);el.classList.toggle("mkfade-r",hr&&!hl);el.classList.toggle("mkfade-lr",hl&&hr);}
+function scan(){var els=document.querySelectorAll(".subtabs,.tkfilter,.h5-chips,[data-mkfade]");for(var i=0;i<els.length;i++)upd(els[i]);}
+var t=null;function soon(){if(t)clearTimeout(t);t=setTimeout(scan,120);}
+document.addEventListener("scroll",function(e){var el=e.target;if(el&&el.classList&&(el.classList.contains("subtabs")||el.classList.contains("tkfilter")||el.classList.contains("h5-chips")))upd(el);},true);
+window.addEventListener("resize",soon);
+if(document.body){new MutationObserver(soon).observe(document.body,{childList:true,subtree:true});setTimeout(scan,300);setTimeout(scan,1200);}})();</script>
 </body>
 </html>
