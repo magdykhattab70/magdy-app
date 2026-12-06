@@ -224,6 +224,43 @@
     } catch (e) {}
   }
 
+  // ---- مزامنة الأذكار والورد: علامة واحدة في أي مكان = مسجّلة في كل مكان ----
+  function deckItems(kind) {
+    try { if (typeof dhikrSet === 'function') return dhikrSet(kind) || []; } catch (e) {}
+    return [];
+  }
+  function deckDone(kind) {
+    var it = deckItems(kind); if (!it.length) return false;
+    var v = stg(kind, { date: '', c: {} });
+    if (!v || v.date !== today()) return false;
+    for (var i = 0; i < it.length; i++) { if ((v.c[it[i].id] || 0) < it[i].n) return false; }
+    return true;
+  }
+  function markDeck(kind, on) {
+    var it = deckItems(kind);
+    if (!it.length) return false;
+    var v = { date: today(), c: {} };
+    if (on) it.forEach(function (x) { v.c[x.id] = x.n; });
+    try { store.set(kind, v); } catch (e) {}
+    try { if (typeof credit === 'function') credit(kind, !!on); } catch (e) {}
+    return it.length > 0;
+  }
+  function wirdPer() {
+    var w = stg('wird', { per: '5' });
+    var raw = String(w.per == null ? '5' : w.per).replace(/[\u0660-\u0669]/g, function (d) { return String('\u0660\u0661\u0662\u0663\u0664\u0665\u0666\u0667\u0668\u0669'.indexOf(d)); });
+    var n = Math.round(Number(raw));
+    return (n > 0) ? n : 5;
+  }
+  function wirdDone() {
+    var w = stg('wird', { per: '5', done: 0 });
+    return w.date === today() && (Number(w.done) || 0) >= wirdPer();
+  }
+  function markWird(on) {
+    var w = stg('wird', { per: '5' }); w.date = today(); w.done = on ? wirdPer() : 0;
+    try { store.set('wird', w); } catch (e) {}
+    try { if (typeof credit === 'function') credit('wird', !!on); } catch (e) {}
+  }
+
   function lsj(k, d) { try { var v = JSON.parse(localStorage.getItem(k) || 'null'); return v == null ? d : v; } catch (e) { return d; } }
   function stg(k, d) { try { return store.get(k, d); } catch (e) { return d; } }
   function waterCups() { var w = stg('water', { date: '', cups: 0 }); return w.date === today() ? (w.cups || 0) : 0; }
@@ -374,6 +411,8 @@
     var alive = items.filter(function (i) {
       if (st.done[i.id] || st.skip[i.id]) return false;
       if (PRAY_IDS.hasOwnProperty(i.id) && salahDay[PRAY_IDS[i.id]]) return false;
+      if ((i.id === 'am' || i.id === 'pm') && deckDone(i.id)) return false;
+      if (i.o === 'wird' && wirdDone()) return false;
       return true;
     });
     var doneN = items.filter(function (i) { return st.done[i.id]; }).length;
@@ -404,9 +443,12 @@
     fresh.classList.add('pop');
     old.replaceWith(fresh);
   }
-  function doneNow(id, btn) {
+  function doneNow(id, btn, it) {
     var st = nowState(); st.done[id] = 1; saveNow(st);
     if (PRAY_IDS.hasOwnProperty(id)) markSalah(PRAY_IDS[id], true);
+    else if (id === 'am' || id === 'pm') markDeck(id, true);
+    else if (it && it.o === 'wird') markWird(true);
+    else { try { if (typeof credit === 'function') credit('sg' + id, true); } catch (e) {} }
     if (btn) { btn.classList.add('on'); btn.setAttribute('aria-checked', 'true'); }
     setTimeout(refreshNow, 320);
   }
@@ -434,7 +476,7 @@
       h('div', { class: 'h5-now-row' },
         h('button', { type: 'button', class: 'h5-now-txt', onclick: function () { openTarget(p.o); } },
           h('b', {}, p.t), h('i', {}, p.s)),
-        h('button', { type: 'button', class: 'h5-check', role: 'checkbox', 'aria-checked': 'false', 'aria-label': 'خلصت: ' + p.t, onclick: function (ev) { doneNow(p.id, ev.currentTarget); } },
+        h('button', { type: 'button', class: 'h5-check', role: 'checkbox', 'aria-checked': 'false', 'aria-label': 'خلصت: ' + p.t, onclick: function (ev) { doneNow(p.id, ev.currentTarget, p); } },
           svgIcon('check', 'h5ci'))),
       h('div', { class: 'h5-bar', 'aria-hidden': 'true' }, h('i', { style: 'width:' + pct + '%' })),
       h('div', { class: 'h5-now-ft' },
