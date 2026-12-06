@@ -32,6 +32,22 @@
     return null;
   }
 
+  function markEl(sec) {
+    if (!sec) return null;
+    Array.prototype.forEach.call(document.querySelectorAll('section.printme'), function (s) { s.classList.remove('printme'); });
+    sec.classList.add('printme');
+    return sec;
+  }
+
+  function inlinePrint() {
+    var sec = document.getElementById('vacc');
+    if (!sec || document.getElementById('print171v')) return;
+    sec.appendChild(h('button', { type: 'button', id: 'print171v', class: 'btn', style: 'margin-top:8px', onclick: function () {
+      markEl(sec);
+      try { window.print(); } catch (e) {}
+    } }, 'اطبع الجدول أو احفظه PDF'));
+  }
+
   function mark() {
     var sec = visibleSection();
     if (!sec) return null;
@@ -53,9 +69,10 @@
     });
   }
 
-  function boot() { try { css(); } catch (e) {} try { btn(); } catch (e) {} }
+  function tickAll() { try { btn(); } catch (e) {} try { inlinePrint(); } catch (e) {} }
+  function boot() { try { css(); } catch (e) {} tickAll(); setInterval(tickAll, 1500); document.addEventListener('click', function () { setTimeout(tickAll, 120); }, true); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
   else setTimeout(boot, 0);
-  window.addEventListener('load', function () { try { btn(); } catch (e) {} });
-  try { window.__print171 = { mark: mark }; } catch (e) {}
+  window.addEventListener('load', tickAll);
+  try { window.__print171 = { mark: mark, inline: inlinePrint }; } catch (e) {}
 })();
