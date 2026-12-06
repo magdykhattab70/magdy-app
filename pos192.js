@@ -73,19 +73,14 @@
         v.dataset.app = p.app;
         var ci = Number(p.cur || 0);
         if (ci) { var b = v.querySelectorAll('.subtabs .subtab')[ci]; if (b) b.click(); }
+        // المحتوى بيرسم على مراحل، فبنعيد التمرير كذا مرة بدل مرة واحدة
         var y = Math.max(0, Math.round(p.ay || 0));
-        if (y) {
-          v.scrollTop = y;
-          requestAnimationFrame(function () { v.scrollTop = y; });
-          setTimeout(function () { v.scrollTop = y; }, 150);
-        }
-        // الشاشة اللي جوه التطبيق بتتمرر مع الصفحة نفسها كمان
         var wy = Math.max(0, Math.round(p.y || 0));
-        if (wy) {
-          window.scrollTo(0, wy);
-          requestAnimationFrame(function () { window.scrollTo(0, wy); });
-          setTimeout(function () { window.scrollTo(0, wy); }, 150);
-        }
+        var setY = function () {
+          if (y && v.scrollTop !== y) v.scrollTop = y;
+          if (wy && Math.abs(Math.round(window.scrollY) - wy) > 2) window.scrollTo(0, wy);
+        };
+        [0, 80, 200, 400, 700, 1100, 1600, 2200].forEach(function (ms) { setTimeout(setY, ms); });
         return;
       } catch (e) {}
     }
