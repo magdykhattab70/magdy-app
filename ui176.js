@@ -55,7 +55,7 @@
     var t = e.target;
     while (t && t !== document.body && !(t.classList && t.classList.contains('subtab'))) t = t.parentElement;
     if (!t || !t.classList || !t.classList.contains('subtab')) return;
-    setTimeout(function () { centerSub(t); }, 80);
+    setTimeout(centerActive, 150);
   }, true);
 
   // ---------- (٣) شريط تقدّم ----------
