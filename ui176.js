@@ -46,25 +46,57 @@
     try { target.appendChild(dataCard()); } catch (e) {}
   }
 
-  // ---------- (٢) توسيط التبويب النشط ----------
-  function centerSub(el) {
-    var c = el && el.parentElement;
-    if (!c || c.scrollWidth <= c.clientWidth + 4) return;
+  // ---------- (٢) توسيط أي زرار جوه صف بيتزحلق أفقي ----------
+  function scrollerOf(el) {
+    var n = el && el.parentElement;
+    while (n && n !== document.body) {
+      var ox = '';
+      try { ox = getComputedStyle(n).overflowX; } catch (e) { ox = ''; }
+      if ((ox === 'auto' || ox === 'scroll') && n.scrollWidth > n.clientWidth + 8) return n;
+      n = n.parentElement;
+    }
+    return null;
+  }
+
+  function centerIn(el) {
+    var c = scrollerOf(el);
+    if (!c) return false;
     var cr = c.getBoundingClientRect(), er = el.getBoundingClientRect();
     var left = c.scrollLeft + (er.left - cr.left) - (c.clientWidth - er.width) / 2;
-    try { c.scrollLeft = Math.max(0, left); } catch (e) {}
+    var max = c.scrollWidth - c.clientWidth;
+    c.scrollLeft = Math.max(0, Math.min(max, left));
+    return true;
   }
 
   function centerActive() {
-    var act = document.querySelector('.subtabs [aria-pressed="true"]');
-    if (act) centerSub(act);
+    var act = document.querySelector('[aria-pressed="true"]');
+    if (act) centerIn(act);
   }
 
   document.addEventListener('click', function (e) {
     var t = e.target;
-    while (t && t !== document.body && !(t.classList && t.classList.contains('subtab'))) t = t.parentElement;
-    if (!t || !t.classList || !t.classList.contains('subtab')) return;
-    setTimeout(centerActive, 150);
+    if (!t || !t.closest) return;
+    var b = t.closest('button,[aria-pressed]');
+    if (!b) return;
+    setTimeout(function () { centerIn(b); }, 120);
+  }, true);
+
+  // ---------- (٤) تأكيد قبل تنضيف الكاش ----------
+  document.addEventListener('click', function (e) {
+    var t = e.target;
+    if (!t || !t.closest) return;
+    var b = t.closest('button');
+    if (!b) return;
+    var txt = (b.textContent || '').trim();
+    if (txt.indexOf('امسح الكاش') !== 0) return;
+    if (b.dataset.ui176ok === '1') { b.dataset.ui176ok = ''; return; }
+    e.preventDefault();
+    e.stopPropagation();
+    b.dataset.ui176ok = '1';
+    b.textContent = 'متأكد؟ دوس تاني';
+    setTimeout(function () {
+      if (b.dataset.ui176ok === '1') { b.dataset.ui176ok = ''; b.textContent = txt; }
+    }, 7000);
   }, true);
 
   // ---------- (٣) شريط تقدّم ----------
