@@ -12,26 +12,30 @@
       '@media print{',
       ' body{background:#fff !important;color:#000 !important}',
       ' #tabbar,.tabbar,#backrow,.navtab,#ach,#homeapps,#menu,#hero,.substrip,#substrip,#treeStrip,#backupNudge,#off165,#q162top,#p165toast,#print171{display:none !important}',
-      ' main>*{display:none !important}',
-      ' main>#sections{display:block !important}',
-      ' #sections>section{display:none !important}',
-      ' #sections>section.printme{display:block !important;border:0 !important;background:#fff !important;color:#000 !important;box-shadow:none !important;padding:0 !important}',
-      ' #sections>section.printme *{color:#000 !important;background:transparent !important;border-color:#bbb !important}',
+      ' section{display:none !important}',
+      ' section.printme{display:block !important;border:0 !important;background:#fff !important;color:#000 !important;box-shadow:none !important;padding:0 !important;margin:0 !important}',
+      ' section.printme *{color:#000 !important;background:transparent !important;border-color:#bbb !important;text-shadow:none !important}',
       '}'
     ].join('\n');
     document.head.appendChild(s);
   }
 
   function visibleSection() {
-    var secs = document.querySelectorAll('#sections > section');
-    for (var i = 0; i < secs.length; i++) { if (secs[i].offsetParent !== null && secs[i].id) return secs[i]; }
+    var all = document.querySelectorAll('section');
+    for (var i = 0; i < all.length; i++) {
+      var s = all[i];
+      if (!s.id) continue;
+      if (s.offsetParent === null) continue;
+      if (s.getBoundingClientRect().height < 40) continue;
+      return s;
+    }
     return null;
   }
 
   function mark() {
     var sec = visibleSection();
     if (!sec) return null;
-    Array.prototype.forEach.call(document.querySelectorAll('#sections > section.printme'), function (s) { s.classList.remove('printme'); });
+    Array.prototype.forEach.call(document.querySelectorAll('section.printme'), function (s) { s.classList.remove('printme'); });
     sec.classList.add('printme');
     return sec;
   }
@@ -45,7 +49,7 @@
       try { window.print(); } catch (e) {}
     } }, 'اطبع'));
     window.addEventListener('afterprint', function () {
-      Array.prototype.forEach.call(document.querySelectorAll('#sections > section.printme'), function (s) { s.classList.remove('printme'); });
+      Array.prototype.forEach.call(document.querySelectorAll('section.printme'), function (s) { s.classList.remove('printme'); });
     });
   }
 
