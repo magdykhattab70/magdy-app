@@ -73,6 +73,13 @@
           requestAnimationFrame(function () { v.scrollTop = y; });
           setTimeout(function () { v.scrollTop = y; }, 150);
         }
+        // الشاشة اللي جوه التطبيق بتتمرر مع الصفحة نفسها كمان
+        var wy = Math.max(0, Math.round(p.y || 0));
+        if (wy) {
+          window.scrollTo(0, wy);
+          requestAnimationFrame(function () { window.scrollTo(0, wy); });
+          setTimeout(function () { window.scrollTo(0, wy); }, 150);
+        }
         return;
       } catch (e) {}
     }
