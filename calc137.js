@@ -3,7 +3,7 @@
   'use strict';
   if (typeof BUILTIN === 'undefined') return;
   function num(n) { return String(n == null ? '' : n).replace(/[0-9]/g, function (d) { return '٠١٢٣٤٥٦٧٨٩'[d]; }); }
-  function money(n) { return num(Math.round(n).toLocaleString('en-US').replace(/,/g, ',')); }
+  function money(n) { try { return new Intl.NumberFormat('ar-EG', { maximumFractionDigits: 0 }).format(Math.round(n)); } catch (e) { return num(Math.round(n)); } }
   function val(el) {
     var t = String(el.value || '').replace(/[٠-٩]/g, function (d) { return String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)); });
     t = t.replace(/(\d),(\d{3})(?!\d)/g, '$1$2').replace(/(\d),(\d{3})(?!\d)/g, '$1$2').replace(/,/g, '.');
