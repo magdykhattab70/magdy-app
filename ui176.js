@@ -31,10 +31,19 @@
   }
 
   function fillSettings() {
-    var s = document.getElementById('settings');
-    if (!s) return;
-    if (document.getElementById('ui176data')) return;
-    try { s.appendChild(dataCard()); } catch (e) {}
+    var list = document.querySelectorAll('section#settings');
+    if (!list.length) return;
+    var target = null;
+    for (var i = list.length - 1; i >= 0; i--) {
+      if (list[i].getBoundingClientRect().height > 40) { target = list[i]; break; }
+    }
+    if (!target) target = list[list.length - 1];
+    var olds = document.querySelectorAll('#ui176data');
+    for (var j = 0; j < olds.length; j++) {
+      if (olds[j].parentElement !== target) { try { olds[j].remove(); } catch (e) {} }
+    }
+    if (target.querySelector('#ui176data')) return;
+    try { target.appendChild(dataCard()); } catch (e) {}
   }
 
   // ---------- (٢) توسيط التبويب النشط ----------
