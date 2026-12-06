@@ -32,7 +32,7 @@
 
   function fillSettings() {
     var s = document.getElementById('settings');
-    if (!s || s.offsetParent === null) return;
+    if (!s || s.getBoundingClientRect().height < 40) return;
     var old = document.getElementById('ui176data');
     if (old && old.isConnected) return;
     try { s.appendChild(dataCard()); } catch (e) {}
