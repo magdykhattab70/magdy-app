@@ -1,5 +1,6 @@
-// v126: جدول جرعات الدوا — تنظيم مواعيد الجرعات بس (مفيش أي جرعات أو نصائح طبية).
+// v197: جدول جرعات الدوا — تنظيم مواعيد الجرعات بس (مفيش أي جرعات أو نصائح طبية).
 // كل حاجة على الجهاز. الجرعة نفسها والكمية من الدكتور أو الصيدلي.
+// v197: تاريخ + وقت لأول جرعة، تأكيد قبل تعليم الجرعة، وتراجع عن آخر جرعة.
 (function () {
   'use strict';
   function num(n) { return String(n == null ? '' : n).replace(/[0-9]/g, function (d) { return '٠١٢٣٤٥٦٧٨٩'[d]; }); }
@@ -8,6 +9,7 @@
   function save(d) { store.set('doses', d); }
   function fmtT(ts) { var dt = new Date(ts), h = dt.getHours(), m = dt.getMinutes(), ap = h < 12 ? 'ص' : 'م', h12 = h % 12 || 12; return num(h12) + ':' + num(two(m)) + ' ' + ap; }
   function fmtD(ts) { try { return new Intl.DateTimeFormat('ar-EG', { weekday: 'short', day: 'numeric', month: 'short' }).format(new Date(ts)); } catch (e) { return ''; } }
+  function isoDay(dt) { return dt.getFullYear() + '-' + two(dt.getMonth() + 1) + '-' + two(dt.getDate()); }
   function left(ts) {
     var d = ts - Date.now();
     if (d < 0) return 'فات ميعادها';
@@ -26,9 +28,17 @@
     for (var i = 0; i < ts.length; i++) if (!it.taken[i]) return i;
     return -1;
   }
+  function lastTaken(it) {
+    var best = -1;
+    for (var k in it.taken) if (it.taken[k]) { var n = +k; if (n > best) best = n; }
+    return best;
+  }
+  var pendingId = null; // الجرعة اللي مستنية تأكيد
 
   function dosesSec() {
     var nm = h('input', { type: 'text', placeholder: 'اسم الدوا (مثلًا: مضاد حيوي)' });
+    var dt = h('input', { type: 'date' });
+    dt.value = isoDay(new Date());
     var tm = h('input', { type: 'time' });
     var now = new Date(); tm.value = two(now.getHours()) + ':' + two(now.getMinutes());
     var ev = h('select', {}, [4, 6, 8, 12, 24].map(function (x) { return h('option', { value: String(x) }, 'كل ' + num(x) + ' ساعة'); }));
@@ -40,14 +50,35 @@
       if (!name) { toast('اكتب اسم الدوا الأول'); return; }
       var parts = (tm.value || '').split(':');
       if (parts.length < 2) { toast('اختار وقت أول جرعة'); return; }
-      var d0 = new Date(); d0.setHours(+parts[0], +parts[1], 0, 0);
+      var dparts = (dt.value || '').split('-');
+      if (dparts.length !== 3) { toast('اختار تاريخ أول جرعة'); return; }
+      var d0 = new Date(+dparts[0], (+dparts[1]) - 1, +dparts[2], +parts[0], +parts[1], 0, 0);
+      if (isNaN(d0.getTime())) { toast('التاريخ أو الوقت مش مظبوط'); return; }
       var d = db();
       d.items.push({
         id: 'd' + Date.now() + Math.random().toString(36).slice(2, 5),
         name: name, everyH: +ev.value, days: +dy.value, start: d0.getTime(), taken: {}
       });
-      save(d); nm.value = ''; refresh();
+      save(d); nm.value = ''; pendingId = null; refresh();
       toast('اتضاف الجدول');
+    }
+
+    function take(it, ni) {
+      if (pendingId !== it.id) { pendingId = it.id; refresh(); toast('دوسة تانية عشان تتسجل'); return; }
+      pendingId = null;
+      var d = db();
+      var t = d.items.filter(function (x) { return x.id === it.id; })[0];
+      if (!t) return;
+      t.taken[ni] = true; save(d); refresh(); toast('اتسجلت');
+    }
+
+    function undo(it) {
+      var d = db();
+      var t = d.items.filter(function (x) { return x.id === it.id; })[0];
+      if (!t) return;
+      var li = lastTaken(t);
+      if (li < 0) return;
+      delete t.taken[li]; save(d); pendingId = null; refresh(); toast('اتراجعت عن آخر جرعة');
     }
 
     function card(it) {
@@ -55,13 +86,17 @@
       for (var k in it.taken) if (it.taken[k]) doneCount++;
       var head = h('p', { style: 'margin:0 0 4px;font-weight:700' }, it.name);
       var sub = h('p', { class: 'note', style: 'margin:0' }, 'كل ' + num(it.everyH) + ' ساعة لمدة ' + num(it.days) + ' يوم — ' + num(doneCount) + ' من ' + num(ts.length) + ' جرعة اتاخدت');
+      var start = h('p', { class: 'note', style: 'margin:2px 0 0' }, 'أول جرعة: ' + fmtD(it.start) + ' الساعة ' + fmtT(it.start));
       var nx;
       if (ni < 0) nx = h('p', { class: 'note', style: 'margin:6px 0 0' }, 'خلصت كل الجرعات ✓');
       else nx = h('p', { class: 'note', style: 'margin:6px 0 0' }, 'الجاية: ' + fmtD(ts[ni]) + ' الساعة ' + fmtT(ts[ni]) + ' — باقي ' + left(ts[ni]));
+      var wait = pendingId === it.id;
       var btns = h('div', { class: 'lc-row', style: 'margin-top:8px' },
-        ni >= 0 ? h('button', { type: 'button', class: 'btn main', onclick: function () { var d = db(); var t = d.items.filter(function (x) { return x.id === it.id; })[0]; if (!t) return; t.taken[ni] = true; save(d); refresh(); toast('اتسجلت'); } }, 'خدت الجرعة') : null,
-        h('button', { type: 'button', class: 'btn', onclick: function () { var d = db(); d.items = d.items.filter(function (x) { return x.id !== it.id; }); save(d); refresh(); toast('اتمسح'); } }, 'امسح'));
-      return h('div', { style: 'background:rgba(127,127,127,.10);border-radius:14px;padding:12px;margin:8px 0' }, head, sub, nx, btns);
+        ni >= 0 ? h('button', { type: 'button', class: 'btn main', onclick: function () { take(it, ni); } }, wait ? 'متأكد؟ دوسة تانية' : 'خدت الجرعة') : null,
+        doneCount > 0 ? h('button', { type: 'button', class: 'btn', onclick: function () { undo(it); } }, 'تراجع') : null,
+        h('button', { type: 'button', class: 'btn', onclick: function () { var d = db(); d.items = d.items.filter(function (x) { return x.id !== it.id; }); save(d); pendingId = null; refresh(); toast('اتمسح'); } }, 'امسح'));
+      var warn = wait ? h('p', { class: 'note', style: 'margin:6px 0 0;font-weight:700' }, 'هنسجل الجرعة اللي فاتت (' + fmtD(ts[ni]) + ' الساعة ' + fmtT(ts[ni]) + '). اضغط «متأكد؟» لو خلاص خدتها.') : null;
+      return h('div', { style: 'background:rgba(127,127,127,.10);border-radius:14px;padding:12px;margin:8px 0' }, head, sub, start, nx, warn, btns);
     }
 
     function refresh() {
@@ -75,7 +110,8 @@
     return sec('doses', 'جدول جرعات الدوا', 'مواعيد الجرعات في مكان واحد — الجرعة نفسها من الدكتور',
       h('div', { class: 'goal' },
         h('label', { class: 'f' }, 'الدوا', nm),
-        h('label', { class: 'f' }, 'أول جرعة', tm),
+        h('label', { class: 'f' }, 'تاريخ أول جرعة', dt),
+        h('label', { class: 'f' }, 'وقت أول جرعة', tm),
         h('label', { class: 'f' }, 'التكرار', ev),
         h('label', { class: 'f' }, 'المدة', dy),
         h('button', { type: 'button', class: 'btn main wide', onclick: add }, 'ضيف')),
