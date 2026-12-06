@@ -123,7 +123,7 @@
   function outside(v, row) { return v < row[0] || v > row[4]; }
 
   function chart(pts, table, field, unit, xmax) {
-    var W = 420, H = 272, PL = 32, PR = 58, PT = 16, PB = 26;
+    var W = 420, H = 272, PL = 32, PR = 64, PT = 20, PB = 26;
     var plotW = W - PL - PR, plotH = H - PT - PB;
     var lo = Infinity, hi = -Infinity, m, r;
     for (m = 0; m <= xmax; m++) { r = rowAt(table, m); if (r[0] < lo) lo = r[0]; if (r[4] > hi) hi = r[4]; }
@@ -172,7 +172,7 @@
     labs.forEach(function (L) {
       var strong = L.i === 2;
       var t2 = svgEl('text', {
-        x: PL + plotW + 10, y: (L.y + 4).toFixed(1),
+        x: PL + plotW + 16, y: (L.y + 4).toFixed(1),
         fill: strong ? 'rgba(95,214,165,.95)' : 'rgba(255,255,255,.55)', 'font-size': 11
       });
       t2.textContent = num(PC[L.i]) + '٪';
