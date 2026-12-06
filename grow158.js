@@ -94,14 +94,13 @@
     var m = r <= 1 ? 1 : r <= 2 ? 2 : r <= 2.5 ? 2.5 : r <= 5 ? 5 : 10;
     return m * base;
   }
+  // مدى ضيق: الحد الأدنى والأعلى هما أقل وأعلى قيمة في الجدول + هامش صغير، والأرقام جوه المدى
   function niceScale(lo, hi) {
     if (!(hi > lo)) { hi = lo + 1; }
-    var step = niceStep((hi - lo) / 5);
-    var nlo = Math.floor(lo / step) * step, nhi = Math.ceil(hi / step) * step;
-    if (nhi - hi < step * 0.3) nhi += step;
-    var ticks = [];
-    for (var v = nlo; v <= nhi + step * 1e-6; v += step) { ticks.push(Math.round(v / step) * step); }
-    return { lo: nlo, hi: nhi, ticks: ticks, step: step };
+    var step = niceStep((hi - lo) / 4);
+    var ticks = [], k = Math.ceil(lo / step);
+    for (var v = k * step; v <= hi + 1e-9; v = (++k) * step) { ticks.push(Math.round(v * 1000) / 1000); }
+    return { lo: lo, hi: hi, ticks: ticks, step: step };
   }
   function tickTxt(v, step) { return step >= 1 ? num(Math.round(v)) : one(Math.round(v * 10) / 10); }
 
@@ -124,12 +123,13 @@
   function outside(v, row) { return v < row[0] || v > row[4]; }
 
   function chart(pts, table, field, unit, xmax) {
-    var W = 420, H = 272, PL = 32, PR = 40, PT = 18, PB = 26;
+    var W = 420, H = 272, PL = 32, PR = 58, PT = 16, PB = 26;
     var plotW = W - PL - PR, plotH = H - PT - PB;
     var lo = Infinity, hi = -Infinity, m, r;
     for (m = 0; m <= xmax; m++) { r = rowAt(table, m); if (r[0] < lo) lo = r[0]; if (r[4] > hi) hi = r[4]; }
     pts.forEach(function (p) { var v = Number(p[field]); if (v > 0) { if (v < lo) lo = v; if (v > hi) hi = v; } });
-    var sc = niceScale(lo, hi);
+    var padY = (hi - lo) * 0.06;
+    var sc = niceScale(lo - padY, hi + padY);
     var X = function (mm) { return PL + plotW * Math.max(0, Math.min(xmax, mm)) / xmax; };
     var Y = function (v) { return PT + plotH - plotH * (v - sc.lo) / (sc.hi - sc.lo); };
     var svg = svgEl('svg', {
@@ -160,8 +160,22 @@
         stroke: strong ? 'rgba(95,214,165,.95)' : (i === 1 || i === 3 ? 'rgba(255,255,255,.34)' : 'rgba(255,255,255,.2)'),
         'stroke-width': strong ? 2.6 : 1.4, 'stroke-linejoin': 'round'
       }));
-      var t2 = svgEl('text', { x: PL + plotW + 6, y: Y(lastRow[i]) + 4, fill: strong ? 'rgba(95,214,165,.95)' : 'rgba(255,255,255,.5)', 'font-size': 11 });
-      t2.textContent = num(PC[i]) + '٪';
+    });
+    // أرقام المئين بره منطقة الرسم، وكل رقم قصاد خطه بمسافة كافية
+    var labs = [0, 1, 2, 3, 4].map(function (i) { return { i: i, y: Y(lastRow[i]) }; });
+    labs.sort(function (a, b) { return a.y - b.y; });
+    var GAP = 13;
+    for (var li = 1; li < labs.length; li++) { if (labs[li].y - labs[li - 1].y < GAP) labs[li].y = labs[li - 1].y + GAP; }
+    var over = labs[labs.length - 1].y - (PT + plotH);
+    if (over > 0) { for (var lj = 0; lj < labs.length; lj++) labs[lj].y -= over; }
+    if (labs[0].y < PT) { var up = PT - labs[0].y; for (var lk = 0; lk < labs.length; lk++) labs[lk].y += up; }
+    labs.forEach(function (L) {
+      var strong = L.i === 2;
+      var t2 = svgEl('text', {
+        x: PL + plotW + 10, y: (L.y + 4).toFixed(1),
+        fill: strong ? 'rgba(95,214,165,.95)' : 'rgba(255,255,255,.55)', 'font-size': 11
+      });
+      t2.textContent = num(PC[L.i]) + '٪';
       svg.appendChild(t2);
     });
     var vp = pts.filter(function (p) { return Number(p[field]) > 0; });
