@@ -38,9 +38,24 @@
   }
   function soon() { var n = Date.now(); if (n - T < 400) return; T = n; save(); }
 
+  // نص القرآن بيتحمّل عند الحاجة (ملفات quran-2..8)، مع تحميل مسبق هادي بعد ما الصفحة تخلص
+  var qPref = false;
+  function quranReady() {
+    try { if (typeof window.__quranReady === 'function') return window.__quranReady(); } catch (e) {}
+    return Promise.resolve();
+  }
+  function prefetchQuran() { if (qPref) return; qPref = true; quranReady(); }
+  window.addEventListener('load', function () { setTimeout(prefetchQuran, 1200); });
+
   var _open = window.openApp, _close = window.closeApp;
   if (typeof _open === 'function') {
     window.openApp = function (key) {
+      // المصحف: نستنى النص يخلص قبل ما نفتح، والدين: تحميل مسبق في الخلفية
+      if (key === 'quran' && typeof window.__quranReady === 'function' && !window.__quranLoaded) {
+        var args = arguments, self = this;
+        return quranReady().then(function () { window.__quranLoaded = 1; return _open.apply(self, args); });
+      }
+      if (key === 'faith') prefetchQuran();
       var r = _open.apply(this, arguments);
       var v = view();
       if (v) { v.dataset.app = key; v.addEventListener('scroll', soon, { passive: true }); }
@@ -69,6 +84,13 @@
   document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') save(); });
   window.addEventListener('pagehide', function () { save(); });
 
+  function openAppAwait(k) {
+    return new Promise(function (res) {
+      var r = window.openApp(k);
+      if (r && typeof r.then === 'function') r.then(function () { setTimeout(res, 30); });
+      else { setTimeout(res, 30); }
+    });
+  }
   function restore() {
     var p = get();
     try { if (p && p.t && (Date.now() - p.t) <= MAX_AGE) doRestore(p); } catch (e) {}
@@ -79,7 +101,7 @@
     if (!p || !p.t || (Date.now() - p.t) > MAX_AGE) return;
     if (p.app && typeof window.openApp === 'function') {
       try {
-        window.openApp(p.app);
+        var go = function () {
         var v = view();
         if (!v) return;
         v.dataset.app = p.app;
@@ -104,6 +126,8 @@
           if (wy && Math.abs(Math.round(window.scrollY) - wy) > 2) window.scrollTo(0, wy);
         };
         [0, 80, 200, 400, 700, 1100, 1600, 2200].forEach(function (ms) { setTimeout(setY, ms); });
+        };
+        openAppAwait(p.app).then(go);
         return;
       } catch (e) {}
     }
