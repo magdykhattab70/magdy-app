@@ -258,7 +258,7 @@
             h('h3', {}, 'الوزن'),
             h('div', { class: 'grid' },
               h('div', { class: 'stat' }, h('small', {}, 'وزنها'), h('b', {}, num(wv.toFixed(1)) + ' كجم')),
-              h('div', { class: 'stat' }, h('small', {}, 'الوسيط لسنها'), h('b', {}, num(rw[3].toFixed(1)) + ' كجم')),
+              h('div', { class: 'stat' }, h('small', {}, 'الوسيط لسنها'), h('b', {}, num(rw[2].toFixed(1)) + ' كجم')),
               h('div', { class: 'stat' }, h('small', {}, 'المكان'), h('b', {}, band(pw)))),
             bar(rw, zw, 'المئين التقريبي: ' + num(Math.round(pw)) + '٪')));
         }
@@ -270,7 +270,7 @@
             h('h3', {}, 'الطول'),
             h('div', { class: 'grid' },
               h('div', { class: 'stat' }, h('small', {}, 'طولها'), h('b', {}, num(hv.toFixed(1)) + ' سم')),
-              h('div', { class: 'stat' }, h('small', {}, 'الوسيط لسنها'), h('b', {}, num(rl[3].toFixed(1)) + ' سم')),
+              h('div', { class: 'stat' }, h('small', {}, 'الوسيط لسنها'), h('b', {}, num(rl[2].toFixed(1)) + ' سم')),
               h('div', { class: 'stat' }, h('small', {}, 'المكان'), h('b', {}, band(pl)))),
             bar(rl, zl, 'المئين التقريبي: ' + num(Math.round(pl)) + '٪')));
         }
@@ -314,7 +314,7 @@
           h('div', { class: 'row', style: 'display:flex;gap:8px;flex-wrap:wrap;margin-top:8px' },
             h('button', { type: 'button', class: 'btn main', onclick: calc }, 'قارن'),
             h('button', { type: 'button', class: 'btn', onclick: log }, 'سجّل القياس')),
-          h('p', { class: 'note' }, 'المصدر: WHO Child Growth Standards — Weight-for-age و Length-for-age للبنات (٠–٢٤ شهر)، جداول z-scores. الحساب مقارنة بالجدول بس، مش تشخيص ولا تقييم طبي، والدكتور هو اللي يقيّم النمو.')),
+          h('p', { class: 'note' }, 'المصدر: WHO Child Growth Standards — Weight-for-age و Length-for-age للبنات (٠–٢٤ شهر)، جداول المئين الرسمية. الحساب مقارنة بالجدول بس، مش تشخيص ولا تقييم طبي، والدكتور هو اللي يقيّم النمو.')),
         res,
         hist);
       drawHist();
