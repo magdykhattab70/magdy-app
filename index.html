@@ -6,7 +6,7 @@
 <title>الرئيسية</title>
 <meta name="theme-color" content="#f4f7f5">
 <meta name="color-scheme" content="light only">
-<script>(function(){var B=214;window.__BUILD=B;
+<script>(function(){var B=215;window.__BUILD=B;
 function lab(){if(document.getElementById('buildlab')||!document.body)return;var d=document.createElement('div');d.id='buildlab';d.textContent='v'+B;d.style.cssText='position:fixed;right:10px;bottom:calc(env(safe-area-inset-bottom,0px) + 82px);font:600 12px/1 monospace;color:#e6efe9;background:rgba(20,28,24,.82);border:1px solid rgba(255,255,255,.18);padding:4px 8px;border-radius:9px;pointer-events:none;z-index:5;direction:ltr';document.body.appendChild(d)}
 document.addEventListener('DOMContentLoaded',lab);window.addEventListener('load',lab);
 try{fetch('build.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){
@@ -691,6 +691,10 @@ svg .ish{ pointer-events:none; }
 /* v214 — الكارت الأخير لوحده في شبكة المال ياخد عرض الصف بدل نص عرض */
 #commit .grid > .stat:last-child:nth-child(odd),
 #debts .grid > .stat:last-child:nth-child(odd){grid-column:1 / -1}
+</style>
+<style id="v215-money-date">
+/* v215 — مدخل التاريخ في «لصق قايمة مصاريف» يبقى بحجم لمس ٤٤ ومظهر باقي المدخلات */
+#bulkexp input[type=date]{min-height:44px;font-size:15px;padding:12px 14px;background:var(--surf2);border:1px solid var(--line);border-radius:var(--r-md);color:var(--ink);font-family:var(--ui)}
 </style>
 </head>
 <body>
