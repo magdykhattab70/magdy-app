@@ -39,6 +39,18 @@
     var nm = h('input', { type: 'text', placeholder: 'اسم الدوا (مثلًا: مضاد حيوي)' });
     var dt = h('input', { type: 'date' });
     dt.value = isoDay(new Date());
+    // المتصفح بيعرض حقل التاريخ بصيغة الجهاز (شهر/يوم/سنة)، فبنكتب التاريخ بالعربي تحته
+    var dtl = h('p', { class: 'note', style: 'margin:2px 0 0;font-weight:700' }, '');
+    function syncD() {
+      var p = (dt.value || '').split('-');
+      if (p.length !== 3) { dtl.textContent = ''; return; }
+      var d0 = new Date(+p[0], (+p[1]) - 1, +p[2]);
+      if (isNaN(d0.getTime())) { dtl.textContent = ''; return; }
+      try { dtl.textContent = new Intl.DateTimeFormat('ar-EG', { day: 'numeric', month: 'long', year: 'numeric' }).format(d0); } catch (e) { dtl.textContent = p[2] + '/' + p[1] + '/' + p[0]; }
+    }
+    dt.addEventListener('change', syncD);
+    dt.addEventListener('input', syncD);
+    syncD();
     var tm = h('input', { type: 'time' });
     var now = new Date(); tm.value = two(now.getHours()) + ':' + two(now.getMinutes());
     var ev = h('select', {}, [4, 6, 8, 12, 24].map(function (x) { return h('option', { value: String(x) }, 'كل ' + num(x) + ' ساعة'); }));
@@ -110,7 +122,7 @@
     return sec('doses', 'جدول جرعات الدوا', 'مواعيد الجرعات في مكان واحد — الجرعة نفسها من الدكتور',
       h('div', { class: 'goal' },
         h('label', { class: 'f' }, 'الدوا', nm),
-        h('label', { class: 'f' }, 'تاريخ أول جرعة', dt),
+        h('label', { class: 'f' }, 'تاريخ أول جرعة', dt, dtl),
         h('label', { class: 'f' }, 'وقت أول جرعة', tm),
         h('label', { class: 'f' }, 'التكرار', ev),
         h('label', { class: 'f' }, 'المدة', dy),
