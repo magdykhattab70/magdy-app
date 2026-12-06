@@ -1,7 +1,7 @@
 /* v192 — استعادة المكان: آخر تطبيق/قسم مفتوح + موضع التمرير جواه.
    بيشتغل من غير أي تعديل في app.js: بيلف openApp/closeApp ويحفظ الحالة في mk.lastPos. */
 (function () {
-  var K = 'mk.lastPos', T = 0, MAX_AGE = 6 * 3600 * 1000;
+  var K = 'mk.lastPos', T = 0, MAX_AGE = 6 * 3600 * 1000, ready = false;
 
   function get() { try { return JSON.parse(localStorage.getItem(K) || 'null'); } catch (e) { return null; } }
   function put(o) { try { localStorage.setItem(K, JSON.stringify(o)); } catch (e) {} }
@@ -12,6 +12,7 @@
     return 0;
   }
   function save(extra) {
+    if (!ready) return; // قبل الاستعادة مبنكتبش فوق الحالة المحفوظة
     var v = view();
     var o = {
       t: Date.now(),
@@ -58,6 +59,11 @@
 
   function restore() {
     var p = get();
+    try { if (p && p.t && (Date.now() - p.t) <= MAX_AGE) doRestore(p); } catch (e) {}
+    ready = true;
+    save();
+  }
+  function doRestore(p) {
     if (!p || !p.t || (Date.now() - p.t) > MAX_AGE) return;
     if (p.app && typeof window.openApp === 'function') {
       try {
