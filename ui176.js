@@ -41,7 +41,8 @@
   function centerSub(el) {
     var c = el && el.parentElement;
     if (!c || c.scrollWidth <= c.clientWidth + 4) return;
-    var left = el.offsetLeft - (c.clientWidth - el.offsetWidth) / 2;
+    var cr = c.getBoundingClientRect(), er = el.getBoundingClientRect();
+    var left = c.scrollLeft + (er.left - cr.left) - (c.clientWidth - er.width) / 2;
     try { c.scrollLeft = Math.max(0, left); } catch (e) {}
   }
 
