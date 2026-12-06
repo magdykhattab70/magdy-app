@@ -6,7 +6,7 @@
 <title>الرئيسية</title>
 <meta name="theme-color" content="#f4f7f5">
 <meta name="color-scheme" content="light only">
-<script>(function(){var B=212;window.__BUILD=B;
+<script>(function(){var B=213;window.__BUILD=B;
 function lab(){if(document.getElementById('buildlab')||!document.body)return;var d=document.createElement('div');d.id='buildlab';d.textContent='v'+B;d.style.cssText='position:fixed;right:10px;bottom:calc(env(safe-area-inset-bottom,0px) + 82px);font:600 12px/1 monospace;color:#e6efe9;background:rgba(20,28,24,.82);border:1px solid rgba(255,255,255,.18);padding:4px 8px;border-radius:9px;pointer-events:none;z-index:5;direction:ltr';document.body.appendChild(d)}
 document.addEventListener('DOMContentLoaded',lab);window.addEventListener('load',lab);
 try{fetch('build.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){
@@ -912,11 +912,12 @@ function init(){set(false);setTimeout(function(){set(false);},900);window.addEve
 if(document.readyState!=="loading")init();else document.addEventListener("DOMContentLoaded",init);
 })();</script>
 <style id="v211-fade">
-.mkfade-l{-webkit-mask-image:linear-gradient(to right,transparent 0,#000 28px);mask-image:linear-gradient(to right,transparent 0,#000 28px)}
-.mkfade-r{-webkit-mask-image:linear-gradient(to left,transparent 0,#000 28px);mask-image:linear-gradient(to left,transparent 0,#000 28px)}
-.mkfade-lr{-webkit-mask-image:linear-gradient(to right,transparent 0,#000 28px,#000 calc(100% - 28px),transparent 100%);mask-image:linear-gradient(to right,transparent 0,#000 28px,#000 calc(100% - 28px),transparent 100%)}
+.mkfade-l{-webkit-mask-image:linear-gradient(to right,transparent 0,#000 28px)!important;mask-image:linear-gradient(to right,transparent 0,#000 28px)!important}
+.mkfade-r{-webkit-mask-image:linear-gradient(to left,transparent 0,#000 28px)!important;mask-image:linear-gradient(to left,transparent 0,#000 28px)!important}
+.mkfade-lr{-webkit-mask-image:linear-gradient(to right,transparent 0,#000 28px,#000 calc(100% - 28px),transparent 100%)!important;mask-image:linear-gradient(to right,transparent 0,#000 28px,#000 calc(100% - 28px),transparent 100%)!important}
+.mkfade-none{-webkit-mask-image:none!important;mask-image:none!important}
 </style>
-<script>(function(){function upd(el){var cr=el.getBoundingClientRect(),hl=false,hr=false;for(var i=0;i<el.children.length;i++){var r=el.children[i].getBoundingClientRect();if(r.width<1)continue;if(r.left<cr.left-0.5)hl=true;if(r.right>cr.right+0.5)hr=true;if(hl&&hr)break;}el.classList.toggle("mkfade-l",hl&&!hr);el.classList.toggle("mkfade-r",hr&&!hl);el.classList.toggle("mkfade-lr",hl&&hr);}
+<script>(function(){function upd(el){var cr=el.getBoundingClientRect(),hl=false,hr=false;for(var i=0;i<el.children.length;i++){var r=el.children[i].getBoundingClientRect();if(r.width<1)continue;if(r.left<cr.left-0.5)hl=true;if(r.right>cr.right+0.5)hr=true;if(hl&&hr)break;}el.classList.toggle("mkfade-l",hl&&!hr);el.classList.toggle("mkfade-r",hr&&!hl);el.classList.toggle("mkfade-lr",hl&&hr);el.classList.toggle("mkfade-none",!hl&&!hr);}
 function scan(){var els=document.querySelectorAll(".subtabs,.tkfilter,.h5-chips,[data-mkfade]");for(var i=0;i<els.length;i++)upd(els[i]);}
 var t=null;function soon(){if(t)clearTimeout(t);t=setTimeout(scan,120);}
 document.addEventListener("scroll",function(e){var el=e.target;if(el&&el.classList&&(el.classList.contains("subtabs")||el.classList.contains("tkfilter")||el.classList.contains("h5-chips")))upd(el);},true);
