@@ -259,13 +259,8 @@
     }
     var fam = (stg('famtasks', { items: [] }).items || []).filter(function (x) { return x && !x.done; });
     if (fam.length) add('fam:' + (fam[0].id || fam[0].t), 1000, 'مهمة البيت: ' + fam[0].t, 'من مهام العيلة · ' + (fam[0].ow || ''), 'famtasks', 'home');
-    var pend = null;
-    (stg('doses', { items: [] }).items || []).forEach(function (it) {
-      if (pend || !it) return;
-      var tk = it.taken || {}, n = Math.round((it.days || 1) * 24 / (it.everyH || 24));
-      for (var i = 0; i < n; i++) if (!tk[i]) { pend = it; break; }
-    });
-    if (pend) add('dose:' + (pend.id || pend.name), 700, 'جرعة: ' + (pend.name || 'الدوا'), 'من جدول الجرعات', 'doses', 'health');
+    // ٢هـ) الدوا: مفيش أي جرعة بالاسم أو بميعاد في الكارت. الرابط المحايد لجدول الجرعات بس،
+    // والجدول نفسه هو المرجع. مفيش أي حساب لجرعة فايتة ولا اقتراح لتعويضها.
     var expToday = (stg('expenses', { items: [] }).items || []).some(function (x) { return x && x.d === today(); });
     if (!expToday) add('exp', 1300, 'سجل مصاريف النهاردة', 'مفيش مصاريف متسجلة النهاردة', 'expenses', 'money');
 
@@ -394,7 +389,8 @@
     var box = h('div', { class: 'h5-now', id: 'h5now' });
     if (!p) {
       box.append(h('div', { class: 'h5-now-hd' }, h('span', {}, 'اعمل إيه دلوقتي'), h('span', { class: 'h5-now-time' }, 'خلصت النهاردة')),
-        h('div', { class: 'h5-now-row' }, h('div', { class: 'h5-now-txt' }, h('b', {}, 'مفيش حاجة واقفة'), h('i', {}, 'كل مهام النهاردة اتسجلت'))));
+        h('div', { class: 'h5-now-row' }, h('div', { class: 'h5-now-txt' }, h('b', {}, 'مفيش حاجة واقفة'), h('i', {}, 'كل مهام النهاردة اتسجلت'))),
+        h('div', { class: 'h5-now-ft' }, h('button', { type: 'button', class: 'h5-skip', onclick: function () { openTarget('doses'); } }, 'راجع جدول الجرعات')));
       box.dataset.nid = '';
       return box;
     }
@@ -415,6 +411,7 @@
       h('div', { class: 'h5-bar', 'aria-hidden': 'true' }, h('i', { style: 'width:' + pct + '%' })),
       h('div', { class: 'h5-now-ft' },
         h('span', {}, 'خلصت ' + fmt(r.done) + ' من ' + fmt(r.total) + ' النهاردة'),
+        h('button', { type: 'button', class: 'h5-skip', onclick: function () { openTarget('doses'); } }, 'راجع جدول الجرعات'),
         h('button', { type: 'button', class: 'h5-skip', onclick: function () { skipNow(p.id); } }, 'تخطّى')));
     return box;
   }
