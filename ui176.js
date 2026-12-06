@@ -68,9 +68,25 @@
     return true;
   }
 
+  function centerInRow(c, el) {
+    var cr = c.getBoundingClientRect(), er = el.getBoundingClientRect();
+    var left = c.scrollLeft + (er.left - cr.left) - (c.clientWidth - er.width) / 2;
+    var max = c.scrollWidth - c.clientWidth;
+    c.scrollLeft = Math.max(0, Math.min(max, left));
+    return true;
+  }
+
   function centerActive() {
-    var act = document.querySelector('[aria-pressed="true"]');
-    if (act) centerIn(act);
+    var all = document.querySelectorAll('*');
+    for (var i = 0; i < all.length; i++) {
+      var n = all[i];
+      if (n.scrollWidth <= n.clientWidth + 8) continue;
+      var ox = '';
+      try { ox = getComputedStyle(n).overflowX; } catch (e) { continue; }
+      if (ox !== 'auto' && ox !== 'scroll') continue;
+      var act = n.querySelector('[aria-pressed="true"]');
+      if (act) centerInRow(n, act);
+    }
   }
 
   document.addEventListener('click', function (e) {
@@ -78,7 +94,8 @@
     if (!t || !t.closest) return;
     var b = t.closest('button,[aria-pressed]');
     if (!b) return;
-    setTimeout(function () { centerIn(b); }, 120);
+    setTimeout(function () { centerIn(b); }, 60);
+    setTimeout(centerActive, 180);
   }, true);
 
   // ---------- (٤) تأكيد قبل تنضيف الكاش ----------
@@ -145,5 +162,5 @@
   setInterval(tick, 1200);
   document.addEventListener('click', function () { setTimeout(tick, 150); }, true);
 
-  try { window.__ui176api = { dataCard: dataCard, centerActive: centerActive, updateProg: updateProg }; } catch (e) {}
+  try { window.__ui176api = { dataCard: dataCard, centerActive: centerActive, centerIn: centerIn, updateProg: updateProg }; } catch (e) {}
 })();
