@@ -32,9 +32,8 @@
 
   function fillSettings() {
     var s = document.getElementById('settings');
-    if (!s || s.getBoundingClientRect().height < 40) return;
-    var old = document.getElementById('ui176data');
-    if (old && old.isConnected) return;
+    if (!s) return;
+    if (document.getElementById('ui176data')) return;
     try { s.appendChild(dataCard()); } catch (e) {}
   }
 
@@ -43,7 +42,7 @@
     var c = el && el.parentElement;
     if (!c || c.scrollWidth <= c.clientWidth + 4) return;
     var left = el.offsetLeft - (c.clientWidth - el.offsetWidth) / 2;
-    try { c.scrollTo({ left: Math.max(0, left), behavior: 'smooth' }); } catch (e) { c.scrollLeft = Math.max(0, left); }
+    try { c.scrollLeft = Math.max(0, left); } catch (e) {}
   }
 
   function centerActive() {
