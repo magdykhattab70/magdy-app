@@ -37,20 +37,23 @@
 
   function dosesSec() {
     var nm = h('input', { type: 'text', placeholder: 'اسم الدوا (مثلًا: مضاد حيوي)' });
-    var dt = h('input', { type: 'date' });
-    dt.value = isoDay(new Date());
-    // المتصفح بيعرض حقل التاريخ بصيغة الجهاز (شهر/يوم/سنة)، فبنكتب التاريخ بالعربي تحته
-    var dtl = h('p', { class: 'note', style: 'margin:2px 0 0;font-weight:700' }, '');
-    function syncD() {
-      var p = (dt.value || '').split('-');
-      if (p.length !== 3) { dtl.textContent = ''; return; }
-      var d0 = new Date(+p[0], (+p[1]) - 1, +p[2]);
-      if (isNaN(d0.getTime())) { dtl.textContent = ''; return; }
-      try { dtl.textContent = new Intl.DateTimeFormat('ar-EG', { day: 'numeric', month: 'long', year: 'numeric' }).format(d0); } catch (e) { dtl.textContent = p[2] + '/' + p[1] + '/' + p[0]; }
+    // التاريخ بقى بقوائم عربية (يوم / شهر / سنة) عشان مايتكتبش شهر/يوم بالغلط
+    var MONTHS = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+    var todayD = new Date();
+    var dSel = h('select', {}, Array.from({ length: 31 }, function (_, i) { return h('option', { value: String(i + 1) }, num(i + 1)); }));
+    var mSel = h('select', {}, MONTHS.map(function (m, i) { return h('option', { value: String(i) }, m); }));
+    var ySel = h('select', {}, [todayD.getFullYear() - 1, todayD.getFullYear(), todayD.getFullYear() + 1].map(function (y) { return h('option', { value: String(y) }, num(y)); }));
+    dSel.value = String(todayD.getDate()); mSel.value = String(todayD.getMonth()); ySel.value = String(todayD.getFullYear());
+    var dt = h('div', { style: 'display:flex;gap:6px' }, dSel, mSel, ySel);
+    function pickDate() {
+      var y = +ySel.value, m = +mSel.value, d = +dSel.value;
+      var d0 = new Date(y, m, d);
+      if (d0.getDate() !== d) { // ٣١ في شهر ناقص → آخر يوم في الشهر
+        var last = new Date(y, m + 1, 0).getDate();
+        dSel.value = String(last); d = last; d0 = new Date(y, m, d);
+      }
+      return d0;
     }
-    dt.addEventListener('change', syncD);
-    dt.addEventListener('input', syncD);
-    syncD();
     var tm = h('input', { type: 'time' });
     var now = new Date(); tm.value = two(now.getHours()) + ':' + two(now.getMinutes());
     var ev = h('select', {}, [4, 6, 8, 12, 24].map(function (x) { return h('option', { value: String(x) }, 'كل ' + num(x) + ' ساعة'); }));
@@ -62,10 +65,9 @@
       if (!name) { toast('اكتب اسم الدوا الأول'); return; }
       var parts = (tm.value || '').split(':');
       if (parts.length < 2) { toast('اختار وقت أول جرعة'); return; }
-      var dparts = (dt.value || '').split('-');
-      if (dparts.length !== 3) { toast('اختار تاريخ أول جرعة'); return; }
-      var d0 = new Date(+dparts[0], (+dparts[1]) - 1, +dparts[2], +parts[0], +parts[1], 0, 0);
-      if (isNaN(d0.getTime())) { toast('التاريخ أو الوقت مش مظبوط'); return; }
+      var pd = pickDate();
+      if (isNaN(pd.getTime())) { toast('التاريخ أو الوقت مش مظبوط'); return; }
+      var d0 = new Date(pd.getFullYear(), pd.getMonth(), pd.getDate(), +parts[0], +parts[1], 0, 0);
       var d = db();
       d.items.push({
         id: 'd' + Date.now() + Math.random().toString(36).slice(2, 5),
@@ -122,7 +124,7 @@
     return sec('doses', 'جدول جرعات الدوا', 'مواعيد الجرعات في مكان واحد — الجرعة نفسها من الدكتور',
       h('div', { class: 'goal' },
         h('label', { class: 'f' }, 'الدوا', nm),
-        h('label', { class: 'f' }, 'تاريخ أول جرعة', dt, dtl),
+        h('label', { class: 'f' }, 'تاريخ أول جرعة (يوم / شهر / سنة)', dt),
         h('label', { class: 'f' }, 'وقت أول جرعة', tm),
         h('label', { class: 'f' }, 'التكرار', ev),
         h('label', { class: 'f' }, 'المدة', dy),
