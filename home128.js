@@ -208,6 +208,45 @@
     return st;
   }
   function saveNow(st) { try { localStorage.setItem('mk.now', JSON.stringify(st)); } catch (e) {} }
+
+  // ===== تعليم الصلاة: مصدر واحد =====
+  // الكارت وقسم «صلواتي» بيقروا ويكتبوا في نفس التخزين، وأي تعليم بيتحسب في شريط الإنجاز.
+  var PRAY_IDS = { fajr: 0, dhuhr: 1, asr: 2, maghrib: 3, isha: 4 };
+  function markSalah(i, on) {
+    try {
+      var all = store.get('salah', { days: {} }) || { days: {} };
+      if (!all.days) all.days = {};
+      var dd = all.days[today()] || [0, 0, 0, 0, 0];
+      dd[i] = on ? 1 : 0;
+      all.days[today()] = dd;
+      store.set('salah', all);
+      if (typeof credit === 'function') credit('sl' + i, on);
+    } catch (e) {}
+  }
+  function syncFromSalah() {
+    try {
+      var all = store.get('salah', { days: {} }) || {};
+      var dd = (all.days || {})[today()] || [];
+      var st = nowState(), changed = false;
+      Object.keys(PRAY_IDS).forEach(function (id) {
+        var i = PRAY_IDS[id];
+        if (dd[i] && !st.done[id]) { st.done[id] = 1; changed = true; }
+        else if (!dd[i] && st.done[id]) { delete st.done[id]; changed = true; }
+      });
+      if (changed) { saveNow(st); setTimeout(refreshNow, 30); }
+    } catch (e) {}
+  }
+  (function hookSalah() {
+    try {
+      if (store.__salahHooked) return;
+      store.__salahHooked = 1;
+      var origSet = store.set;
+      store.set = function (k, v) {
+        origSet.call(store, k, v);
+        if (k === 'salah') syncFromSalah();
+      };
+    } catch (e) {}
+  })();
   function lsj(k, d) { try { var v = JSON.parse(localStorage.getItem(k) || 'null'); return v == null ? d : v; } catch (e) { return d; } }
   function stg(k, d) { try { return store.get(k, d); } catch (e) { return d; } }
   function waterCups() { var w = stg('water', { date: '', cups: 0 }); return w.date === today() ? (w.cups || 0) : 0; }
@@ -354,13 +393,18 @@
     var st = nowState(), items = dayPlan();
     var d = new Date(), nowMin = d.getHours() * 60 + d.getMinutes();
     var alive = items.filter(function (i) { return !st.done[i.id] && !st.skip[i.id]; });
-    // تذكير زيارة التطعيم بياخد الأولوية في الكارت (مش بيظهر غير لو ميعاده خلال ٧ أيام)
+    var doneN = items.filter(function (i) { return st.done[i.id]; }).length;
+    // ١) الصلاة في وقتها: من الأذان لحد ٤٥ دقيقة بعده، وبتاخد الأولوية على أي اقتراح تاني
+    var prayNow = alive.filter(function (i) { return i.c === 'pray' && i.at <= nowMin && (nowMin - i.at) <= 45; });
+    if (prayNow.length) return { pick: prayNow[prayNow.length - 1], total: items.length, done: doneN, nowMin: nowMin };
+    // ٢) تذكير زيارة التطعيم / مناسبة قريبة / ملخص أسبوع (مش بيظهر غير لو ميعاده قريب)
     function pinOf(pref) { return alive.filter(function (i) { return String(i.id).indexOf(pref) === 0; })[0]; }
     var pin = pinOf('vacc:') || pinOf('occ:') || pinOf('wk:');
-    if (pin) return { pick: pin, total: items.length, done: items.filter(function (i) { return st.done[i.id]; }).length, nowMin: nowMin };
+    if (pin) return { pick: pin, total: items.length, done: doneN, nowMin: nowMin };
     var near = alive.filter(function (i) { return i.at <= nowMin && (nowMin - i.at) <= 240; });
     var later = alive.filter(function (i) { return i.at > nowMin; });
-    var pick = near.length ? near[0] : (later.length ? later[0] : (alive.length ? alive[0] : null));
+    // الأحدث اللي ميعاده جه (مش الأقدم)، وبعده اللي جاي
+    var pick = near.length ? near[near.length - 1] : (later.length ? later[0] : (alive.length ? alive[0] : null));
     var doneN = items.filter(function (i) { return st.done[i.id]; }).length;
     return { pick: pick, total: items.length, done: doneN, nowMin: nowMin };
   }
@@ -379,6 +423,7 @@
   }
   function doneNow(id, btn) {
     var st = nowState(); st.done[id] = 1; saveNow(st);
+    if (PRAY_IDS.hasOwnProperty(id)) markSalah(PRAY_IDS[id], true);
     if (btn) { btn.classList.add('on'); btn.setAttribute('aria-checked', 'true'); }
     setTimeout(refreshNow, 320);
   }
