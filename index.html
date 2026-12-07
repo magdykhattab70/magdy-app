@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#f4f7f5">
 <meta name="description" content="مساحة شخصية واحدة: الصلاة والأذكار، الفلوس والميزانية، الصحة والتمرين، مهام البيت والعيلة، والمكتبة. كل حاجة محسوبة على يومك.">
 <meta name="color-scheme" content="light only">
-<script>(function(){var B=218;window.__BUILD=B;
+<script>(function(){var B=219;window.__BUILD=B;
 function lab(){if(document.getElementById('buildlab')||!document.body)return;var d=document.createElement('div');d.id='buildlab';d.textContent='v'+B;d.style.cssText='position:fixed;right:10px;bottom:calc(env(safe-area-inset-bottom,0px) + 82px);font:600 12px/1 monospace;color:#e6efe9;background:rgba(20,28,24,.82);border:1px solid rgba(255,255,255,.18);padding:4px 8px;border-radius:9px;pointer-events:none;z-index:5;direction:ltr';document.body.appendChild(d)}
 document.addEventListener('DOMContentLoaded',lab);window.addEventListener('load',lab);
 try{fetch('build.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){
@@ -967,6 +967,61 @@ main{padding-bottom:calc(104px + env(safe-area-inset-bottom,0px)) !important}
   if(document.readyState!=='loading')ident();else document.addEventListener('DOMContentLoaded',ident);
   setTimeout(ident,600);setTimeout(ident,1600);
   window.addEventListener('load',function(){try{document.title='مساحتي — الصلاة والفلوس والصحة والعيلة';}catch(e){}});
+})();</script>
+
+<style id="v219b">
+/* ===== v219 — دفعة ب: أصفار مفهومة + سلم خطوط من ٦ درجات ===== */
+.mk-unit{font-size:13px !important;font-weight:600 !important;opacity:.62;margin-inline-start:4px}
+</style>
+<script>/* v219 — صفر + وحدة بدل نقطة، وسلم خطوط موحّد */
+(function(){
+  var STEPS=[13,14,16,21,30,44];
+  function zeros(){
+    var n=0;
+    var cards=document.querySelectorAll('.stat,.kpi,[class*=statcard],[class*=stat-card]');
+    Array.prototype.forEach.call(cards,function(card){
+      var lab=(card.querySelector('small,label,.lbl')||card).textContent||'';
+      var vals=card.querySelectorAll('b,strong,.val,.num');
+      Array.prototype.forEach.call(vals,function(v){
+        var t=(v.textContent||'').trim();
+        if(!/^[٠0]$/.test(t))return;
+        var unit=/[٪%]|معدل|نسبة/.test(lab)?'٪':'ج.م';
+        v.innerHTML='٠<span class="mk-unit">'+unit+'</span>';
+        n++;
+      });
+    });
+    return n;
+  }
+  function snap(){
+    var els=document.body.querySelectorAll('*'),n=0;
+    for(var i=0;i<els.length;i++){
+      var e=els[i];
+      if(e.closest('svg')||e.closest('#buildlab')||e.classList.contains('mk-unit'))continue;
+      var hasText=false;
+      for(var j=0;j<e.childNodes.length;j++){var nd=e.childNodes[j];if(nd.nodeType===3&&nd.nodeValue&&nd.nodeValue.trim()){hasText=true;break;}}
+      if(!hasText)continue;
+      var fs=parseFloat(getComputedStyle(e).fontSize);
+      if(!fs)continue;
+      var best=STEPS[0],bd=1e9;
+      for(var k=0;k<STEPS.length;k++){var d=Math.abs(STEPS[k]-fs);if(d<bd){bd=d;best=STEPS[k];}}
+      if(bd>0.4){e.style.setProperty('font-size',best+'px','important');n++;}
+    }
+    return n;
+  }
+  var busy=false;
+  function run(){if(busy)return;busy=true;try{zeros();snap();}catch(e){}setTimeout(function(){busy=false;},60);}
+  if(document.readyState!=='loading')run();else document.addEventListener('DOMContentLoaded',run);
+  setTimeout(run,700);setTimeout(run,1800);setTimeout(run,3500);
+  window.addEventListener('load',function(){setTimeout(run,300)});
+  ['openApp','closeApp','showSection'].forEach(function(fn){
+    try{var f=window[fn];if(typeof f==='function'){window[fn]=function(){var r=f.apply(this,arguments);setTimeout(run,260);return r;};}}catch(e){}
+  });
+  window.addEventListener('hashchange',function(){setTimeout(run,400)});
+  try{
+    var t=null;
+    new MutationObserver(function(){if(t)clearTimeout(t);t=setTimeout(run,350);})
+      .observe(document.body,{childList:true,subtree:true});
+  }catch(e){}
 })();</script>
 </body>
 </html>
