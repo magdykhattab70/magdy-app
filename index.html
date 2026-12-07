@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#f4f7f5">
 <meta name="description" content="مساحة شخصية واحدة: الصلاة والأذكار، الفلوس والميزانية، الصحة والتمرين، مهام البيت والعيلة، والمكتبة. كل حاجة محسوبة على يومك.">
 <meta name="color-scheme" content="light only">
-<script>(function(){var B=220;window.__BUILD=B;
+<script>(function(){var B=222;window.__BUILD=B;
 function lab(){if(document.getElementById('buildlab')||!document.body)return;var d=document.createElement('div');d.id='buildlab';d.textContent='v'+B;d.style.cssText='position:fixed;right:10px;bottom:calc(env(safe-area-inset-bottom,0px) + 82px);font:600 12px/1 monospace;color:#e6efe9;background:rgba(20,28,24,.82);border:1px solid rgba(255,255,255,.18);padding:4px 8px;border-radius:9px;pointer-events:none;z-index:5;direction:ltr';document.body.appendChild(d)}
 document.addEventListener('DOMContentLoaded',lab);window.addEventListener('load',lab);
 try{fetch('build.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){
@@ -1115,6 +1115,38 @@ main{padding-bottom:calc(104px + env(safe-area-inset-bottom,0px)) !important}
   if(document.readyState!=='loading')soon();else document.addEventListener('DOMContentLoaded',soon);
   setTimeout(run,900);setTimeout(run,2200);
   try{new MutationObserver(soon).observe(document.body,{childList:true,subtree:true});}catch(e){}
+})();</script>
+<style id="v222d">
+/* ===== v222 — دفعة د: ألوان الأيقونات + تابات فاضية + أسطح الثيم الفاتح ===== */
+/* 18 — عائلة لون واحدة (زمردي) لكل كروت التطبيقات بدل ٦ ألوان */
+.appgrid .appbtn:nth-child(6n+1),.appgrid .appbtn:nth-child(6n+4){--g1:#2f7d63 !important;--g2:#17453a !important}
+.appgrid .appbtn:nth-child(6n+2),.appgrid .appbtn:nth-child(6n+5){--g1:#36876c !important;--g2:#1b4b3e !important}
+.appgrid .appbtn:nth-child(6n+3),.appgrid .appbtn:nth-child(6n+6){--g1:#2a7059 !important;--g2:#143b31 !important}
+.appgrid .appbtn .appic{background:rgba(255,255,255,.16) !important;color:#eaf6f0 !important}
+html:not([data-theme=dark]) .tabbar{background:rgba(255,255,255,.9) !important;border-top:1px solid rgba(120,140,130,.18) !important}
+html:not([data-theme=dark]) .navtab{color:#687870 !important}
+html:not([data-theme=dark]) .mk-scrollcue{background:rgba(255,255,255,.94) !important;border-color:rgba(120,140,130,.22) !important;color:#2c3833 !important}
+</style>
+<script>/* v222 — إخفاء تابات الأقسام الفاضية (عداد ٠) */
+(function(){
+  function run(){
+    var rows=document.querySelectorAll('#appview .subtabs');
+    for(var i=0;i<rows.length;i++){
+      var kids=rows[i].children;
+      for(var j=0;j<kids.length;j++){
+        var k=kids[j];
+        if(k.classList.contains('mk-scrollcue')||k.classList.contains('mk-hidden0'))continue;
+        var t=(k.textContent||'').trim();
+        if(!t||t.length>28)continue;
+        if(/[\s ]0$/.test(t)||/[\s ]\u0660$/.test(t)){k.style.display='none';k.classList.add('mk-hidden0');}
+      }
+    }
+  }
+  setTimeout(run,900);setTimeout(run,2200);
+  ['openApp','closeApp'].forEach(function(fn){
+    try{var f=window[fn];if(typeof f==='function'){window[fn]=function(){var r=f.apply(this,arguments);setTimeout(run,420);return r;};}}catch(e){}
+  });
+  window.addEventListener('hashchange',function(){setTimeout(run,450)});
 })();</script>
 </body>
 </html>
