@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#f4f7f5">
 <meta name="description" content="مساحة شخصية واحدة: الصلاة والأذكار، الفلوس والميزانية، الصحة والتمرين، مهام البيت والعيلة، والمكتبة. كل حاجة محسوبة على يومك.">
 <meta name="color-scheme" content="light only">
-<script>(function(){var B=223;window.__BUILD=B;
+<script>(function(){var B=224;window.__BUILD=B;
 function lab(){if(document.getElementById('buildlab')||!document.body)return;var d=document.createElement('div');d.id='buildlab';d.textContent='v'+B;d.style.cssText='position:fixed;right:10px;bottom:calc(env(safe-area-inset-bottom,0px) + 82px);font:600 12px/1 monospace;color:#e6efe9;background:rgba(20,28,24,.82);border:1px solid rgba(255,255,255,.18);padding:4px 8px;border-radius:9px;pointer-events:none;z-index:5;direction:ltr';document.body.appendChild(d)}
 document.addEventListener('DOMContentLoaded',lab);window.addEventListener('load',lab);
 try{fetch('build.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){
@@ -1224,12 +1224,17 @@ html:not([data-theme=dark]) .day7.mk-today small{color:#1f7a58}
     }
   }
   var MK_NM={'س':'السبت','ح':'الأحد','ن':'الاتنين','ث':'التلات','ر':'الأربع','خ':'الخميس','ج':'الجمعة'};
+  var MK_TODAY=['الأحد','الاتنين','التلات','الأربع','الخميس','الجمعة','السبت'][new Date().getDay()];
   function fixDays(){
     var all=[].slice.call(document.querySelectorAll('.day7'));
     for(var i=0;i<all.length;i++){
-      var sm=all[i].querySelector('small'); if(!sm)continue;
+      var d=all[i],sm=d.querySelector('small'); if(!sm)continue;
       var ch=(sm.textContent||'').trim().charAt(0);
       if(MK_NM[ch]) sm.textContent=MK_NM[ch];
+      var t=(sm.textContent||'').trim();
+      if(t===MK_TODAY&&t.indexOf('النهاردة')<0){
+        sm.textContent=t+' · النهاردة'; d.classList.add('mk-today');
+      }
     }
   }
   function hideEmpty(){
