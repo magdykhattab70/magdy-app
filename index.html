@@ -3,10 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>الرئيسية</title>
+<title>مساحتي — الصلاة والفلوس والصحة والعيلة</title>
 <meta name="theme-color" content="#f4f7f5">
+<meta name="description" content="مساحة شخصية واحدة: الصلاة والأذكار، الفلوس والميزانية، الصحة والتمرين، مهام البيت والعيلة، والمكتبة. كل حاجة محسوبة على يومك.">
 <meta name="color-scheme" content="light only">
-<script>(function(){var B=217;window.__BUILD=B;
+<script>(function(){var B=218;window.__BUILD=B;
 function lab(){if(document.getElementById('buildlab')||!document.body)return;var d=document.createElement('div');d.id='buildlab';d.textContent='v'+B;d.style.cssText='position:fixed;right:10px;bottom:calc(env(safe-area-inset-bottom,0px) + 82px);font:600 12px/1 monospace;color:#e6efe9;background:rgba(20,28,24,.82);border:1px solid rgba(255,255,255,.18);padding:4px 8px;border-radius:9px;pointer-events:none;z-index:5;direction:ltr';document.body.appendChild(d)}
 document.addEventListener('DOMContentLoaded',lab);window.addEventListener('load',lab);
 try{fetch('build.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){
@@ -19,7 +20,7 @@ Promise.resolve().then(function(){return navigator.serviceWorker?navigator.servi
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="الرئيسية">
+<meta name="apple-mobile-web-app-title" content="مساحتي">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -940,5 +941,32 @@ window.addEventListener("resize",soon);
 if(document.body){new MutationObserver(soon).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:["class"]});setTimeout(scan,300);setTimeout(scan,1200);}})();</script>
 <script>/* v216 — تبويبين بنفس الاسم في «الفلوس»: التاني يبقى «مقارنة سريعة» زي عنوان شاشته */
 window.addEventListener("load",function(){try{if(typeof TITLES!=="undefined"&&TITLES.prevrep)TITLES.prevrep="مقارنة سريعة";}catch(e){}});</script>
+
+<style id="v218a">
+/* ===== v218 — دفعة أ ===== */
+/* ١) سطر التعريف تحت التاريخ */
+#mk-ident{font-size:13.5px !important;line-height:1.55;margin:3px 0 0;color:#fff;opacity:.88;font-weight:500;text-shadow:0 1px 10px rgba(0,0,0,.45);max-width:32ch}
+/* ٢) شبكة التطبيقات: ٢×٢ بدل ١٧ كارت بعرض الشاشة */
+.appgrid{grid-template-columns:repeat(2,minmax(0,1fr)) !important;gap:10px !important;margin:8px 0 0 !important}
+.appbtn{min-height:92px !important;padding:12px !important;border-radius:18px !important}
+.appbtn .appic{width:34px !important;height:34px !important;padding:7px !important;border-radius:11px !important}
+.appbtn .t{font-size:14.5px !important;font-weight:700 !important;letter-spacing:-.2px !important;line-height:1.3 !important}
+@media (max-width:339px){ .appgrid{grid-template-columns:1fr !important} }
+/* ٣) مساحة محجوزة للبار السفلي العايم + الزراير العايمة */
+body{padding-bottom:0 !important}
+main{padding-bottom:calc(104px + env(safe-area-inset-bottom,0px)) !important}
+#appview .appinner{padding-bottom:calc(108px + env(safe-area-inset-bottom,0px)) !important}
+#appview > .appbody{padding-bottom:calc(108px + env(safe-area-inset-bottom,0px)) !important}
+/* ٤) إخفاء السكرول بار الأفقي في شرايط التابات والتشيبس */
+.subtabs,.tkfilter,.h5-chips,[data-mkfade]{scrollbar-width:none !important;-ms-overflow-style:none}
+.subtabs::-webkit-scrollbar,.tkfilter::-webkit-scrollbar,.h5-chips::-webkit-scrollbar{height:0 !important;display:none !important}
+</style>
+<script>/* v218 — سطر التعريف + عنوان الصفحة */
+(function(){
+  function ident(){var t=document.getElementById('today');if(!t||document.getElementById('mk-ident'))return;var p=document.createElement('p');p.id='mk-ident';p.textContent='مساحة واحدة للصلاة والمصاريف والصحة والعيلة';t.insertAdjacentElement('afterend',p);}
+  if(document.readyState!=='loading')ident();else document.addEventListener('DOMContentLoaded',ident);
+  setTimeout(ident,600);setTimeout(ident,1600);
+  window.addEventListener('load',function(){try{document.title='مساحتي — الصلاة والفلوس والصحة والعيلة';}catch(e){}});
+})();</script>
 </body>
 </html>
