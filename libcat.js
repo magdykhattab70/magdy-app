@@ -1,4 +1,4 @@
-/* v229 */
+/* v230 */
 // فهرس المكتبة — فهرس كامل لكتب المكتبة الحرة: بحث ذكي، فئات، مؤلفين، ترتيب، وكتاب النهاردة
 (function () {
   var KEY = 'mk.libcat';
@@ -149,7 +149,7 @@
 
     return sec('libcat', 'فهرس المكتبة', 'كتب ويكي مصدر الكاملة — غير رف الكتب',
       h('div', { class: 'tkgrid' },
-        h('div', { class: 'stat' }, h('small', {}, 'كتب الفهرس'), h('b', {}, num(all.length))),
+        h('div', { class: 'stat' }, h('small', {}, 'كتب فهرسك'), h('b', {}, num(all.length))),
         h('div', { class: 'stat' }, h('small', {}, 'مؤلفين'), h('b', {}, num(authors.length))),
         h('div', { class: 'stat' }, h('small', {}, 'فئات'), h('b', {}, num(cats.length))),
         h('div', { class: 'stat' }, h('small', {}, 'بأجزاء'), h('b', {}, num(withCh)))),

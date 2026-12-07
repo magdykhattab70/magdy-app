@@ -1,4 +1,4 @@
-/* v227 */
+/* v230 */
 // v98: رف الكتب العربي. كل النصوص من ويكي مصدر العربية (ويكيميديا، محتوى حر)، بتتحمّل وقت الفتح من الـAPI، والغلاف من عمل التطبيق.
 (function () {
   'use strict';
@@ -330,6 +330,8 @@
   function btn(t, f, main) { return h('button', { type: 'button', class: 'btn' + (main ? ' main' : ''), onclick: f }, t); }
   function tabBtn(id, label) { return h('button', { type: 'button', class: 'subtab', 'aria-pressed': String(S.tab === id), onclick: function () { S.tab = id; S.q = ''; S.g = ''; S.cat = ''; draw(); } }, label); }
   function stats() {
+    if (!D.books.length && !D.novels.length && window.SHELF_DATA && window.SHELF_DATA.books && window.SHELF_DATA.books.length) D = window.SHELF_DATA;
+    if (!D.books.length && !D.novels.length) return h('p', { class: 'note' }, 'بنحمّل بيانات الرف… استنى ثانية');
     var nB = D.books.length, nN = D.novels.length + (window.HINDAWI || []).length;
     return h('div', { class: 'shstat' }, h('div', {}, h('b', {}, fmtN(nB)), h('small', {}, 'كتاب متعدد الأجزاء')), h('div', {}, h('b', {}, fmtN(nN)), h('small', {}, 'رواية')), h('div', {}, h('b', {}, fmtN(D.stories.length + D.plays.length)), h('small', {}, 'قصة ومسرحية')));
   }
