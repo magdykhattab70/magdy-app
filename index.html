@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#f4f7f5">
 <meta name="description" content="مساحة شخصية واحدة: الصلاة والأذكار، الفلوس والميزانية، الصحة والتمرين، مهام البيت والعيلة، والمكتبة. كل حاجة محسوبة على يومك.">
 <meta name="color-scheme" content="light only">
-<script>(function(){var B=219;window.__BUILD=B;
+<script>(function(){var B=220;window.__BUILD=B;
 function lab(){if(document.getElementById('buildlab')||!document.body)return;var d=document.createElement('div');d.id='buildlab';d.textContent='v'+B;d.style.cssText='position:fixed;right:10px;bottom:calc(env(safe-area-inset-bottom,0px) + 82px);font:600 12px/1 monospace;color:#e6efe9;background:rgba(20,28,24,.82);border:1px solid rgba(255,255,255,.18);padding:4px 8px;border-radius:9px;pointer-events:none;z-index:5;direction:ltr';document.body.appendChild(d)}
 document.addEventListener('DOMContentLoaded',lab);window.addEventListener('load',lab);
 try{fetch('build.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){
@@ -1022,6 +1022,99 @@ main{padding-bottom:calc(104px + env(safe-area-inset-bottom,0px)) !important}
     new MutationObserver(function(){if(t)clearTimeout(t);t=setTimeout(run,350);})
       .observe(document.body,{childList:true,subtree:true});
   }catch(e){}
+})();</script>
+
+<style id="v220c">
+/* ===== v220 — دفعة ج: إشارة التابات + أسماء مكررة + بار الموديول ===== */
+.mk-scrollcue{position:sticky;left:0;z-index:3;flex:0 0 auto;display:none;align-items:center;justify-content:center;
+  width:26px;height:26px;margin-inline-start:-2px;border-radius:13px;border:1px solid rgba(255,255,255,.14);
+  background:rgba(18,22,24,.92);color:inherit;font-size:14px;line-height:1;padding:0;cursor:pointer}
+.mk-hasmore .mk-scrollcue{display:flex}
+#appview .appbar{gap:6px}
+#appview .appbar .btn{padding:6px 10px;white-space:nowrap}
+#appview .appbar .apptitle{min-width:0;overflow:hidden}
+#appview .appbar .apptitle b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block;max-width:100%}
+@media (max-width:380px){
+  #appview .appbar .btn{font-size:12px !important;padding:6px 8px}
+  #appview .appbar .apptitle b{font-size:15px !important}
+  #appview .appbar .appic{width:20px;height:20px}
+}
+</style>
+<script>/* v220 — cue for hidden tabs, dedupe, appbar title repeat */
+(function(){
+  var MONEY_RENAME={'الفلوس':'نظرة عامة'};
+  function cue(row){
+    var more=row.querySelector('.mk-scrollcue');
+    if(!more){
+      more=document.createElement('button');
+      more.type='button';more.className='mk-scrollcue';more.textContent='\u2039';
+      more.setAttribute('aria-label','تابات تانية');
+      more.onclick=function(ev){ev.preventDefault();ev.stopPropagation();
+        row.scrollLeft+=row.dir==='rtl'?180:-180;};
+      row.appendChild(more);
+    }
+    var ov=row.scrollWidth>row.clientWidth+2;
+    row.classList.toggle('mk-hasmore',ov);
+  }
+  function dedupe(row){
+    var seen={},kids=Array.prototype.slice.call(row.children);
+    kids.forEach(function(k){
+      if(k.classList.contains('mk-scrollcue'))return;
+      var t=(k.textContent||'').trim();
+      if(!t){k.style.display='none';return;}
+      if(seen[t]){k.style.display='none';return;}
+      seen[t]=1;
+    });
+  }
+  function rename(row){
+    Array.prototype.forEach.call(row.children,function(k){
+      if(k.classList.contains('mk-scrollcue'))return;
+      var t=(k.textContent||'').trim();
+      if(MONEY_RENAME[t]&&!k.dataset.mkren){
+        k.dataset.mkren='1';
+        var sp=k.querySelector('span');
+        if(sp)sp.textContent=MONEY_RENAME[t];else k.textContent=MONEY_RENAME[t];
+      }
+    });
+  }
+  function activeIntoView(row){
+    var act=row.querySelector('[aria-pressed="true"]');
+    if(!act)return;
+    var r=act.getBoundingClientRect(),p=row.getBoundingClientRect();
+    if(r.right>p.right+1||r.left<p.left+1){
+      row.scrollLeft+=(r.right-p.right)+30;
+    }
+  }
+  function hideRepeatHeading(){
+    var av=document.getElementById('appview');if(!av)return;
+    var t=av.querySelector('.appbar .apptitle b');
+    var title=t?(t.textContent||'').trim():'';
+    if(!title)return;
+    var hs=av.querySelectorAll('h1,h2,h3,h4,h5,p,.label,.sechead,.cardtitle,.card-title,small,b,strong,div,span');
+    Array.prototype.forEach.call(hs,function(h){
+      if(h.closest('.appbar')||h.closest('.subtabs')||h.closest('button')||h.closest('a'))return;
+      if((h.textContent||'').trim()!==title)return;
+      var kids=h.children;
+      for(var i=0;i<kids.length;i++){if((kids[i].textContent||'').trim()===title)return;}
+      if(h.offsetParent===null)return;
+      h.style.display='none';
+    });
+  }
+  function run(){
+    var rows=document.querySelectorAll('#appview .subtabs');
+    for(var i=0;i<rows.length;i++){dedupe(rows[i]);rename(rows[i]);activeIntoView(rows[i]);cue(rows[i]);}
+    hideRepeatHeading();
+  }
+  var t=null;
+  function soon(){if(t)clearTimeout(t);t=setTimeout(run,220);}
+  ['openApp','closeApp'].forEach(function(fn){
+    try{var f=window[fn];if(typeof f==='function'){window[fn]=function(){var r=f.apply(this,arguments);setTimeout(run,320);return r;};}}catch(e){}
+  });
+  window.addEventListener('resize',soon);
+  window.addEventListener('hashchange',soon);
+  if(document.readyState!=='loading')soon();else document.addEventListener('DOMContentLoaded',soon);
+  setTimeout(run,900);setTimeout(run,2200);
+  try{new MutationObserver(soon).observe(document.body,{childList:true,subtree:true});}catch(e){}
 })();</script>
 </body>
 </html>
