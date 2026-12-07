@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#f4f7f5">
 <meta name="description" content="مساحة شخصية واحدة: الصلاة والأذكار، الفلوس والميزانية، الصحة والتمرين، مهام البيت والعيلة، والمكتبة. كل حاجة محسوبة على يومك.">
 <meta name="color-scheme" content="light only">
-<script>(function(){var B=222;window.__BUILD=B;
+<script>(function(){var B=223;window.__BUILD=B;
 function lab(){if(document.getElementById('buildlab')||!document.body)return;var d=document.createElement('div');d.id='buildlab';d.textContent='v'+B;d.style.cssText='position:fixed;right:10px;bottom:calc(env(safe-area-inset-bottom,0px) + 82px);font:600 12px/1 monospace;color:#e6efe9;background:rgba(20,28,24,.82);border:1px solid rgba(255,255,255,.18);padding:4px 8px;border-radius:9px;pointer-events:none;z-index:5;direction:ltr';document.body.appendChild(d)}
 document.addEventListener('DOMContentLoaded',lab);window.addEventListener('load',lab);
 try{fetch('build.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){
@@ -1147,6 +1147,105 @@ html:not([data-theme=dark]) .mk-scrollcue{background:rgba(255,255,255,.94) !impo
     try{var f=window[fn];if(typeof f==='function'){window[fn]=function(){var r=f.apply(this,arguments);setTimeout(run,420);return r;};}}catch(e){}
   });
   window.addEventListener('hashchange',function(){setTimeout(run,450)});
+})();</script>
+<style id="v223d">
+.mk13t{font-size:12.5px;font-weight:600;opacity:.72;margin-inline-start:7px;letter-spacing:0}
+.day7.mk-today{background:rgba(95,208,166,.14);box-shadow:inset 0 0 0 1px rgba(95,208,166,.45);border-radius:12px}
+.day7.mk-today small{color:#7fe0b6;font-weight:700}
+html:not([data-theme=dark]) .day7.mk-today small{color:#1f7a58}
+</style>
+<script>/* v223 — 13: مواعيد الصلاة + النهاردة · 14: عدّاد الأذكار · 15: شرايح فاضية */
+(function(){
+  function mkAr(s){return String(s).replace(/[0-9]/g,function(d){return '٠١٢٣٤٥٦٧٨٩'[+d];});}
+  function mkSalah(el){
+    if(!el||!el.querySelectorAll)return;
+    var now=new Date(),T=null;
+    try{T=prayerTimesFor(now.getFullYear(),now.getMonth()+1,now.getDate());}catch(e){return;}
+    if(!T)return;
+    var keys=['fajr','dhuhr','asr','maghrib','isha'];
+    var ts=[].slice.call(el.querySelectorAll('.check .t'));
+    for(var i=0;i<ts.length&&i<5;i++){
+      var t=ts[i]; if(t.querySelector('.mk13t'))continue;
+      var m=T[keys[i]]; if(m==null)continue;
+      var s=document.createElement('small'); s.className='mk13t';
+      try{s.textContent=mkAr(fmtClock(m).trim());}catch(e){continue;}
+      t.appendChild(s);
+    }
+    var days=[].slice.call(el.querySelectorAll('.day7'));
+    var MAP={'س':'السبت','ح':'الأحد','ن':'الاتنين','ث':'التلات','ر':'الأربع','خ':'الخميس','ج':'الجمعة'};
+    days.forEach(function(d,i){
+      var sm=d.querySelector('small'); if(!sm)return;
+      var ch=(sm.textContent||'').trim().charAt(0);
+      if(MAP[ch]) sm.textContent=MAP[ch];
+      if(i===days.length-1){ d.classList.add('mk-today'); if(sm.textContent.indexOf('النهاردة')<0) sm.textContent=sm.textContent+' · النهاردة'; }
+    });
+  }
+  function mkNotes(el){
+    if(!el||!el.querySelectorAll)return;
+    var notes=[].slice.call(el.querySelectorAll('.note')),total=null;
+    notes.forEach(function(n){var m=/([٠-٩]+)\s*من\s*([٠-٩]+)/.exec(n.textContent); if(m&&total==null)total=m[2];});
+    notes.forEach(function(n){
+      var t=n.textContent.trim();
+      if(/^خلصوا:/.test(t)){
+        var done=t.replace(/^خلصوا:\s*/,'').trim();
+        n.textContent='خلّصت '+done+(total?' من '+total:'');
+      }else if(/^[٠-٩]+\s*من\s*[٠-٩]+$/.test(t)){
+        n.textContent='الذكر '+t;
+      }
+    });
+  }
+  function wrap(id,fn){
+    try{
+      var o=BUILTIN[id]; if(typeof o!=='function'||o.__mk)return;
+      var w=function(){var el=o.apply(this,arguments);try{fn(el);}catch(e){}return el;};
+      w.__mk=1; BUILTIN[id]=w;
+    }catch(e){}
+  }
+  function install(){
+    wrap('salah',mkSalah);
+    ['am','pm','full','tasbeeh'].forEach(function(id){wrap(id,mkNotes);});
+    var cur=document.querySelector('#appview .appinner section#salah');
+    if(cur)mkSalah(cur);
+  }
+  function fixTimes(){
+    var sec=document.querySelector('#appview .appinner section#salah')||document.querySelector('section#salah');
+    if(!sec)return;
+    var now=new Date(),T=null;
+    try{T=prayerTimesFor(now.getFullYear(),now.getMonth()+1,now.getDate());}catch(e){return;}
+    if(!T)return;
+    var keys=['fajr','dhuhr','asr','maghrib','isha'];
+    var ts=[].slice.call(sec.querySelectorAll('.check .t'));
+    for(var i=0;i<ts.length&&i<5;i++){
+      var t=ts[i]; if(t.querySelector('.mk13t'))continue;
+      var m=T[keys[i]]; if(m==null)continue;
+      var s=document.createElement('small'); s.className='mk13t';
+      try{s.textContent=mkAr(fmtClock(m).trim());}catch(e){continue;}
+      t.appendChild(s);
+    }
+  }
+  var MK_NM={'س':'السبت','ح':'الأحد','ن':'الاتنين','ث':'التلات','ر':'الأربع','خ':'الخميس','ج':'الجمعة'};
+  function fixDays(){
+    var all=[].slice.call(document.querySelectorAll('.day7'));
+    for(var i=0;i<all.length;i++){
+      var sm=all[i].querySelector('small'); if(!sm)continue;
+      var ch=(sm.textContent||'').trim().charAt(0);
+      if(MK_NM[ch]) sm.textContent=MK_NM[ch];
+    }
+  }
+  function hideEmpty(){
+    var cs=document.querySelectorAll('.h5-chip');
+    for(var i=0;i<cs.length;i++){
+      var c=cs[i],t=(c.textContent||'').trim();
+      if(/[\s]?٠$/.test(t)||/^٠$/.test(t)) c.style.setProperty('display','none','important');
+    }
+  }
+  function boot(){install();try{fixTimes();fixDays();}catch(e){}hideEmpty();}
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);else boot();
+  setTimeout(boot,700);setTimeout(boot,1900);setTimeout(boot,3500);
+  ['openApp','closeApp'].forEach(function(fn){
+    try{var f=window[fn];if(typeof f==='function'){window[fn]=function(){var r=f.apply(this,arguments);setTimeout(boot,120);setTimeout(boot,700);return r;};}}catch(e){}
+  });
+  setInterval(function(){try{fixTimes();fixDays();}catch(e){} try{hideEmpty();}catch(e){}},1200);
 })();</script>
 </body>
 </html>
