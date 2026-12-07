@@ -1,3 +1,4 @@
+/* v227 */
 // v98: رف الكتب العربي. كل النصوص من ويكي مصدر العربية (ويكيميديا، محتوى حر)، بتتحمّل وقت الفتح من الـAPI، والغلاف من عمل التطبيق.
 (function () {
   'use strict';
@@ -365,14 +366,14 @@
       kids.push(h('div', { class: 'shl' }, tabBtn('novels', 'روايات'), tabBtn('stories', 'قصص ومسرحيات'), tabBtn('books', 'كتب')));
       if (S.tab === 'novels') kids.push(h('div', { class: 'shl' }, [h('button', { type: 'button', class: 'subtab', 'aria-pressed': String(!S.g), onclick: function () { S.g = ''; draw(); } }, 'الكل')].concat(Object.keys(NG).map(function (k) { return h('button', { type: 'button', class: 'subtab', 'aria-pressed': String(S.g === k), onclick: function () { S.g = k; draw(); } }, NG[k]); }))));
       var full = listFor(1);
-      kids.push(h('div', { class: 'shl' }, [h('button', { type: 'button', class: 'subtab', 'aria-pressed': String(!S.cat), onclick: function () { S.cat = ''; draw(); } }, 'كل الأقسام ' + fmtN(full.length))].concat(CATS.map(function (c) {
-        var n = full.filter(function (x) { return x.cat === c; }).length;
-        return h('button', { type: 'button', class: 'subtab', 'aria-pressed': String(S.cat === c), onclick: function () { S.cat = (S.cat === c ? '' : c); draw(); } }, c + ' ' + fmtN(n));
+      var catLive = CATS.map(function (c) { return { c: c, n: full.filter(function (x) { return x.cat === c; }).length }; }).filter(function (o) { return o.n > 0; });
+      if (catLive.length > 1) kids.push(h('div', { class: 'shl' }, [h('button', { type: 'button', class: 'subtab', 'aria-pressed': String(!S.cat), onclick: function () { S.cat = ''; draw(); } }, 'كل الأقسام ' + fmtN(full.length))].concat(catLive.map(function (o) {
+        return h('button', { type: 'button', class: 'subtab', 'aria-pressed': String(S.cat === o.c), onclick: function () { S.cat = (S.cat === o.c ? '' : o.c); draw(); } }, o.c + ' ' + fmtN(o.n));
       }))));
       var items = listFor();
       kids.push(h('p', { class: 'note' }, 'العدد: ' + fmtN(items.length) + (S.tab === 'books' ? ' (كل كتاب ليه أجزاء تقراها بالترتيب)' : '')));
       kids.push(h('div', { class: 'shg' }, items.map(function (x) {
-        return h('button', { type: 'button', class: 'shb', onclick: function () { openBook(x); } }, cover(x), h('span', {}, x.parts ? fmtN(x.parts) + ' جزء' : x.nch ? fmtN(x.nch) + ' جزء' : x.kind));
+        return h('button', { type: 'button', class: 'shb', onclick: function () { openBook(x); } }, cover(x), h('span', {}, x.parts ? fmtN(x.parts) + ' جزء' : x.nch ? fmtN(x.nch) + ' فصل' : x.kind));
       })));
       kids.push(h('p', { class: 'note' }, 'النصوص من ويكي مصدر العربية (ويكيميديا) ومن مؤسسة هنداوي (كتب بيانها بيقول إن النص الأصلي ملكية عامة)، وبتتحمّل من المصدر وقت الفتح من غير أي تعديل. الأغلفة من عمل التطبيق. الروايات الحديثة المحمية بحقوق نشر مش موجودة هنا.'));
     }
