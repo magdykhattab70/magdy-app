@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#f4f7f5">
 <meta name="description" content="مساحة شخصية واحدة: الصلاة والأذكار، الفلوس والميزانية، الصحة والتمرين، مهام البيت والعيلة، والمكتبة. كل حاجة محسوبة على يومك.">
 <meta name="color-scheme" content="light only">
-<script>(function(){var B=224;window.__BUILD=B;
+<script>(function(){var B=225;window.__BUILD=B;
 function lab(){if(document.getElementById('buildlab')||!document.body)return;var d=document.createElement('div');d.id='buildlab';d.textContent='v'+B;d.style.cssText='position:fixed;right:10px;bottom:calc(env(safe-area-inset-bottom,0px) + 82px);font:600 12px/1 monospace;color:#e6efe9;background:rgba(20,28,24,.82);border:1px solid rgba(255,255,255,.18);padding:4px 8px;border-radius:9px;pointer-events:none;z-index:5;direction:ltr';document.body.appendChild(d)}
 document.addEventListener('DOMContentLoaded',lab);window.addEventListener('load',lab);
 try{fetch('build.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){
@@ -1251,6 +1251,31 @@ html:not([data-theme=dark]) .day7.mk-today small{color:#1f7a58}
     try{var f=window[fn];if(typeof f==='function'){window[fn]=function(){var r=f.apply(this,arguments);setTimeout(boot,120);setTimeout(boot,700);return r;};}}catch(e){}
   });
   setInterval(function(){try{fixTimes();fixDays();}catch(e){} try{hideEmpty();}catch(e){}},1200);
+})();</script>
+<style id="v225d">
+/* 15 — إخفاء شرايح الأقسام اللي عدّادها صفر */
+.shl .subtab.mk-zero{display:none !important}
+/* 11 — كوفر الكتاب ٢:٣: العنوان مقصوص من غير ما يطلع بره الكوفر */
+.shg .shb .shc b{display:-webkit-box !important;-webkit-line-clamp:5 !important;-webkit-box-orient:vertical !important;overflow:hidden !important;font-size:11px !important;line-height:1.32 !important;text-align:center !important;max-width:100% !important;padding:0 2px !important}
+.shg .shb .shc small{max-width:100% !important;overflow:hidden !important;text-overflow:ellipsis !important;white-space:nowrap !important}
+.shg .shb>span{max-width:100% !important;white-space:nowrap !important;overflow:hidden !important;text-overflow:ellipsis !important}
+</style>
+<script>/* v225 — 15: شرايح الأقسام الصفرية · 11: كوفر الكتاب */
+(function(){
+  function hideZeroTabs(){
+    var b=document.querySelectorAll('.shl .subtab');
+    for(var i=0;i<b.length;i++){
+      var t=(b[i].textContent||'').trim();
+      if(/(?:^|\s)(٠+|·)$/.test(t)){ b[i].classList.add('mk-zero'); b[i].style.setProperty('display','none','important'); }
+    }
+  }
+  function boot(){ try{hideZeroTabs();}catch(e){} }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);else boot();
+  setTimeout(boot,800);setTimeout(boot,2000);setTimeout(boot,4000);
+  ['openApp','closeApp'].forEach(function(fn){
+    try{var f=window[fn];if(typeof f==='function'){window[fn]=function(){var r=f.apply(this,arguments);setTimeout(boot,150);setTimeout(boot,900);return r;};}}catch(e){}
+  });
+  setInterval(boot,1300);
 })();</script>
 </body>
 </html>
