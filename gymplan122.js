@@ -124,7 +124,7 @@
         var i = +k, day = L.days[i];
         var dk = ymd(new Date(Date.now() + (i - dayIdx) * 86400000)) + '|' + z.level;
         var lg = z.done[dk];
-        var st = i === dayIdx ? 'النهاردة' : (!day.ex.length ? 'راحة' : (lg && day.ex.every(function (_, j) { return lg.ex[j]; }) ? 'تم ✓' : day.ex.length + ' تمارين'));
+        var st = i === dayIdx ? 'النهاردة' : (!day.ex.length ? 'راحة' : (lg && day.ex.every(function (_, j) { return lg.ex[j]; }) ? 'تم ✓' : num(day.ex.length) + ' تمارين'));
         return h('div', { class: 'row' + (i === dayIdx ? ' star' : '') },
           h('b', { style: 'flex:1;min-width:0' }, DAYS[i] + ' · ' + day.t), h('span', {}, st));
       });

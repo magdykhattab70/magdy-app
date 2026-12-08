@@ -480,7 +480,7 @@ BUILTIN.body = () => {
   const drawWeek = () => {
     weekBox.replaceChildren(...BODY_PLAN.map((g, i) => h('div', { class: 'row' + (i === day ? ' star' : '') },
       h('b', { style: 'display:inline-flex;align-items:center;gap:6px;flex:1;min-width:0' }, svgIcon(BODY_GROUPS[g].icon, 'appic'), BODY_NAMES[i] + ' · ' + BODY_GROUPS[g].t),
-      h('span', {}, i === day ? 'النهاردة' : BODY_GROUPS[g].ex.length + ' تمارين'))));
+      h('span', {}, i === day ? 'النهاردة' : ar(BODY_GROUPS[g].ex.length) + ' تمارين'))));
   };
   drawWeek();
   return sec('body', 'الجسم كامل', 'خطة الأسبوع بالمجموعات العضلية، تمارين بيت، ومتابعة يومية', box,
